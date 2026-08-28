@@ -765,13 +765,25 @@ class ProStatusManager @Inject constructor(
                 // subscription is now — the account may be fine and re-provable, or genuinely gone,
                 // and only the server knows which.
                 //
-                // Floored, not `immediate`: nobody is waiting on a screen.
+                // `immediate`, bypassing the routine freshness floor, even though nobody is waiting on a
+                // screen. A floored request is dropped whenever a status fetch already ran inside the
+                // floor, which is the ordinary case because launch fetches — so the one fetch that has to
+                // happen here is the one most likely to be skipped.
+                //
+                // What it costs to skip it: after a refund `E` is still the OLD, FUTURE expiry, so the
+                // seeded display reads Active and a refunded subscriber is shown a live plan. Only the
+                // response corrects that — the backend keeps the row and reports `expired` with a real
+                // PAST expiry, which is mirrored back into `E`.
+                //
+                // That past `E` is also what STOPS the proof-acquisition loop: libsession's
+                // `pro_renewal_target` only acquires while the access expiry is in the future. Floored,
+                // the terminator is the thing being dropped.
                 //
                 // Requested outside the mutation block, and gated on the clear having happened: this
                 // collector can fire for a hash that is no longer the stored proof, and a refresh
                 // triggered by someone else's revocation has no reason behind it.
                 if (cleared) {
-                    proStatusRepository.get().requestRefresh()
+                    proStatusRepository.get().requestRefresh(immediate = true)
                 }
             }
     }
