@@ -11,6 +11,9 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import org.session.libsession.database.MessageDataProvider
 import org.session.libsession.database.StorageProtocol
 import org.session.libsession.messaging.jobs.JobQueue
@@ -150,20 +153,36 @@ class OpenGroupPoller @AssistedInject constructor(
                     latestRoomPollInfo.details.name.isNotBlank()
 
                 allTasks += "polling room info" to async {
-                    val roomInfoJson = if (haveRoomDetails) {
-                        json.encodeToString(
-                            communityApiExecutor.execute(
-                                CommunityApiRequest(
-                                    serverBaseUrl = server,
-                                    serverPubKey = serverKey,
-                                    api = pollRoomInfoFactory.create(
-                                        room = room,
-                                        infoUpdates = infoUpdates
-                                    )
-                                )
+                    // The signed poll must run before the details request below, because it is the request
+                    // that applies a ban. The server requires read permission for it, so an account banned
+                    // from the room gets a 403, this task fails before anything else is requested or
+                    // written, and the conversation title keeps showing the room token. An account that may
+                    // not read the room has no legitimate way to learn its name.
+                    val polledRoomInfo = communityApiExecutor.execute(
+                        CommunityApiRequest(
+                            serverBaseUrl = server,
+                            serverPubKey = serverKey,
+                            api = pollRoomInfoFactory.create(
+                                room = room,
+                                infoUpdates = infoUpdates
                             )
                         )
-                    } else {
+                    )
+
+                    // The details request is unsigned, so the server cannot identify the account asking
+                    // and cannot refuse the request because of a ban. That is why it may only be sent after
+                    // the signed poll above has succeeded.
+                    //
+                    // A poll response without a `details` key is the ordinary reply when the room's metadata
+                    // has not changed, so a missing name here does not mean the room has none.
+                    val polledName = (polledRoomInfo["details"] as? JsonObject)
+                        ?.get("name")
+                        ?.jsonPrimitive
+                        ?.contentOrNull
+
+                    val needsRoomDetails = !haveRoomDetails && polledName.isNullOrBlank()
+
+                    val roomInfoJson = if (needsRoomDetails) {
                         json.encodeToString(
                             OpenGroupApi.RoomInfo(
                                 communityApiExecutor.execute(
@@ -175,6 +194,8 @@ class OpenGroupPoller @AssistedInject constructor(
                                 )
                             )
                         )
+                    } else {
+                        json.encodeToString(polledRoomInfo)
                     }
 
                     handleRoomPollInfo(
