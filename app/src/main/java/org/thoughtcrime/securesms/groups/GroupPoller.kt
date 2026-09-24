@@ -67,6 +67,12 @@ class GroupPoller @AssistedInject constructor(
     )
 
     /**
+     * libsession's namespace values. Replaceable so a test can supply them, since no JVM unit test can load
+     * the native library they come from.
+     */
+    internal var namespaces: GroupNamespaces = GroupNamespaces.Libsession
+
+    /**
      * The active hashes of a group's three configs, kept attributed.
      *
      * Only [all] is sent on the wire; the individual sets exist so the response can be read back
@@ -135,10 +141,10 @@ class GroupPoller @AssistedInject constructor(
                                 lastHash = lokiApiDatabase.getLastMessageHashValue(
                                     snode,
                                     groupId.hexString,
-                                    Namespace.REVOKED_GROUP_MESSAGES()
+                                    namespaces.revokedMessages
                                 ).orEmpty(),
                                 auth = groupAuth,
-                                namespace = Namespace.REVOKED_GROUP_MESSAGES(),
+                                namespace = namespaces.revokedMessages,
                                 maxSize = null,
                             )
                         )
@@ -178,7 +184,7 @@ class GroupPoller @AssistedInject constructor(
                     val lastHash = lokiApiDatabase.getLastMessageHashValue(
                         snode,
                         groupId.hexString,
-                        Namespace.GROUP_MESSAGES()
+                        namespaces.messages
                     ).orEmpty()
 
 
@@ -189,7 +195,7 @@ class GroupPoller @AssistedInject constructor(
                             api = retrieveMessageFactory.create(
                                 lastHash = lastHash,
                                 auth = groupAuth,
-                                namespace = Namespace.GROUP_MESSAGES(),
+                                namespace = namespaces.messages,
                                 maxSize = null,
                             )
                         )
@@ -197,9 +203,9 @@ class GroupPoller @AssistedInject constructor(
                 }
 
                 val groupConfigRetrieval = listOf(
-                    Namespace.GROUP_KEYS(),
-                    Namespace.GROUP_INFO(),
-                    Namespace.GROUP_MEMBERS()
+                    namespaces.keys,
+                    namespaces.info,
+                    namespaces.members
                 ).map { ns ->
                     async {
                         swarmApiExecutor.execute(
@@ -229,9 +235,9 @@ class GroupPoller @AssistedInject constructor(
                         val (keysMessage, infoMessage, membersMessage) = groupConfigRetrieval.awaitAll()
                         val tookEverythingIn =
                             handleGroupConfigMessages(keysMessage, infoMessage, membersMessage)
-                        saveLastMessageHash(snode, keysMessage, Namespace.GROUP_KEYS())
-                        saveLastMessageHash(snode, infoMessage, Namespace.GROUP_INFO())
-                        saveLastMessageHash(snode, membersMessage, Namespace.GROUP_MEMBERS())
+                        saveLastMessageHash(snode, keysMessage, namespaces.keys)
+                        saveLastMessageHash(snode, infoMessage, namespaces.info)
+                        saveLastMessageHash(snode, membersMessage, namespaces.members)
 
                         val noKeysAfterMerge = configFactoryProtocol.withGroupConfigs(groupId) {
                             it.groupKeys.size() == 0
@@ -245,7 +251,7 @@ class GroupPoller @AssistedInject constructor(
                                 snode = snode,
                                 publicKey = groupId.hexString,
                                 newValue = newest.hash,
-                                namespace = Namespace.GROUP_MESSAGES()
+                                namespace = namespaces.messages
                             )
                         }
 
@@ -345,7 +351,7 @@ class GroupPoller @AssistedInject constructor(
                     // Revoke message must be handled regardless, and at the end
                     val revokedMessages = receiveRevokeMessage.await()
                     handleRevoked(revokedMessages)
-                    saveLastMessageHash(snode, revokedMessages, Namespace.REVOKED_GROUP_MESSAGES())
+                    saveLastMessageHash(snode, revokedMessages, namespaces.revokedMessages)
 
                     // Propagate any prior exceptions
                     result.getOrThrow()
@@ -440,7 +446,7 @@ class GroupPoller @AssistedInject constructor(
             for (message in messages) {
                 if (receivedMessageHashDatabase.checkOrUpdateDuplicateState(
                         swarmPublicKey = groupId.hexString,
-                        namespace = Namespace.GROUP_MESSAGES(),
+                        namespace = namespaces.messages,
                         hash = message.hash
                     )) {
                     log("Skipping duplicated group message ${message.hash}")
@@ -504,4 +510,21 @@ internal inline fun mergeGroupConfigs(
     if (given == 0) return ConfigMergeCount(given = 0, merged = 0)
 
     return ConfigMergeCount(given = given, merged = merge(keys, info, members))
+}
+
+/** The group namespaces a poll reads, as libsession defines them. */
+internal interface GroupNamespaces {
+    val keys: Int
+    val info: Int
+    val members: Int
+    val messages: Int
+    val revokedMessages: Int
+
+    object Libsession : GroupNamespaces {
+        override val keys get() = Namespace.GROUP_KEYS()
+        override val info get() = Namespace.GROUP_INFO()
+        override val members get() = Namespace.GROUP_MEMBERS()
+        override val messages get() = Namespace.GROUP_MESSAGES()
+        override val revokedMessages get() = Namespace.REVOKED_GROUP_MESSAGES()
+    }
 }

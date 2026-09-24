@@ -35,6 +35,7 @@ import org.thoughtcrime.securesms.configs.ExpiredConfigRecovery
 import org.thoughtcrime.securesms.database.ReceivedMessageHashDatabase
 import org.thoughtcrime.securesms.preferences.PreferenceKey
 import org.thoughtcrime.securesms.preferences.PreferenceStorage
+import org.thoughtcrime.securesms.groups.ConfigMergeCount
 import org.thoughtcrime.securesms.util.AppVisibilityManager
 import org.thoughtcrime.securesms.util.NetworkConnectivity
 import javax.inject.Inject
@@ -172,30 +173,17 @@ class Poller @Inject constructor(
             .map { it.toConfigMessage() }
             .toList()
 
-        var tookEverythingIn = true
+        val count = mergeUserConfig(
+            messages = newMessages,
+            onFailure = { e -> logE("Error while merging user configs for $forConfig", e) },
+        ) { configFactory.mergeUserConfigs(userConfigType = forConfig, messages = it) }
 
-        if (newMessages.isNotEmpty()) {
-            try {
-                val merged = configFactory.mergeUserConfigs(
-                    userConfigType = forConfig,
-                    messages = newMessages
-                )
-
-                // Merging is tolerant of a message that won't parse or verify: it skips it, takes the
-                // rest, and returns normally. So a clean return is not evidence everything landed —
-                // compare the count. 2-of-3 merging is indistinguishable from 3-of-3 otherwise.
-                if (merged < newMessages.size) {
-                    logE("Only merged $merged of ${newMessages.size} messages for config $forConfig")
-                    tookEverythingIn = false
-                }
-            } catch (e: Exception) {
-                logE("Error while merging user configs for $forConfig", e)
-                tookEverythingIn = false
-            }
+        if (count.merged < count.given) {
+            logE("Only merged ${count.merged} of ${count.given} messages for config $forConfig")
         }
 
         log("Processed ${newMessages.size} new messages for config $forConfig")
-        return tookEverythingIn
+        return count.tookEverythingIn
     }
 
     private fun RetrieveMessageResponse.Message.toConfigMessage(): ConfigMessage {
@@ -459,4 +447,27 @@ class Poller @Inject constructor(
             UserConfigType.CONVO_INFO_VOLATILE -> 2
             UserConfigType.USER_GROUPS -> 3
         }
+}
+
+/**
+ * Merges one user config's new messages with [merge], which returns how many it took in.
+ *
+ * Merging is tolerant of a message that won't parse or verify: it skips it, takes the rest, and returns
+ * normally. So a clean return is not evidence everything landed, and the count has to be compared. A merge
+ * that throws took in nothing; it is reported to [onFailure] rather than failing the poll, since one bad
+ * config message shouldn't cost the others.
+ */
+internal inline fun mergeUserConfig(
+    messages: List<ConfigMessage>,
+    onFailure: (Exception) -> Unit,
+    merge: (List<ConfigMessage>) -> Int,
+): ConfigMergeCount {
+    if (messages.isEmpty()) return ConfigMergeCount(given = 0, merged = 0)
+
+    return try {
+        ConfigMergeCount(given = messages.size, merged = merge(messages))
+    } catch (e: Exception) {
+        onFailure(e)
+        ConfigMergeCount(given = messages.size, merged = 0)
+    }
 }

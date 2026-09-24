@@ -2,6 +2,7 @@ package org.thoughtcrime.securesms.configs
 
 import network.loki.messenger.libsession_util.MutableConfig
 import network.loki.messenger.libsession_util.Namespace
+import org.thoughtcrime.securesms.groups.GroupNamespaces
 import network.loki.messenger.libsession_util.ReadableGroupKeysConfig
 import network.loki.messenger.libsession_util.util.Bytes
 import network.loki.messenger.libsession_util.util.ConfigPush
@@ -107,6 +108,12 @@ internal fun shouldRestore(
 class ConfigRestoreSource @Inject constructor(
     private val configFactory: ConfigFactoryProtocol,
 ) {
+    /**
+     * libsession's group namespace values. Replaceable so a test can store the restores this builds, since
+     * no JVM unit test can load the native library they come from.
+     */
+    internal var groupNamespaces: GroupNamespaces = GroupNamespaces.Libsession
+
     fun userConfigsToRestore(missingHashes: Set<String>): List<PendingRestore> {
         return configFactory.withMutableUserConfigs { configs ->
             UserConfigType.entries.mapNotNull { type ->
@@ -153,12 +160,12 @@ class ConfigRestoreSource @Inject constructor(
                 configs.groupInfo.toRestore(
                     label = "group info for $groupId",
                     missingHashes = missingHashes,
-                    namespace = { Namespace.GROUP_INFO() },
+                    namespace = { groupNamespaces.info },
                 ),
                 configs.groupMembers.toRestore(
                     label = "group members for $groupId",
                     missingHashes = missingHashes,
-                    namespace = { Namespace.GROUP_MEMBERS() },
+                    namespace = { groupNamespaces.members },
                 ),
                 configs.groupKeys.keysToRestore(
                     label = "group keys for $groupId",
@@ -241,7 +248,7 @@ class ConfigRestoreSource @Inject constructor(
             ),
             claimedHashes = retained.keys,
             isGroupKeys = true,
-            namespace = { Namespace.GROUP_KEYS() },
+            namespace = { groupNamespaces.keys },
         )
     }
 
