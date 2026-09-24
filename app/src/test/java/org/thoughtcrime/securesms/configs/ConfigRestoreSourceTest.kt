@@ -24,7 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Whether a given config is eligible to be put back at all (V11 and V12), plus the [shouldRestore]
+ * Whether a given config is eligible to be put back at all, plus the [shouldRestore]
  * rules those cases rest on.
  *
  * Everything here goes through the *group* path, and [shouldRestore] is also exercised directly. The
@@ -54,7 +54,7 @@ class ConfigRestoreSourceTest {
     }
 
     @Test
-    fun `V11 - a hash the device no longer considers current must not be put back`() {
+    fun `a hash the device no longer considers current must not be put back`() {
         // h2 has dropped out of activeHashes: it's been superseded locally, so re-storing it would
         // resurrect state we've already moved on from.
         givenGroupConfigs(activeHashes = listOf(h1))
@@ -69,14 +69,14 @@ class ConfigRestoreSourceTest {
     }
 
     @Test
-    fun `V12 - a kicked group must not be put back`() {
+    fun `a kicked group must not be put back`() {
         givenGroup(adminKey = adminKey, kicked = true)
 
         assertEquals(emptyList(), source.groupConfigsToRestore(groupId, setOf(h2)))
     }
 
     @Test
-    fun `V12b - a destroyed group must not be put back`() {
+    fun `a destroyed group must not be put back`() {
         givenGroup(adminKey = adminKey, destroyed = true)
 
         assertEquals(emptyList(), source.groupConfigsToRestore(groupId, setOf(h2)))
@@ -90,14 +90,14 @@ class ConfigRestoreSourceTest {
     }
 
     /**
-     * V20 — a non-admin member re-storing is a supported path, not a workaround, and gating it on
+     * A non-admin member re-storing is a supported path, not a workaround, and gating it on
      * admin status would remove recovery from exactly the groups that need it: a group whose admins
      * have gone quiet is the group whose configs expire. A read-only config re-emits the signature it
      * received verbatim and that signature survives the dump round trip, so a member's bytes are
      * identical to an admin's.
      */
     @Test
-    fun `V20 - a non-admin member re-stores group info`() {
+    fun `a non-admin member re-stores group info`() {
         givenGroup(adminKey = null)
 
         val restores = source.groupConfigsToRestore(groupId, setOf(h2))
@@ -109,12 +109,12 @@ class ConfigRestoreSourceTest {
     }
 
     /**
-     * V21 — and a member is never handed obsolete hashes to prune, because libsession skips the
+     * And a member is never handed obsolete hashes to prune, because libsession skips the
      * hand-back for read-only configs (while still clearing the set). An empty list here is the
      * expected result, not a failure.
      */
     @Test
-    fun `V21 - a member re-store carries no obsolete hashes`() {
+    fun `a member re-store carries no obsolete hashes`() {
         givenGroup(adminKey = null)
         givenGroupConfigs(obsoleteHashes = emptyList())
 
@@ -125,12 +125,12 @@ class ConfigRestoreSourceTest {
     }
 
     /**
-     * V23 — keys ARE restorable when this device holds their bytes, and a member can do it: the retained
+     * Keys ARE restorable when this device holds their bytes, and a member can do it: the retained
      * message carries the admin's signature already, so pushing it back lands on the same hash without being
      * re-signed. This fixture is a non-admin deliberately.
      */
     @Test
-    fun `V23 - a missing keys hash whose bytes are held is restorable by a member`() {
+    fun `a missing keys hash whose bytes are held is restorable by a member`() {
         givenGroup(adminKey = null)
         givenGroupConfigs(retainedKeys = mapOf("keys-1" to "keys-one".toByteArray()))
 
@@ -144,7 +144,7 @@ class ConfigRestoreSourceTest {
     }
 
     /**
-     * V23b — a supplemental is retained and re-stored at all.
+     * A supplemental is retained and re-stored at all.
      *
      * A generation is a rekey plus every supplemental issued against it, and a member who receives only part
      * of one cannot derive the key. Retention is keyed by message hash, not by generation, so all of it goes
@@ -155,7 +155,7 @@ class ConfigRestoreSourceTest {
      * "tidies" the cache to be keyed by generation, or re-stores only the hash the swarm reported.
      */
     @Test
-    fun `V23b - every retained keys message is re-stored, supplementals included`() {
+    fun `every retained keys message is re-stored, supplementals included`() {
         givenGroup(adminKey = null)
         givenGroupConfigs(
             retainedKeys = mapOf(
@@ -198,19 +198,18 @@ class ConfigRestoreSourceTest {
 
     /**
      * A missing keys hash this device holds no bytes for produces no re-store, and goes to the
-     * expired-group flag instead. It is the other half of V23: keys are restorable only when their bytes
-     * are held.
+     * expired-group flag instead. It is the other half of the held-bytes test above: keys are restorable
+     * only when their bytes are held.
      *
-     * Deliberately unlabelled: V16 is the *detection* rule (all keys hashes gone ⇒ group expired) and lives
-     * in ConfigExpiryDetectionTest. This is the same input on the *restore* path, which is a separate
-     * question the vector table doesn't have a row for.
+     * The *detection* rule for the same input (all keys hashes gone ⇒ group expired) lives in
+     * ConfigExpiryDetectionTest. This is the *restore* path, which is a separate question.
      */
     @Test
     fun `a missing group keys hash with no bytes held produces no re-store`() {
         // The keys hash is not among any restorable config's active hashes, so nothing matches.
         assertEquals(emptyList(), source.groupConfigsToRestore(groupId, setOf("keys-hash")))
 
-        // Reachability control, same reasoning as V11: a hash that IS restorable must produce restores
+        // Reachability control, same reasoning as for a hash no longer current: a hash that IS restorable must produce restores
         // through this fixture, or the assertion above proves only that nothing ran.
         assertEquals(2, source.groupConfigsToRestore(groupId, setOf(h2)).size)
     }

@@ -33,11 +33,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The session-scoped guards around the recovery action (V10 and V13 and their variants).
+ * The session-scoped guards around the recovery action: being level with the swarm, and the retry bar and
+ * backoff.
  *
- * The other cases live where the logic they exercise does: V1-V9 in
- * [org.thoughtcrime.securesms.api.snode.ConfigExpiryDetectionTest], and V11/V12 in
- * [ConfigRestoreSourceTest], which owns the per-config eligibility rules.
+ * The other cases live where the logic they exercise does: reading the expire response in
+ * [org.thoughtcrime.securesms.api.snode.ConfigExpiryDetectionTest], and the per-config eligibility rules
+ * in [ConfigRestoreSourceTest].
  */
 class ExpiredConfigRecoveryTest {
     @get:Rule
@@ -111,9 +112,9 @@ class ExpiredConfigRecoveryTest {
     }
 
     @Test
-    fun `V10 - recovery must not run before any successful poll of the swarm`() = runTest {
-        // No successful poll at all — which is a different thing from "polled but merged nothing", the
-        // case V22 covers. Detection still happened; we just must not act on it, because re-storing
+    fun `recovery must not run before any successful poll of the swarm`() = runTest {
+        // No successful poll at all — which is a different thing from "polled but merged nothing", which
+        // the test below covers. Detection still happened; we just must not act on it, because re-storing
         // while the swarm holds config we haven't taken in can put back state that has since been
         // deliberately changed.
         recovery.onUserConfigsChecked(userAuth(), ConfigExpiryReport.Checked(setOf(h2)))
@@ -123,7 +124,7 @@ class ExpiredConfigRecoveryTest {
     }
 
     @Test
-    fun `V10b - a successful poll of a different swarm does not unlock this one`() = runTest {
+    fun `a successful poll of a different swarm does not unlock this one`() = runTest {
         markLevel(AccountId(IdPrefix.GROUP, ByteArray(32) { 9 }).hexString)
 
         recovery.onUserConfigsChecked(userAuth(), ConfigExpiryReport.Checked(setOf(h2)))
@@ -133,7 +134,7 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V22 — a successful poll that returned no config messages must still permit recovery, and this
+     * A successful poll that returned no config messages must still permit recovery, and this
      * is the most consequential assertion in the file.
      *
      * The intuitive reading of the guard is "wait until a merge has happened". That reading makes the
@@ -146,7 +147,7 @@ class ExpiredConfigRecoveryTest {
      * Asserting that recovery is skipped here would be encoding that bug, not testing for it.
      */
     @Test
-    fun `V22 - a successful poll that merged nothing still permits recovery`() = runTest {
+    fun `a successful poll that merged nothing still permits recovery`() = runTest {
         markLevel(userId.hexString, merged = false)
 
         recovery.onUserConfigsChecked(userAuth(), ConfigExpiryReport.Checked(setOf(h2)))
@@ -155,12 +156,13 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V22a — recorded as N/A-by-construction on this platform, not as passing. Read the reason before
-     * treating this as coverage.
+     * Not applicable on this client by construction, so this documents the hazard rather than testing
+     * it. Read the reason before treating it as coverage.
      *
-     * The vector guards clients where a failed poll and an empty poll arrive as the *same value* (an empty
+     * The hazard is a client where a failed poll and an empty poll arrive as the *same value* (an empty
      * array), so that keying off "result is empty" silently treats "nothing answered" as "we're level".
-     * Elsewhere V22a is the only vector that discriminates — V22 passes under the wrong implementation.
+     * There, only a test like this one discriminates; the merged-nothing test passes under the wrong
+     * implementation.
      *
      * That trap cannot occur here, and the reason is structural rather than tested: a failed retrieve
      * throws (`AutoRetryApiExecutor` rethrows once retries are exhausted; `AbstractSnodeApi` throws on
@@ -169,12 +171,12 @@ class ExpiredConfigRecoveryTest {
      * client also polls a single snode per request, so there is no aggregate-of-many-snodes step in
      * which failures could be flattened into emptiness at all.
      *
-     * So the assertion below exercises no code that V10 doesn't already cover — it documents the hazard
-     * rather than testing against it, and counting it as a passing row would inflate apparent coverage.
+     * So the assertion below exercises no code the no-successful-poll test doesn't already cover, and
+     * counting it as coverage would inflate it.
      * The thing that actually protects this property is the type distinction above; keep it that way.
      */
     @Test
-    fun `V22a - N-A by construction - a poll that answered nothing must not permit recovery`() = runTest {
+    fun `a poll that answered nothing must not permit recovery`() = runTest {
         // Deliberately no markLocalStateLevelWithSwarm call: that is what a failed poll looks like here,
         // because the poller throws before reaching it.
         recovery.onUserConfigsChecked(userAuth(), ConfigExpiryReport.Checked(setOf(h2)))
@@ -187,7 +189,7 @@ class ExpiredConfigRecoveryTest {
      * A swarm withdrawn by an incomplete merge is not recovered.
      *
      * This is the store's reaction to the withdrawal. Whether a poll's merge withdraws it is decided by
-     * mergeGroupConfigs, and that decision is V22c, in [org.thoughtcrime.securesms.groups.GroupConfigMergeTest].
+     * mergeGroupConfigs, and that decision is tested in [org.thoughtcrime.securesms.groups.GroupConfigMergeTest].
      *
      * The tolerance itself is correct: a config message that won't parse or verify is skipped and the
      * rest are merged. What's wrong is reading that silence as "everything landed" — 2-of-3 merging is
@@ -211,9 +213,9 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V22d, the part that matters most and the one a per-poll check misses: the withdrawal has to be
-     * sticky for the session. Like the test above, this pins the store's reaction; the merge decision that
-     * triggers the withdrawal is V22c in GroupConfigMergeTest.
+     * The part that matters most and the one a per-poll check misses: the withdrawal has to be sticky for
+     * the session. Like the test above, this pins the store's reaction; the merge decision that triggers
+     * the withdrawal is tested in GroupConfigMergeTest.
      *
      * A message we couldn't merge is never offered again — the dedup table marks a hash as seen before
      * the merge is attempted, and the poller's `lastHash` advances on a successful *fetch* — so the very
@@ -222,7 +224,7 @@ class ExpiredConfigRecoveryTest {
      * one poll later, which is worse than failing outright because nothing ever looks wrong again.
      */
     @Test
-    fun `V22d - a later clean poll must not undo an earlier incomplete merge`() = runTest {
+    fun `a later clean poll must not undo an earlier incomplete merge`() = runTest {
         recovery.recordConfigMerge(
             swarmPubKeyHex = userId.hexString,
             pollToken = recovery.beginPoll(userId.hexString),
@@ -240,9 +242,6 @@ class ExpiredConfigRecoveryTest {
 
     /**
      * And a swarm withdrawn this way doesn't take unrelated swarms down with it.
-     *
-     * Deliberately unlabelled: the withdrawal being per-swarm is a consequence of V22c, not a vector of its
-     * own.
      */
     @Test
     fun `withdrawing one swarm leaves others recoverable`() = runTest {
@@ -262,7 +261,7 @@ class ExpiredConfigRecoveryTest {
      *
      * Deliberately a backoff and not a cap on attempts. A cap would exclude a device whose stores keep
      * failing for the rest of the session — which is the same population the feature exists to repair, so
-     * a transient network failure would cost a device its recovery entirely. See V13a.
+     * a transient network failure would cost a device its recovery entirely. See the next test.
      */
     @Test
     fun `retries after failure are rate-limited, not counted`() = runTest {
@@ -278,16 +277,16 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V13a — a store that failed transiently MUST be retried; only a store that succeeded bars the
+     * A store that failed transiently MUST be retried; only a store that succeeded bars the
      * hash for the session.
      *
-     * Read as a pair with V13. V13 alone passes on a barred-on-attempt implementation, which is why the
-     * the weaker wording survived a long time: barring on attempt buys none of the anti-storm
+     * Read as a pair with the put-back-once test, which alone passes on a barred-on-attempt
+     * implementation. Barring on attempt buys none of the anti-storm
      * property and silently excludes any device whose one attempt hit a blip — on a feature that exists
      * for devices something has already gone wrong for.
      */
     @Test
-    fun `V13a - a transiently failed store is retried once the backoff elapses`() = runTest {
+    fun `a transiently failed store is retried once the backoff elapses`() = runTest {
         coEvery { swarmApiExecutor.send(any(), any()) } throws RuntimeException("transient")
         markLevel(userId.hexString)
 
@@ -307,7 +306,7 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V13h — a round needing more than the server's sub-request limit must be chunked, and all of it
+     * A round needing more than the server's sub-request limit must be chunked, and all of it
      * must land.
      *
      * The server rejects an oversized batch *whole* rather than truncating it, and it surfaces as a request
@@ -324,7 +323,7 @@ class ExpiredConfigRecoveryTest {
      * "everything eventually stored" would pass on an implementation that got lucky with a small fixture.
      */
     @Test
-    fun `V13h - a round exceeding the batch limit is chunked and all of it lands`() = runTest {
+    fun `a round exceeding the batch limit is chunked and all of it lands`() = runTest {
         val parts = (1..25).map { "P$it" }
         every { restoreSource.userConfigsToRestore(any()) } returns listOf(
             PendingRestore(
@@ -371,12 +370,12 @@ class ExpiredConfigRecoveryTest {
         assertTrue(peakInFlight <= 20, "a chunk exceeded the limit: peak was $peakInFlight")
         // ...and the peak proves a chunk was genuinely observed. Without this the assertion above passes
         // on a fully sequential implementation, which would report a peak of 1 and prove nothing about
-        // the boundary — the degenerate case this vector exists to rule out.
+        // the boundary — the degenerate case this test exists to rule out.
         assertTrue(peakInFlight > 1, "no chunk was observed at all: peak was $peakInFlight")
     }
 
     /**
-     * V13g — the bar on a successfully re-stored hash must be time-bounded, not session-scoped.
+     * The bar on a successfully re-stored hash must be time-bounded, not session-scoped.
      *
      * The bar exists to stop a swarm reporting the same hash missing on every poll costing a store every
      * poll — a burst measured in seconds. "Never again this session" is unbounded in time, and a session can
@@ -388,10 +387,10 @@ class ExpiredConfigRecoveryTest {
      * Driven by advancing the clock, never by rebuilding the recovery instance. A fresh instance
      * clears in-memory state, so a restart-driven version of this test passes on the session-scoped
      * implementation too — it would be measuring construction rather than expiry. A session-scoped
-     * implementation passes V13/V13a/V13b and fails only this.
+     * implementation passes the other retry tests and fails only this.
      */
     @Test
-    fun `V13g - a successfully re-stored hash is barred for a bounded time, not the session`() = runTest {
+    fun `a successfully re-stored hash is barred for a bounded time, not the session`() = runTest {
         markLevel(userId.hexString)
 
         recovery.onUserConfigsChecked(userAuth(), ConfigExpiryReport.Checked(setOf(h2)))
@@ -410,7 +409,7 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V13b — "stored" must mean every *sub-response's own* code was 2xx, not merely that the outer call
+     * "stored" must mean every *sub-response's own* code was 2xx, not merely that the outer call
      * returned. A batch returns 200 while its sub-requests carry their own codes, so a client that discards
      * the response bars every hash for the session having written nothing — and the bar's bookkeeping looks
      * perfectly correct while the semantics are wrong.
@@ -419,7 +418,7 @@ class ExpiredConfigRecoveryTest {
      * one bad part stays retryable in full. This test drives that: part 2 of 3 fails.
      */
     @Test
-    fun `V13b - one failed part of a multipart store leaves the whole config retryable`() = runTest {
+    fun `one failed part of a multipart store leaves the whole config retryable`() = runTest {
         givenRestorable(claimedHashes = setOf("P1", "P2", "P3"), messageCount = 3)
         // One part stores, the rest fail permanently — including through the retry wrapper, which is what
         // makes this a genuine partial store rather than a transient blip that retries into success. Keyed
@@ -448,11 +447,11 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V13c — the wait doubles per consecutive failed round. A flat-rate implementation passes V13a and
-     * fails only this.
+     * The wait doubles per consecutive failed round. A flat-rate implementation passes the
+     * retried-once-the-backoff-elapses test and fails only this.
      */
     @Test
-    fun `V13c - the second wait is 120s, not 60`() = runTest {
+    fun `the second wait is 120s, not 60`() = runTest {
         coEvery { swarmApiExecutor.send(any(), any()) } throws RuntimeException("still failing")
         markLevel(userId.hexString)
 
@@ -476,12 +475,12 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V13d — retry never stops. The ceiling bounds the *interval*, never the number of attempts: a cap on
+     * Retry never stops. The ceiling bounds the *interval*, never the number of attempts: a cap on
      * attempts is the population-exclusion shape this feature has already produced twice, and it would
      * exclude exactly the swarms most in need of repair.
      */
     @Test
-    fun `V13d - retrying never stops, however long the session fails`() = runTest {
+    fun `retrying never stops, however long the session fails`() = runTest {
         coEvery { swarmApiExecutor.send(any(), any()) } throws RuntimeException("permanently failing")
         markLevel(userId.hexString)
 
@@ -498,15 +497,15 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V13 — a swarm reporting the same hash missing on every poll must cost one store, not one per poll.
+     * A swarm reporting the same hash missing on every poll must cost one store, not one per poll.
      *
      * This test does not advance the clock, so it cannot tell a session-scoped bar from a
      * time-bounded one — both pass it. Hence "while the bar holds" in the name rather than a bare "once":
-     * the unqualified claim would be a property no assertion here checks. V13g is the only test that
-     * separates them.
+     * the unqualified claim would be a property no assertion here checks. The barred-for-a-bounded-time
+     * test is the only one that separates them.
      */
     @Test
-    fun `V13 - a hash reported missing on every poll is put back once while the bar holds`() = runTest {
+    fun `a hash reported missing on every poll is put back once while the bar holds`() = runTest {
         markLevel(userId.hexString)
 
         repeat(3) {
@@ -517,13 +516,13 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V18 — one missing part re-stores the whole config. There's no way to do otherwise: the active
+     * One missing part re-stores the whole config. There's no way to do otherwise: the active
      * hashes come back as an unordered set, so a part hash can't be mapped to its index in the message
-     * vector `push()` returns. Re-storing the present parts is harmless anyway — they're byte-identical,
+     * list `push()` returns. Re-storing the present parts is harmless anyway — they're byte-identical,
      * so it's a no-op TTL refresh.
      */
     @Test
-    fun `V18 - one missing part of a multipart config re-stores all of them`() = runTest {
+    fun `one missing part of a multipart config re-stores all of them`() = runTest {
         givenRestorable(claimedHashes = setOf("P1", "P2", "P3"), messageCount = 3)
         markLevel(userId.hexString)
 
@@ -534,8 +533,6 @@ class ExpiredConfigRecoveryTest {
 
     /**
      * And every part is then claimed, so a later poll naming a *different* part changes nothing.
-     *
-     * Deliberately unlabelled: this is a consequence of V18 on this client, not a vector of its own.
      */
     @Test
     fun `every part of a re-stored multipart config is claimed, not just the missing one`() = runTest {
@@ -550,13 +547,13 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V17 — `push()` drains libsession's obsolete-hash set and clears it unconditionally, even for a
+     * `push()` drains libsession's obsolete-hash set and clears it unconditionally, even for a
      * clean config. So a recovery path that takes the list and throws it away loses those hashes
      * permanently and leaves the superseded messages on the swarm forever. The delete has to be issued
      * exactly as a normal push would.
      */
     @Test
-    fun `V17 - obsolete hashes returned by a re-store are deleted`() = runTest {
+    fun `obsolete hashes returned by a re-store are deleted`() = runTest {
         givenRestorable(claimedHashes = setOf(h2), messageCount = 1, obsoleteHashes = listOf("old-1"))
         markLevel(userId.hexString)
 
@@ -602,7 +599,7 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V17b — V17's negative counterpart: with nothing obsolete there is no delete at all. The natural bug
+     * The negative counterpart of deleting obsolete hashes: with nothing obsolete there is no delete at all. The natural bug
      * is issuing an empty delete.
      *
      * An absence assertion, so it carries a reachability control — the `assertStoreCount(1)` below, which a
@@ -611,7 +608,7 @@ class ExpiredConfigRecoveryTest {
      * is the expected result, not a sign anything failed.
      */
     @Test
-    fun `V17b - no obsolete hashes means no delete request`() = runTest {
+    fun `no obsolete hashes means no delete request`() = runTest {
         markLevel(userId.hexString)
 
         recovery.onUserConfigsChecked(userAuth(), ConfigExpiryReport.Checked(setOf(h2)))
@@ -662,7 +659,7 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V13f — a throwing inspection must not escape, and this is the load-bearing half.
+     * A throwing inspection must not escape, and this is the load-bearing half.
      *
      * The handoff sits at the very end of `Poller.poll()` with nothing above it to catch, and `gather` runs
      * libsession code — `push()` throws when a config has no encryption keys. So an escaping exception
@@ -672,13 +669,13 @@ class ExpiredConfigRecoveryTest {
      * A best-effort repair feature must never be able to break the thing it rides on — recovery's whole
      * premise is that polling continues, so this removes its own precondition and takes everything else
      * polling does with it. And the failure signature is that every recovery test still passes, which is
-     * why this needs its own vector rather than being inferred from the others.
+     * why this needs its own test rather than being inferred from the others.
      *
      * The inspection is the only part that runs library code that can throw, and it is also the part that
      * *looks* like a pure read — which is why it doesn't get wrapped.
      */
     @Test
-    fun `V13f - a throwing inspection does not escape, bar anything, or consume the backoff`() = runTest {
+    fun `a throwing inspection does not escape, bar anything, or consume the backoff`() = runTest {
         every { restoreSource.userConfigsToRestore(any()) } throws
                 IllegalStateException("Cannot push data without an encryption key!")
         markLevel(userId.hexString)
@@ -706,18 +703,14 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V13e — a hash a guard ruled out is barred like a success, not treated as a retryable failure.
-     *
-     * (Two of the Session clients independently used "V13b" for two different tests, which is silent by
-     * construction and only surfaces when suites are compared — which is this feature's entire
-     * verification model.)
+     * A hash a guard ruled out is barred like a success, not treated as a retryable failure.
      *
      * Folding guard-rejections into "failure" costs no requests, which is why it doesn't look like a
      * problem — but the gather re-runs on every poll, taking the config write lock and re-logging the same
      * rejection every few seconds for the rest of the session. Only a store that *failed* is retryable.
      */
     @Test
-    fun `V13e - a hash ruled out by a guard is not re-inspected on a later poll`() = runTest {
+    fun `a hash ruled out by a guard is not re-inspected on a later poll`() = runTest {
         every { restoreSource.userConfigsToRestore(any()) } returns emptyList()
         markLevel(userId.hexString)
 
@@ -730,7 +723,7 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * The one must-not vector that cannot use [assertRecoveryStillReachable], because its premise *is*
+     * The one must-not test that cannot use [assertRecoveryStillReachable], because its premise *is*
      * the death mode: "nothing was eligible" and "the harness returned nothing" are the same observation.
      * A reachability control here would be asserting that an empty gather produces a store.
      *
@@ -749,14 +742,14 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V23d — a group already flagged expired must have the flag cleared by the re-store itself.
+     * A group already flagged expired must have the flag cleared by the re-store itself.
      *
      * The reactive path cannot do this. It clears the flag when a keys message is *handled*, and the device
      * that re-stored the bytes already holds that hash, so it may never handle it again — leaving a banner up
      * permanently over keys that are back on the swarm. So a successful keys re-store emits directly.
      */
     @Test
-    fun `V23d - a successful keys re-store announces itself so the flag can be cleared`() = runTest {
+    fun `a successful keys re-store announces itself so the flag can be cleared`() = runTest {
         givenGroupKeysRestorable()
         markLevel(groupId.hexString)
 
@@ -785,7 +778,7 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * V23c — a keys re-store that FAILED must not announce anything, so the flag stays up.
+     * A keys re-store that FAILED must not announce anything, so the flag stays up.
      *
      * It asserts the VERDICT as well as the silence, and the verdict is the half that matters. The silence
      * alone cannot see a second site enforcing the same rule differently: let detection answer `false`
@@ -798,7 +791,7 @@ class ExpiredConfigRecoveryTest {
      * round below separates those.
      */
     @Test
-    fun `V23c - a failed keys re-store announces nothing, so the flag stands`() = runTest {
+    fun `a failed keys re-store announces nothing, so the flag stands`() = runTest {
         givenGroupKeysRestorable()
         coEvery { swarmApiExecutor.send(any(), any()) } throws RuntimeException("store failed")
         markLevel(groupId.hexString)
@@ -838,9 +831,9 @@ class ExpiredConfigRecoveryTest {
     /**
      * The case that actually distinguishes per-restore emission from per-round: info lands, keys does not.
      *
-     * V23c does not pin this. It fails every store, so `outcomes.any { it }` is false and a round-level
-     * implementation stays silent too. Emitting per round survives V23c, V23d and the non-keys control;
-     * this is the test that fails.
+     * The failed-keys-re-store test does not pin this. It fails every store, so `outcomes.any { it }` is
+     * false and a round-level implementation stays silent too. Emitting per round survives that test, the
+     * successful-keys-re-store test and the non-keys control; this is the test that fails.
      *
      * Getting it wrong would clear the banner on a group whose keys never made it back, on the strength of
      * its *info* config having stored.
@@ -948,7 +941,7 @@ class ExpiredConfigRecoveryTest {
     /**
      * A poll of [swarmPubKeyHex] that completed and took everything in.
      *
-     * Every call mints its own token, which is right for this file: these vectors exercise the re-store
+     * Every call mints its own token, which is right for this file: these tests exercise the re-store
      * path, and that asks only whether a level mark is present at all. The poll-scoped reading of the same
      * field — whether the mark belongs to the poll asking — is the rekey's, and is pinned in
      * [ForceRekeyTest]. Do not add token juggling here to cover it; it would test the wrong caller.
@@ -961,17 +954,17 @@ class ExpiredConfigRecoveryTest {
         )
 
     /**
-     * Positive control for a must-not vector, and the reason every one of them calls it.
+     * Positive control for a must-not test, and the reason every one of them calls it.
      *
      * A negative assertion cannot establish anything about its own harness: "no store happened" is
      * produced equally by the guard correctly declining and by the path never running at all. Killing a
      * stub in a way that dies *quietly* — returning an empty list, which is a perfectly legitimate
-     * "nothing was eligible" — made all nine must-not vectors here pass green while executing none of the
+     * "nothing was eligible" — made all nine must-not tests here pass green while executing none of the
      * code they name. A death that *throws* doesn't show this, which is why it has to be a quiet one.
      *
-     * So each must-not vector finishes by proving a store is still reachable through the same harness and
+     * So each must-not test finishes by proving a store is still reachable through the same harness and
      * the same instance. A different swarm and a different hash are used so this can't perturb whatever
-     * the vector just asserted.
+     * the test just asserted.
      */
     private suspend fun assertRecoveryStillReachable() {
         val controlSwarm = AccountId(IdPrefix.STANDARD, ByteArray(32) { 7 }).hexString

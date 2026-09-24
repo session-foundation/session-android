@@ -30,13 +30,12 @@ import kotlin.test.assertTrue
 /**
  * Re-loading a group's keys messages so libsession captures their bytes.
  *
- * The trigger under test is bytes-absent, not keys-related — a distinction V24b exists to pin, because a
- * fixture that fires the backfill unconditionally still passes V24.
+ * The trigger under test is bytes-absent, not keys-related — a distinction the bytes-already-held test
+ * exists to pin, because a fixture that fires the backfill unconditionally still passes the re-poll test.
  *
- * Note on V14: the empty-ask guard cannot decide anything here. It governs the *expiry detection* request,
- * and this path never builds one — the backfill is a namespace re-poll driven by what we hold, not by what
- * a swarm reported. The caution about V24 needing other configs' hashes applies to a detection-mediated
- * fixture; these exercise the component directly.
+ * The empty-ask guard cannot decide anything here. It governs the *expiry detection* request, and this
+ * path never builds one — the backfill is a namespace re-poll driven by what we hold, not by what a swarm
+ * reported. These exercise the component directly.
  */
 class KeysBackfillTest {
     @get:Rule
@@ -107,9 +106,9 @@ class KeysBackfillTest {
         }
     }
 
-    /** V24 — a hash we hold with no bytes behind it triggers a re-poll, and the result is merged. */
+    /** A hash we hold with no bytes behind it triggers a re-poll, and the result is merged. */
     @Test
-    fun `V24 - an active keys hash with no bytes triggers a re-poll`() = runTest {
+    fun `an active keys hash with no bytes triggers a re-poll`() = runTest {
         givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
 
         assertEquals(KeysBackfill.Captured, backfill.backfillIfNeeded(groupId, auth(), snode))
@@ -125,14 +124,14 @@ class KeysBackfillTest {
     }
 
     /**
-     * V24b — bytes already held means no fetch is issued at all.
+     * Bytes already held means no fetch is issued at all.
      *
-     * The one most easily built vacuously: a fixture that fires the backfill regardless still satisfies V24,
+     * The one most easily built vacuously: a fixture that fires the backfill regardless still satisfies the re-poll test,
      * so this asserts the *absence* of the request rather than the presence of a result. The reachability
      * control below is what stops "no fetch" being produced equally by the component never running.
      */
     @Test
-    fun `V24b - bytes already held issues no fetch at all`() = runTest {
+    fun `bytes already held issues no fetch at all`() = runTest {
         givenKeys(activeHashes = listOf("keys-1"), heldBytes = mapOf("keys-1" to bytes()))
 
         assertEquals(KeysBackfill.NotAttempted, backfill.backfillIfNeeded(groupId, auth(), snode))
@@ -148,14 +147,14 @@ class KeysBackfillTest {
     }
 
     /**
-     * V24a — no node of the swarm holds the message and every node answered: the attempt fails, and it is
+     * No node of the swarm holds the message and every node answered: the attempt fails, and it is
      * recorded, so a group whose keys are genuinely gone stops re-polling.
      *
      * Without this a group the swarm can no longer help re-polls its namespace on every poll, forever: the
      * bytes never arrive, so the trigger never clears on its own.
      */
     @Test
-    fun `V24a - a recorded attempt stops a second re-poll within the bar`() = runTest {
+    fun `a recorded attempt stops a second re-poll within the bar`() = runTest {
         givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
         // The swarm no longer holds it, so the condition cannot self-clear.
         swarmHolds = emptyList()
@@ -174,13 +173,13 @@ class KeysBackfillTest {
     }
 
     /**
-     * V24c — the backfill FEEDS recovery, it does not duplicate it.
+     * The backfill FEEDS recovery, it does not duplicate it.
      *
      * It restores the input a re-store needs and stores nothing itself. A backfill that also re-stored would
-     * be the V23 path built a second time, with two implementations of one rule to keep in step.
+     * be the keys re-store built a second time, with two implementations of one rule to keep in step.
      */
     @Test
-    fun `V24c - the backfill stores nothing of its own`() = runTest {
+    fun `the backfill stores nothing of its own`() = runTest {
         givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
 
         backfill.backfillIfNeeded(groupId, auth(), snode)

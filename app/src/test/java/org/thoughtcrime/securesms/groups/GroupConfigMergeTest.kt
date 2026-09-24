@@ -75,9 +75,9 @@ class GroupConfigMergeTest {
         assertTrue(recovery.localStateIsLevelWithSwarm(swarm))
     }
 
-    /** V22c — a merge that skipped a message it could not take in does not leave the swarm level. */
+    /** A merge that skipped a message it could not take in does not leave the swarm level. */
     @Test
-    fun `V22c - a merge that took in only some of what was fetched does not leave the swarm level`() {
+    fun `a merge that took in only some of what was fetched does not leave the swarm level`() {
         // Level from an earlier poll, so that the result below is this merge's doing.
         record(merge(keys = listOf(full)))
         assertTrue(recovery.localStateIsLevelWithSwarm(swarm))

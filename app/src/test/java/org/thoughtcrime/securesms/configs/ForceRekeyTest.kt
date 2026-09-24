@@ -46,7 +46,7 @@ import kotlin.test.assertTrue
  * rekey was issued rather than on an absence of errors. A rekey is the one irreversible, every-member
  * visible write in this feature; "it did not crash" is not evidence it declined.
  *
- * V25b, that the backfill keeps working with the force rekey removed, has no standing test. Both live on
+ * That the backfill keeps working with the force rekey removed has no standing test. Both live on
  * one object, so a coupling between them needs only a reference to a sibling field, which reflection over
  * signatures cannot see. The check is to delete the rekey and its tests and rebuild.
  */
@@ -118,11 +118,11 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25 — every node of the swarm answered and none holds the message, the expiry check says every keys
+     * Every node of the swarm answered and none holds the message, the expiry check says every keys
      * hash is gone, nothing is held here, and the device is an admin: exactly one rekey.
      */
     @Test
-    fun `V25 - an admin rekeys a group no node of the swarm can repair`() = runTest {
+    fun `an admin rekeys a group no node of the swarm can repair`() = runTest {
         givenGroup(admin = true)
         val pollToken = completedPoll()
 
@@ -139,7 +139,7 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25h — the poll's node holds nothing, but another node of the swarm still has the message. It is
+     * The poll's node holds nothing, but another node of the swarm still has the message. It is
      * fetched from there and merged, so the bytes are held and the ordinary re-store puts it back, and there
      * is no rekey.
      *
@@ -147,7 +147,7 @@ class ForceRekeyTest {
      * that persistence is not itself observed.
      */
     @Test
-    fun `V25h - a copy on another node is merged rather than replaced by a rekey`() = runTest {
+    fun `a copy on another node is merged rather than replaced by a rekey`() = runTest {
         givenGroup(admin = true)
         val pollToken = completedPoll()
         nodeAnswers[nodeB] = { listOf(message("keys-1")) }
@@ -163,7 +163,7 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25i — every node that answered holds nothing, but one did not answer. That node is not evidence the
+     * Every node that answered holds nothing, but one did not answer. That node is not evidence the
      * message is gone, so the attempt is inconclusive: no rekey, and it is retried once the ordinary
      * backfill bar has passed.
      *
@@ -171,7 +171,7 @@ class ForceRekeyTest {
      * executor once its retries are spent, so that is the shape used.
      */
     @Test
-    fun `V25i - a node that did not answer makes the attempt inconclusive`() = runTest {
+    fun `a node that did not answer makes the attempt inconclusive`() = runTest {
         givenGroup(admin = true)
         val pollToken = completedPoll()
         nodeAnswers[nodeB] = { throw SocketTimeoutException("timeout") }
@@ -195,13 +195,13 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25j — a node that did not answer is dropped from the cached swarm, and on the next attempt every
+     * A node that did not answer is dropped from the cached swarm, and on the next attempt every
      * node left on the cached list answers empty. That is not the swarm answering: the node that was
      * dropped is still in the swarm and still has not answered, so the attempt stays inconclusive. A
      * failure is judged against the swarm as fetched for that attempt.
      */
     @Test
-    fun `V25j - a node dropped from the cached swarm still has to answer`() = runTest {
+    fun `a node dropped from the cached swarm still has to answer`() = runTest {
         givenGroup(admin = true)
         nodeAnswers[nodeB] = { throw SocketTimeoutException("timeout") }
 
@@ -225,13 +225,13 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25k — a backfill fails in one poll, but another guard refuses that poll's rekey. The next poll is
+     * A backfill fails in one poll, but another guard refuses that poll's rekey. The next poll is
      * inside the backfill bar, so no backfill runs, and every other guard now passes. There is no rekey:
      * only a failure found by this poll's own attempt authorises one, since a peer may have put the keys
      * back since the earlier attempt.
      */
     @Test
-    fun `V25k - a failure from an earlier poll does not authorise this poll's rekey`() = runTest {
+    fun `a failure from an earlier poll does not authorise this poll's rekey`() = runTest {
         givenGroup(admin = true)
 
         // Poll N: the backfill fails, and the poll never marked us level.
@@ -311,13 +311,13 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25a — a member must not rekey, and must not appear to try.
+     * A member must not rekey, and must not appear to try.
      *
      * A member holds no signing key, so an attempted rekey would fail at signing — surfacing as an error on
      * a path that was never applicable to this device at all.
      */
     @Test
-    fun `V25a - a member does not rekey and does not appear to try`() {
+    fun `a member does not rekey and does not appear to try`() {
         givenGroup(admin = false)
 
         assertFalse(rekey())
@@ -332,7 +332,7 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25c — the storm guard. Two admins reaching this for the same group in one window must produce
+     * The storm guard. Two admins reaching this for the same group in one window must produce
      * bounded rekeys, not one per admin per poll.
      *
      * Tested as repeated calls for one group, which is this device's half of that: each device rekeys at
@@ -340,7 +340,7 @@ class ForceRekeyTest {
      * returned false while still rekeying would pass a return-value assertion.
      */
     @Test
-    fun `V25c - repeated attempts within the window produce one rekey`() {
+    fun `repeated attempts within the window produce one rekey`() {
         givenGroup(admin = true)
 
         assertTrue(rekey())
@@ -363,17 +363,17 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25d — a rekey encrypts to THIS DEVICE'S view of members, and this path fires precisely on
+     * A rekey encrypts to THIS DEVICE'S view of members, and this path fires precisely on
      * devices whose config state is degraded. A member added while we were away — not yet merged here —
      * would be silently dropped by a rekey issued from that stale view.
      *
      * Here in its simplest form: a poll ran and did not mark us level, so there is nothing vouching for the
      * members view. Asserted with everything else satisfied, so the only thing that can decline it is this
-     * guard. [V25e][`V25e - a level mark from an earlier poll does not authorise this poll's rekey`] covers
+     * guard. [`a level mark from an earlier poll does not authorise this poll's rekey`] covers
      * the harder half, where a mark exists but belongs to an earlier poll.
      */
     @Test
-    fun `V25d - a members view nothing vouches for blocks the rekey`() {
+    fun `a members view nothing vouches for blocks the rekey`() {
         givenGroup(admin = true)
 
         assertFalse(rekey(forceRekey.beginPoll(groupId.hexString)))
@@ -382,7 +382,7 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25e — the level mark must belong to the poll that is asking.
+     * The level mark must belong to the poll that is asking.
      *
      * This is the hazard the token exists for, and the one a boolean-or-presence check cannot see. A device
      * last fully level yesterday, offered a members update since that it hasn't merged, still *has* a mark:
@@ -393,7 +393,7 @@ class ForceRekeyTest {
      * nothing.
      */
     @Test
-    fun `V25e - a level mark from an earlier poll does not authorise this poll's rekey`() {
+    fun `a level mark from an earlier poll does not authorise this poll's rekey`() {
         givenGroup(admin = true)
 
         // A poll that marked us level: proceeds. Its token is kept, which is the point of the test — a
@@ -441,7 +441,7 @@ class ForceRekeyTest {
     }
 
     /**
-     * V25f — one instance serves every group and the user's own account, so other swarms poll constantly
+     * One instance serves every group and the user's own account, so other swarms poll constantly
      * in between. Our mark must survive that.
      *
      * The mistake this pins is a token held as a single shared "current poll" value rather than one each
@@ -450,7 +450,7 @@ class ForceRekeyTest {
      * other test here notices — the feature just quietly stops existing.
      */
     @Test
-    fun `V25f - another swarm polling does not make our own mark stale`() {
+    fun `another swarm polling does not make our own mark stale`() {
         givenGroup(admin = true)
 
         val ours = completedPoll()

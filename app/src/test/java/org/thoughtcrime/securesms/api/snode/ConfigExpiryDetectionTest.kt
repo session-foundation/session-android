@@ -13,13 +13,8 @@ import kotlin.test.fail
 /**
  * How an `expire` response is read: which of the hashes we asked about the swarm has lost.
  *
- * The V-numbers in the test names are a vocabulary shared with the other Session clients, which
- * implement this detection separately from the same set of cases. Keeping the numbering aligned is what
- * lets a disagreement between two clients be pinned to one specific rule rather than a whole feature;
- * they are not references to anything outside this repo.
- *
- * V10-V13 cover the guards around the recovery action rather than the reading of the response, so
- * they live in [org.thoughtcrime.securesms.configs.ExpiredConfigRecoveryTest].
+ * The guards around the recovery action, rather than the reading of the response, are tested in
+ * [org.thoughtcrime.securesms.configs.ExpiredConfigRecoveryTest].
  */
 class ConfigExpiryDetectionTest {
     private val h1 = "hash-one"
@@ -27,7 +22,7 @@ class ConfigExpiryDetectionTest {
     private val requested = listOf(h1, h2)
 
     @Test
-    fun `V1 - everything updated means nothing missing`() {
+    fun `everything updated means nothing missing`() {
         val report = detect(
             "snodeA" to SnodeExpiryState(updated = listOf(h1, h2), unchanged = emptyMap()),
         )
@@ -36,7 +31,7 @@ class ConfigExpiryDetectionTest {
     }
 
     @Test
-    fun `V2 - unchanged counts as present`() {
+    fun `unchanged counts as present`() {
         val report = detect(
             "snodeA" to SnodeExpiryState(updated = listOf(h1), unchanged = mapOf(h2 to 1L)),
         )
@@ -45,7 +40,7 @@ class ConfigExpiryDetectionTest {
     }
 
     @Test
-    fun `V3 - absent from both arrays is missing`() {
+    fun `absent from both arrays is missing`() {
         val report = detect(
             "snodeA" to SnodeExpiryState(updated = listOf(h1), unchanged = emptyMap()),
         )
@@ -54,7 +49,7 @@ class ConfigExpiryDetectionTest {
     }
 
     @Test
-    fun `V4 - one snode reporting absence is enough, even when another has it`() {
+    fun `one snode reporting absence is enough, even when another has it`() {
         val report = detect(
             "snodeA" to SnodeExpiryState(updated = listOf(h1), unchanged = emptyMap()),
             "snodeB" to SnodeExpiryState(updated = listOf(h1, h2), unchanged = emptyMap()),
@@ -64,7 +59,7 @@ class ConfigExpiryDetectionTest {
     }
 
     @Test
-    fun `V5 - a failed sub-response is excluded, not read as absence`() {
+    fun `a failed sub-response is excluded, not read as absence`() {
         val report = detect(
             "snodeA" to SnodeExpiryState(updated = listOf(h1, h2), unchanged = emptyMap()),
             "snodeB" to SnodeExpiryState(failed = true),
@@ -74,7 +69,7 @@ class ConfigExpiryDetectionTest {
     }
 
     @Test
-    fun `V6 - all sub-responses failed is inconclusive`() {
+    fun `all sub-responses failed is inconclusive`() {
         val report = detect(
             "snodeA" to SnodeExpiryState(failed = true),
             "snodeB" to SnodeExpiryState(failed = true),
@@ -84,13 +79,11 @@ class ConfigExpiryDetectionTest {
     }
 
     /**
-     * V5's companion, and the only fixture that isolates the `failed` term.
+     * The only fixture that isolates the `failed` term.
      *
-     * A sub-response is usable only if it is `!failed` and carries `unchanged`. Every other failed-node
-     * fixture — V5's and V6's — leaves `unchanged` absent, so the second term does the excluding and the
-     * first is never consulted: deleting `!it.failed` passes the whole suite. Verified, not assumed, by
-     * dropping that term alongside a control mutation known to kill two tests; the control fired and this
-     * hole survived it.
+     * A sub-response is usable only if it is `!failed` and carries `unchanged`. The other failed-node
+     * fixtures leave `unchanged` absent, so the second term does the excluding and the first is never
+     * consulted: without this test, deleting `!it.failed` passes the whole suite.
      *
      * So the fixture below is a node reporting failure that *nevertheless* carries `unchanged`. With the
      * term present it is excluded and the healthy node's answer stands. Without it, the failed node's empty
@@ -108,13 +101,13 @@ class ConfigExpiryDetectionTest {
     }
 
     /**
-     * V7 and V15 are the same wire response, and the point of testing it is the distinction it draws
-     * with V8: `unchanged: {}` is a *valid answer* meaning "I hold none of the rest", so total loss
+     * The point of testing this is the distinction it draws with a request that did not extend:
+     * `unchanged: {}` is a *valid answer* meaning "I hold none of the rest", so total loss
      * must come out as "everything missing" rather than being mistaken for unavailability — which
      * would disable recovery in precisely the case it exists for.
      */
     @Test
-    fun `V7 and V15 - a snode holding nothing reports every hash missing`() {
+    fun `a snode holding nothing reports every hash missing`() {
         val report = detect(
             "snodeA" to SnodeExpiryState(updated = emptyList(), unchanged = emptyMap()),
         )
@@ -123,12 +116,11 @@ class ConfigExpiryDetectionTest {
     }
 
     /**
-     * V8 — no extend was asked for, so the response says nothing about absence whatever it contains.
+     * No extend was asked for, so the response says nothing about absence whatever it contains.
      *
      * The sub-response is deliberately readable (`unchanged` present and empty) so that the extend
-     * flag is the only thing that can produce Inconclusive. The first version passed `unchanged = null`,
-     * which is unreadable on its own (V8b) — so the test went green whether or not the extend flag was
-     * consulted at all, and a mutation deleting that guard left it passing. It now fails on that mutation.
+     * flag is the only thing that can produce Inconclusive. With `unchanged = null`, which is unreadable on
+     * its own, the test would pass whether or not the extend flag was consulted at all.
      *
      * This fixture is deliberately counterfactual and must stay that way. A real server omits
      * `unchanged` when it decides the request wasn't an extend, so production triggers *both* causes at
@@ -136,10 +128,10 @@ class ConfigExpiryDetectionTest {
      * to make it "accurate" now fails this test *loudly* — it would come back `NoUsableSubResponse` where
      * the assertion names `ExtendNotRequested` — which is the point of the causes being distinguishable,
      * and the reason the fixture and the assertion have to be read together. The realistic shape is
-     * covered by V8b, whose subject *is* the unreadable response.
+     * covered by the missing-unchanged-key test below, whose subject *is* the unreadable response.
      */
     @Test
-    fun `V8 - detection is unavailable without an extend request`() {
+    fun `detection is unavailable without an extend request`() {
         val report = detectMissingConfigHashes(
             requestedHashes = requested,
             extendRequested = false,
@@ -150,12 +142,12 @@ class ConfigExpiryDetectionTest {
     }
 
     /**
-     * The same trap as V8, but reached the other way round: the server omits `unchanged` whenever it
+     * The same trap as a request that did not extend, but reached the other way round: the server omits `unchanged` whenever it
      * decides the request wasn't an extend, and a group member gets extend-only forced on server-side
      * *while* the array is suppressed. A response we can't read must not be read as "all gone".
      */
     @Test
-    fun `V8b - a missing unchanged key is unavailability, not absence`() {
+    fun `a missing unchanged key is unavailability, not absence`() {
         val report = detect(
             "snodeA" to SnodeExpiryState(updated = listOf(h1), unchanged = null),
         )
@@ -164,16 +156,16 @@ class ConfigExpiryDetectionTest {
     }
 
     @Test
-    fun `V8c - an unreadable sub-response is skipped while a readable one still counts`() {
-        // Both ways a sub-response becomes unusable, in one fixture, because this vector's subject is
-        // unusable sub-responses and there are two routes to it. The first version had no `failed` node at
-        // all, so it exercised the readability route twice over and was insensitive to the other.
+    fun `an unreadable sub-response is skipped while a readable one still counts`() {
+        // Both ways a sub-response becomes unusable, in one fixture, because this test's subject is
+        // unusable sub-responses and there are two routes to it. Without a `failed` node it would exercise
+        // the readability route twice over and be insensitive to the other.
         //
         // Each node is shaped so its exclusion is load-bearing:
         //
         //  - `failed` claims to hold NOTHING. Include it and h1 is reported missing too, so the verdict
         //    changes. A failed node that *held* the hashes would prove nothing, since one snode reporting
-        //    absence is already enough (V4) and a node holding them cannot cancel that.
+        //    absence is already enough and a node holding them cannot cancel that.
         //  - `noUnchanged` omits h2 from `updated`, so including it reaches the `unchanged!!` deref that
         //    the readability filter is what protects.
         val report = detect(
@@ -186,7 +178,7 @@ class ConfigExpiryDetectionTest {
     }
 
     @Test
-    fun `V9 - each part of a multipart config is judged on its own hash`() {
+    fun `each part of a multipart config is judged on its own hash`() {
         val report = detectMissingConfigHashes(
             requestedHashes = listOf("P1", "P2", "P3"),
             extendRequested = true,
@@ -230,7 +222,7 @@ class ConfigExpiryDetectionTest {
         assertEquals(mapOf(h2 to 456L), parsed.swarm.getValue("holding").unchanged)
         assertEquals(true, parsed.swarm.getValue("failed").failed)
 
-        // ...and the two together behave as V8c says they should.
+        // ...and the two together behave as the unreadable-sub-response test says they should.
         assertEquals(
             ConfigExpiryReport.Checked(setOf(h2)),
             detectMissingConfigHashes(
@@ -244,7 +236,7 @@ class ConfigExpiryDetectionTest {
     // --- Which mechanism decides that a group has expired ---
 
     @Test
-    fun `V16 - every requested keys hash gone, and unrepairable, means the group is expired`() {
+    fun `every requested keys hash gone, and unrepairable, means the group is expired`() {
         assertEquals(
             true,
             groupExpiredFromExpiryCheck(
@@ -256,8 +248,8 @@ class ConfigExpiryDetectionTest {
     }
 
     /**
-     * V16a — the threshold is *every* keys hash, not any. With only one keys hash V16 can't tell the
-     * two apart, and a device legitimately holds several: a generation is one rekey message plus N
+     * The threshold is *every* keys hash, not any. With only one keys hash the all-gone test
+     * can't tell the two apart, and a device legitimately holds several: a generation is one rekey message plus N
      * per-member key supplements.
      *
      * A surviving keys message means existing members are unaffected, and the banner's remedy isn't
@@ -267,7 +259,7 @@ class ConfigExpiryDetectionTest {
      * that supplement encrypts to can't derive the generation while the group still reads as healthy.
      */
     @Test
-    fun `V16a - a surviving keys hash clears the expired state even if another is gone`() {
+    fun `a surviving keys hash clears the expired state even if another is gone`() {
         assertEquals(
             false,
             groupExpiredFromExpiryCheck(
@@ -279,7 +271,7 @@ class ConfigExpiryDetectionTest {
     }
 
     @Test
-    fun `V19 - a missing info hash while the keys survive does not expire the group`() {
+    fun `a missing info hash while the keys survive does not expire the group`() {
         // GroupInfo's hash is gone, so it gets re-stored — but the banner is the keys config's call
         // alone, and the keys hash is present.
         assertEquals(
@@ -293,17 +285,16 @@ class ConfigExpiryDetectionTest {
     }
 
     /**
-     * V14 — a response to a request that asked about nothing is inconclusive, not a conclusive
+     * A response to a request that asked about nothing is inconclusive, not a conclusive
      * "nothing is missing".
      *
      * `Checked(emptySet())` is the natural short-circuit and it is wrong in a way that hides itself: a
      * conclusive report outranks the caller's fallback checks, so detection would become the authority
-     * for exactly the case it is meant to defer on, and the fallback would be unreachable. All three
-     * Session clients wrote this short-circuit independently, two of them with a test asserting the
-     * wrong value — so this test earns its place despite looking trivial.
+     * for exactly the case it is meant to defer on, and the fallback would be unreachable. It is the
+     * short-circuit anyone writes first, so this test earns its place despite looking trivial.
      */
     @Test
-    fun `V14 - an empty ask is inconclusive, not a conclusive nothing-missing`() {
+    fun `an empty ask is inconclusive, not a conclusive nothing-missing`() {
         val report = detectMissingConfigHashes(
             requestedHashes = emptyList(),
             extendRequested = true,
@@ -314,7 +305,7 @@ class ConfigExpiryDetectionTest {
     }
 
     @Test
-    fun `V16b - holding no keys hashes leaves the expired state to the empty-fetch check`() {
+    fun `holding no keys hashes leaves the expired state to the empty-fetch check`() {
         // No hashes means no expire request was sent at all, so there is nothing to conclude. Null,
         // not false.
         assertEquals(
@@ -355,19 +346,19 @@ class ConfigExpiryDetectionTest {
     }
 
     /**
-     * V23a — every keys hash is gone from the swarm, and this device holds the bytes, so the group is not
+     * Every keys hash is gone from the swarm, and this device holds the bytes, so the group is not
      * expired: it is repairable from here.
      *
-     * This is the case the rule change exists for, and it is the only one that distinguishes the new rule
-     * from the old. V16 is the same wire response with the answer inverted by this one fact, which is why
-     * both are needed — either alone would pass against an implementation that ignored the repairable
+     * This is the only case that distinguishes "every keys hash gone" from "every keys hash gone and
+     * unrepairable". The all-gone-and-unrepairable test is the same wire response with the answer inverted
+     * by this one fact, which is why both are needed — either alone would pass against an implementation that ignored the repairable
      * question entirely.
      *
      * The banner must be withheld rather than raised and later cleared: it is a visible conversation
      * banner, so correcting it after the fact is a flicker on a group that was never out of reach.
      */
     @Test
-    fun `V23a - keys all gone but held locally DEFERS the verdict, it does not clear the flag`() {
+    fun `keys all gone but held locally DEFERS the verdict, it does not clear the flag`() {
         assertEquals(
             null,
             groupExpiredFromExpiryCheck(
@@ -390,7 +381,7 @@ class ConfigExpiryDetectionTest {
      * which is why this one names the distinction instead of just the value.
      */
     @Test
-    fun `V23a - holding the bytes is not the same answer as having put them back`() {
+    fun `holding the bytes is not the same answer as having put them back`() {
         val held = groupExpiredFromExpiryCheck(
             ConfigExpiryReport.Checked(setOf("keys-1")),
             keysHashes = setOf("keys-1"),
