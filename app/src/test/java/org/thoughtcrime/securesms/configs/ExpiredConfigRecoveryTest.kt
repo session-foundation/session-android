@@ -18,6 +18,7 @@ import org.session.libsession.snode.SwarmAuth
 import org.session.libsession.snode.model.StoreMessageResponse
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.IdPrefix
+import org.thoughtcrime.securesms.api.error.UnhandledStatusCodeException
 import org.thoughtcrime.securesms.api.snode.ConfigExpiryReport
 import org.thoughtcrime.securesms.api.snode.DeleteMessageApi
 import org.thoughtcrime.securesms.api.snode.StoreMessageApi
@@ -414,8 +415,9 @@ class ExpiredConfigRecoveryTest {
      * the response bars every hash for the session having written nothing — and the bar's bookkeeping looks
      * perfectly correct while the semantics are wrong.
      *
-     * Here each message is its own `execute()`, which throws on its own non-2xx, so a multipart config with
-     * one bad part stays retryable in full. This test drives that: part 2 of 3 fails.
+     * Here each message is its own `execute()`, and a sub-request whose own status is non-2xx throws, as the
+     * [UnhandledStatusCodeException] `SnodeApiErrorManager` produces for a status it doesn't handle. So a
+     * multipart config with one bad part stays retryable in full. This test drives that: part 2 of 3 fails.
      */
     @Test
     fun `one failed part of a multipart store leaves the whole config retryable`() = runTest {
@@ -425,7 +427,7 @@ class ExpiredConfigRecoveryTest {
         // on a count of successes rather than of calls, so it doesn't depend on which part runs first.
         var stored = 0
         coEvery { swarmApiExecutor.send(any(), any()) } answers {
-            if (stored >= 1) throw RuntimeException("sub-request 500")
+            if (stored >= 1) throw UnhandledStatusCodeException(code = 500, origin = "Snode https://a")
             stored++
             storeCalls.incrementAndGet()
             StoreMessageResponse(hash = h2, timestamp = Instant.EPOCH)
