@@ -68,10 +68,14 @@ class ConfigExpiryDetectionTest {
         assertEquals(ConfigExpiryReport.Checked(emptySet()), report)
     }
 
+    /**
+     * One failed node carries an `unchanged` map, so the `failed` term alone excludes it. Without that, both
+     * nodes would be excluded as unreadable and the test couldn't tell the two terms apart.
+     */
     @Test
     fun `all sub-responses failed is inconclusive`() {
         val report = detect(
-            "snodeA" to SnodeExpiryState(failed = true),
+            "snodeA" to SnodeExpiryState(failed = true, unchanged = emptyMap()),
             "snodeB" to SnodeExpiryState(failed = true),
         )
 

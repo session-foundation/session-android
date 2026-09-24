@@ -21,6 +21,8 @@ import org.session.libsignal.utilities.IdPrefix
 import org.thoughtcrime.securesms.api.error.UnhandledStatusCodeException
 import org.thoughtcrime.securesms.api.snode.ConfigExpiryReport
 import org.thoughtcrime.securesms.api.snode.DeleteMessageApi
+import org.thoughtcrime.securesms.api.snode.SnodeExpiryState
+import org.thoughtcrime.securesms.api.snode.detectMissingConfigHashes
 import org.thoughtcrime.securesms.api.snode.StoreMessageApi
 import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
 import org.thoughtcrime.securesms.api.swarm.SwarmApiRequest
@@ -531,6 +533,46 @@ class ExpiredConfigRecoveryTest {
         recovery.onUserConfigsChecked(userAuth(), ConfigExpiryReport.Checked(setOf("P2")))
 
         assertStoreCount(3)
+    }
+
+    /**
+     * One part of a multipart config is gone from the swarm: detection names that part, and the round
+     * re-stores the whole config. It is not recovered until every part has landed, so a round where one
+     * part fails leaves all of them retryable, and only a round where all land bars them.
+     */
+    @Test
+    fun `a multipart config missing one part is not recovered until every part has landed`() = runTest {
+        val report = detectMissingConfigHashes(
+            requestedHashes = listOf("P1", "P2", "P3"),
+            extendRequested = true,
+            swarm = mapOf("snodeA" to SnodeExpiryState(updated = listOf("P1", "P3"), unchanged = emptyMap())),
+        )
+        assertEquals(ConfigExpiryReport.Checked(setOf("P2")), report)
+        givenRestorable(claimedHashes = setOf("P1", "P2", "P3"), messageCount = 3)
+        var stored = 0
+        coEvery { swarmApiExecutor.send(any(), any()) } answers {
+            if (stored >= 2) throw UnhandledStatusCodeException(code = 500, origin = "Snode https://a")
+            stored++
+            storeCalls.incrementAndGet()
+            StoreMessageResponse(hash = h2, timestamp = Instant.EPOCH)
+        }
+        markLevel(userId.hexString)
+
+        recovery.onUserConfigsChecked(userAuth(), report)
+
+        // One part failed, so the config wasn't recovered: the next round, past the backoff, sends all three.
+        coEvery { swarmApiExecutor.send(any(), any()) } answers {
+            storeCalls.incrementAndGet()
+            StoreMessageResponse(hash = h2, timestamp = Instant.EPOCH)
+        }
+        now += 61_000L
+        val beforeRetry = storeCallCount()
+        recovery.onUserConfigsChecked(userAuth(), report)
+        assertEquals(beforeRetry + 3, storeCallCount())
+
+        // Every part landed, so it is recovered: the same report sends nothing more.
+        recovery.onUserConfigsChecked(userAuth(), report)
+        assertEquals(beforeRetry + 3, storeCallCount())
     }
 
     /**

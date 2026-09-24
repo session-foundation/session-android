@@ -87,6 +87,10 @@ class GroupPollerRecoveryTest {
     private var infoPushThrows = false
     private var mergeDropsOne = false
     private var admin = true
+    private var destroyed = false
+    /** Kicked, but only after the poll's own check of the group: kicked while the poll is in flight. */
+    private var kickedAfterFirstLookup = false
+    private var groupLookups = 0
 
     private var now = 10_000_000L
 
@@ -205,6 +209,105 @@ class GroupPollerRecoveryTest {
 
         keysCount = 1
         assertEquals(false, poll().getOrThrow().groupExpired)
+    }
+
+    // --- What is and isn't put back ---
+
+    /** A hash the device no longer considers current is not put back, though the swarm reports it missing. */
+    @Test
+    fun `a missing hash that is no longer current is not re-stored`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-superseded"))
+
+        assertTrue(poll().isSuccess)
+        assertEquals(emptyList(), stores)
+
+        // Reachability control: the current hash missing is re-stored by the same harness.
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        assertTrue(poll().isSuccess)
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /**
+     * A group kicked while its poll is in flight is not put back. The poll checks for a kick before it
+     * starts, so this is the case the re-store's own check exists for.
+     */
+    @Test
+    fun `a group kicked while its poll is in flight is not re-stored`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        kickedAfterFirstLookup = true
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(emptyList(), stores)
+    }
+
+    /** A destroyed group is not put back. The poll doesn't check for this; the re-store does. */
+    @Test
+    fun `a destroyed group is not re-stored`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        destroyed = true
+
+        assertTrue(poll().isSuccess)
+        assertEquals(emptyList(), stores)
+
+        // Reachability control. A hash a guard ruled out is barred for the ordinary interval, so step past it.
+        destroyed = false
+        now += RESTORED_HASH_BAR_MS
+        assertTrue(poll().isSuccess)
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /**
+     * Every keys hash is gone from the swarm and this device holds no bytes for any of them: the group is
+     * flagged expired, and nothing is re-stored. A member, so the force rekey is not in play.
+     */
+    @Test
+    fun `every keys hash gone with no bytes held raises the flag and re-stores nothing`() = runBlocking {
+        admin = false
+        givenConfigs()
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+
+        val result = poll()
+
+        assertEquals(true, result.getOrThrow().groupExpired)
+        assertEquals(emptyList(), stores)
+    }
+
+    /** One keys hash gone and another still on the swarm: not flagged, with no bytes held either. */
+    @Test
+    fun `a surviving keys hash keeps the flag down`() = runBlocking {
+        admin = false
+        givenConfigs()
+        keysHashes = listOf("keys-1", "keys-2")
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+
+        val result = poll()
+
+        assertEquals(false, result.getOrThrow().groupExpired)
+        assertEquals(emptyList(), stores)
+    }
+
+    /**
+     * A supplemental's hash is missing while its generation's other messages survive. Every retained keys
+     * message is re-stored, not only the missing one: a member given only part of a generation cannot
+     * derive its key.
+     */
+    @Test
+    fun `every retained keys message is re-stored when one goes missing`() = runBlocking {
+        keysHashes = listOf("rekey-1", "supplemental-1", "supplemental-2")
+        retained.clear()
+        for (hash in keysHashes) retained[hash] = "$hash-bytes".toByteArray()
+        report = ConfigExpiryReport.Checked(setOf("supplemental-1"))
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(
+            keysHashes.map { Namespaces.keys to Base64.encodeBytes("$it-bytes".toByteArray()) }.toSet(),
+            stores.toSet(),
+        )
+        assertEquals(3, stores.size)
     }
 
     // --- Members ---
@@ -392,6 +495,7 @@ class GroupPollerRecoveryTest {
 
         val userGroups = mockk<ReadableUserGroupsConfig>()
         every { userGroups.getClosedGroup(groupId.hexString) } answers {
+            val kicked = kickedAfterFirstLookup && synchronized(this@GroupPollerRecoveryTest) { groupLookups++ } > 0
             GroupInfo.ClosedGroupInfo(
                 groupAccountId = groupId.hexString,
                 adminKey = if (admin) Bytes(ByteArray(64) { 7 }) else null,
@@ -399,8 +503,8 @@ class GroupPollerRecoveryTest {
                 priority = 0L,
                 invited = false,
                 name = "A group",
-                kicked = false,
-                destroyed = false,
+                kicked = kicked,
+                destroyed = destroyed,
                 joinedAtSecs = 0L,
             )
         }
