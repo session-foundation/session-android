@@ -67,6 +67,12 @@ class Poller @Inject constructor(
     private val userPublicKey: String
         get() = storage.getUserPublicKey().orEmpty()
 
+    /**
+     * libsession's namespace values for the user's swarm. Replaceable so a test can supply them, since no
+     * JVM unit test can load the native library they come from.
+     */
+    internal var namespaces: UserNamespaces = UserNamespaces.Libsession
+
     companion object {
         private val hasMigratedToMultiPartConfigKey = PreferenceKey.boolean("migrated_to_multi_part_config")
         private val hadSuccessfulPollKey = PreferenceKey.boolean("poller.had_successful_poll")
@@ -113,7 +119,7 @@ class Poller @Inject constructor(
             for (message in messages) {
                 if (receivedMessageHashDatabase.checkOrUpdateDuplicateState(
                         swarmPublicKey = userPublicKey,
-                        namespace = Namespace.DEFAULT(),
+                        namespace = namespaces.messages,
                         hash = message.hash
                     )) {
                     log("Skipping duplicated message ${message.hash}")
@@ -166,7 +172,7 @@ class Poller @Inject constructor(
             .filterNot { msg ->
                 receivedMessageHashDatabase.checkOrUpdateDuplicateState(
                     swarmPublicKey = userPublicKey,
-                    namespace = forConfig.namespace,
+                    namespace = namespaces.of(forConfig),
                     hash = msg.hash
                 )
             }
@@ -203,11 +209,11 @@ class Poller @Inject constructor(
 
         // Get messages call wrapped in an async
         val retrieveMessageApi = retrieveMessageFactory.create(
-            namespace = Namespace.DEFAULT(),
+            namespace = namespaces.messages,
             lastHash = lokiApiDatabase.getLastMessageHashValue(
                 snode = snode,
                 publicKey = userAuth.accountId.hexString,
-                namespace = Namespace.DEFAULT()
+                namespace = namespaces.messages
             ),
             auth = userAuth,
             maxSize = -2
@@ -238,10 +244,10 @@ class Poller @Inject constructor(
                         lastHash = lokiApiDatabase.getLastMessageHashValue(
                             snode = snode,
                             publicKey = userAuth.accountId.hexString,
-                            namespace = type.namespace
+                            namespace = namespaces.of(type)
                         ),
                         auth = userAuth,
-                        namespace = type.namespace,
+                        namespace = namespaces.of(type),
                         maxSize = -8
                     )
 
@@ -314,7 +320,7 @@ class Poller @Inject constructor(
                     publicKey = userPublicKey,
                     newValue = messages
                         .maxBy { it.timestamp }.hash,
-                    namespace = configType.namespace
+                    namespace = namespaces.of(configType)
                 )
             }
         }
@@ -328,7 +334,7 @@ class Poller @Inject constructor(
                 snode = snode,
                 publicKey = userPublicKey,
                 newValue = newest.hash,
-                namespace = Namespace.DEFAULT()
+                namespace = namespaces.messages
             )
         }
 
@@ -469,5 +475,16 @@ internal inline fun mergeUserConfig(
     } catch (e: Exception) {
         onFailure(e)
         ConfigMergeCount(given = messages.size, merged = 0)
+    }
+}
+
+/** The namespaces a poll of the user's own swarm reads, as libsession defines them. */
+internal interface UserNamespaces {
+    val messages: Int
+    fun of(type: UserConfigType): Int
+
+    object Libsession : UserNamespaces {
+        override val messages get() = Namespace.DEFAULT()
+        override fun of(type: UserConfigType) = type.namespace
     }
 }

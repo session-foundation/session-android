@@ -162,11 +162,17 @@ data class ConfigPushResult(
     val timestamp: Instant
 )
 
-enum class UserConfigType(val namespace: Int) {
-    CONTACTS(Namespace.CONTACTS()),
-    USER_PROFILE(Namespace.USER_PROFILE()),
-    CONVO_INFO_VOLATILE(Namespace.CONVO_INFO_VOLATILE()),
-    USER_GROUPS(Namespace.USER_GROUPS()),
+enum class UserConfigType(namespace: () -> Int) {
+    CONTACTS({ Namespace.CONTACTS() }),
+    USER_PROFILE({ Namespace.USER_PROFILE() }),
+    CONVO_INFO_VOLATILE({ Namespace.CONVO_INFO_VOLATILE() }),
+    USER_GROUPS({ Namespace.USER_GROUPS() });
+
+    /**
+     * Resolved on first use rather than when the enum is loaded, so code that only names a type does not
+     * load libsession's native library, which no JVM unit test can do.
+     */
+    val namespace: Int by lazy(namespace)
 }
 
 inline fun <T> ConfigFactoryProtocol.withUserConfigs(cb: (UserConfigs) -> T): T {
