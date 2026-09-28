@@ -58,6 +58,7 @@ class Poller @Inject constructor(
     private val swarmDirectory: SwarmDirectory,
     private val snodeApiExecutor: SnodeApiExecutor,
     private val expiredConfigRecovery: ExpiredConfigRecovery,
+    private val configTtlExtensionThrottle: ConfigTtlExtensionThrottle,
     appVisibilityManager: AppVisibilityManager,
 ) : BasePoller<Unit>(
     debugLabel = "MainPoller",
@@ -201,6 +202,10 @@ class Poller @Inject constructor(
     }
 
     private suspend fun poll(snode: Snode) = supervisorScope {
+        // Before any cursor is read, so a reset made while this poll is in flight keeps it from writing
+        // its position back.
+        val cursorEpoch = lokiApiDatabase.lastMessageHashEpoch()
+
         val userAuth = requireNotNull(storage.userAuth)
 
         // At the top of the poll, not at the mark below — see GroupPoller.doPollOnce for why the minting
@@ -269,21 +274,29 @@ class Poller @Inject constructor(
         // swarm, so keep hold of it. It's awaited after the merge below, because putting a config
         // back before merging what we just fetched is how a long-offline device overwrites newer
         // state with older.
+        //
+        // The throttle sends it at most once an hour per swarm. A poll it skips has no response, which
+        // reads as no report. The failure is caught outside the throttle, so a failed extend reaches it
+        // and does not start the cooldown.
         val extendTask = hashesToExtend.takeIf { it.isNotEmpty() }?.let { hashes ->
             async {
                 runCatching {
-                    swarmApiExecutor.execute(
-                        SwarmApiRequest(
-                            swarmPubKeyHex = userAuth.accountId.hexString,
-                            api = alterTtlApiFactory.create(
-                                messageHashes = hashes,
-                                auth = userAuth,
-                                alterType = AlterTtlApi.AlterType.Extend,
-                                newExpiry = snodeClock.currentTimeMillis() + SnodeMessage.CONFIG_TTL
-                            ),
-                            swarmNodeOverride = snode,
+                    var response: AlterTtlApi.Result? = null
+                    configTtlExtensionThrottle.extendIfDue(userAuth.accountId.hexString) {
+                        response = swarmApiExecutor.execute(
+                            SwarmApiRequest(
+                                swarmPubKeyHex = userAuth.accountId.hexString,
+                                api = alterTtlApiFactory.create(
+                                    messageHashes = hashes,
+                                    auth = userAuth,
+                                    alterType = AlterTtlApi.AlterType.Extend,
+                                    newExpiry = snodeClock.currentTimeMillis() + SnodeMessage.CONFIG_TTL
+                                ),
+                                swarmNodeOverride = snode,
+                            )
                         )
-                    )
+                    }
+                    response
                 }.onFailure { e ->
                     if (e is CancellationException) throw e
 
@@ -320,7 +333,8 @@ class Poller @Inject constructor(
                     publicKey = userPublicKey,
                     newValue = messages
                         .maxBy { it.timestamp }.hash,
-                    namespace = namespaces.of(configType)
+                    namespace = namespaces.of(configType),
+                    since = cursorEpoch,
                 )
             }
         }
@@ -334,7 +348,8 @@ class Poller @Inject constructor(
                 snode = snode,
                 publicKey = userPublicKey,
                 newValue = newest.hash,
-                namespace = namespaces.messages
+                namespace = namespaces.messages,
+                since = cursorEpoch,
             )
         }
 

@@ -13,6 +13,7 @@ import network.loki.messenger.libsession_util.Namespace
 import org.session.libsession.messaging.sending_receiving.MessageParser
 import org.session.libsession.messaging.sending_receiving.ReceivedMessageProcessor
 import org.session.libsession.messaging.sending_receiving.pollers.BasePoller
+import org.session.libsession.messaging.sending_receiving.pollers.ConfigTtlExtensionThrottle
 import org.session.libsession.network.SnodeClock
 import org.session.libsession.snode.SnodeMessage
 import org.session.libsession.snode.model.RetrieveMessageResponse
@@ -22,6 +23,7 @@ import org.session.libsession.utilities.ConfigMessage
 import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.truncatedForDisplay
 import org.session.libsession.utilities.withGroupConfigs
+import org.session.libsignal.database.LastMessageHashEpoch
 import org.session.libsignal.database.LokiAPIDatabaseProtocol
 import org.session.libsignal.exceptions.NonRetryableException
 import org.session.libsignal.utilities.AccountId
@@ -55,6 +57,7 @@ class GroupPoller @AssistedInject constructor(
     private val swarmApiExecutor: SwarmApiExecutor,
     private val swarmSnodeSelector: SwarmSnodeSelector,
     private val expiredConfigRecovery: ExpiredConfigRecovery,
+    private val configTtlExtensionThrottle: ConfigTtlExtensionThrottle,
     networkConnectivity: NetworkConnectivity,
     appVisibilityManager: AppVisibilityManager,
 ): BasePoller<GroupPoller.GroupPollResult>(
@@ -100,6 +103,10 @@ class GroupPoller @AssistedInject constructor(
         // Minted per poll and carried by this caller; the store additionally verifies it is still this
         // swarm's current poll, so carrying a token past its poll cannot get back in — see [PollToken].
         val pollToken = expiredConfigRecovery.beginPoll(groupId.hexString)
+
+        // Before any cursor is read, so a reset made while this poll is in flight keeps it from writing
+        // its position back.
+        val cursorEpoch = lokiApiDatabase.lastMessageHashEpoch()
 
         val result = runCatching {
             supervisorScope {
@@ -160,21 +167,28 @@ class GroupPoller @AssistedInject constructor(
                 // swarm, so keep hold of it. It's read after the merge below, because putting a
                 // config back before merging what we just fetched is how a long-offline device
                 // overwrites newer state with older.
-                val extendTask: Deferred<AlterTtlApi.Result>? =
+                //
+                // The throttle sends it at most once an hour per swarm. A poll it skips has no response,
+                // which reads as no report: detection and recovery act on this swarm only when it sends.
+                val extendTask: Deferred<AlterTtlApi.Result?>? =
                     if (configHashes.all.isNotEmpty()) {
                         async {
-                            swarmApiExecutor.execute(
-                                SwarmApiRequest(
-                                    swarmNodeOverride = snode,
-                                    swarmPubKeyHex = groupId.hexString,
-                                    api = alterTtlApiApiFactory.create(
-                                        messageHashes = configHashes.all,
-                                        auth = groupAuth,
-                                        alterType = AlterTtlApi.AlterType.Extend,
-                                        newExpiry = clock.currentTimeMillis() + SnodeMessage.CONFIG_TTL,
+                            var response: AlterTtlApi.Result? = null
+                            configTtlExtensionThrottle.extendIfDue(groupId.hexString) {
+                                response = swarmApiExecutor.execute(
+                                    SwarmApiRequest(
+                                        swarmNodeOverride = snode,
+                                        swarmPubKeyHex = groupId.hexString,
+                                        api = alterTtlApiApiFactory.create(
+                                            messageHashes = configHashes.all,
+                                            auth = groupAuth,
+                                            alterType = AlterTtlApi.AlterType.Extend,
+                                            newExpiry = clock.currentTimeMillis() + SnodeMessage.CONFIG_TTL,
+                                        )
                                     )
                                 )
-                            )
+                            }
+                            response
                         }.also { pollingTasks += "extending group config TTL" to it }
                     } else {
                         null
@@ -235,9 +249,9 @@ class GroupPoller @AssistedInject constructor(
                         val (keysMessage, infoMessage, membersMessage) = groupConfigRetrieval.awaitAll()
                         val tookEverythingIn =
                             handleGroupConfigMessages(keysMessage, infoMessage, membersMessage)
-                        saveLastMessageHash(snode, keysMessage, namespaces.keys)
-                        saveLastMessageHash(snode, infoMessage, namespaces.info)
-                        saveLastMessageHash(snode, membersMessage, namespaces.members)
+                        saveLastMessageHash(snode, keysMessage, namespaces.keys, cursorEpoch)
+                        saveLastMessageHash(snode, infoMessage, namespaces.info, cursorEpoch)
+                        saveLastMessageHash(snode, membersMessage, namespaces.members, cursorEpoch)
 
                         val noKeysAfterMerge = configFactoryProtocol.withGroupConfigs(groupId) {
                             it.groupKeys.size() == 0
@@ -251,7 +265,8 @@ class GroupPoller @AssistedInject constructor(
                                 snode = snode,
                                 publicKey = groupId.hexString,
                                 newValue = newest.hash,
-                                namespace = namespaces.messages
+                                namespace = namespaces.messages,
+                                since = cursorEpoch,
                             )
                         }
 
@@ -351,7 +366,7 @@ class GroupPoller @AssistedInject constructor(
                     // Revoke message must be handled regardless, and at the end
                     val revokedMessages = receiveRevokeMessage.await()
                     handleRevoked(revokedMessages)
-                    saveLastMessageHash(snode, revokedMessages, namespaces.revokedMessages)
+                    saveLastMessageHash(snode, revokedMessages, namespaces.revokedMessages, cursorEpoch)
 
                     // Propagate any prior exceptions
                     result.getOrThrow()
@@ -392,14 +407,16 @@ class GroupPoller @AssistedInject constructor(
     private fun saveLastMessageHash(
         snode: Snode,
         messages: List<RetrieveMessageResponse.Message>,
-        namespace: Int
+        namespace: Int,
+        since: LastMessageHashEpoch,
     ) {
         if (messages.isNotEmpty()) {
             lokiApiDatabase.setLastMessageHashValue(
                 snode = snode,
                 publicKey = groupId.hexString,
                 newValue = messages.last().hash,
-                namespace = namespace
+                namespace = namespace,
+                since = since,
             )
         }
     }

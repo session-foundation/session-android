@@ -21,6 +21,8 @@ import org.session.libsession.snode.model.StoreMessageResponse
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.UserConfigType
 import org.session.libsession.utilities.UserConfigs
+import org.session.libsignal.database.LastMessageHashEpoch
+import org.session.libsignal.database.LastMessageHashResets
 import org.session.libsignal.database.LokiAPIDatabaseProtocol
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.IdPrefix
@@ -43,6 +45,7 @@ import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.TestTimeSource
 
 /**
  * Whether a poll of the user's own swarm leaves this device level with it, driven through the real [Poller]
@@ -146,7 +149,7 @@ class UserPollerRecoveryTest {
         poller = Poller(
             configFactory = configFactory,
             storage = storage,
-            lokiApiDatabase = mockk<LokiAPIDatabaseProtocol>(relaxed = true),
+            lokiApiDatabase = Cursors(),
             prefs = prefs,
             networkConnectivity = offline,
             snodeClock = clock,
@@ -159,6 +162,7 @@ class UserPollerRecoveryTest {
             swarmSnodeSelector = selector,
             swarmDirectory = mockk(relaxed = true),
             snodeApiExecutor = mockk(relaxed = true),
+            configTtlExtensionThrottle = ConfigTtlExtensionThrottle(TestTimeSource()),
             expiredConfigRecovery = recovery,
             appVisibilityManager = hidden,
         ).also { it.namespaces = Namespaces }
@@ -207,6 +211,25 @@ class UserPollerRecoveryTest {
     }
 
     private suspend fun poll() = withTimeout(10_000) { poller.manualPollOnce() }
+
+    /** Cursor writes, guarded by the production [LastMessageHashResets]; nothing here resets them. */
+    private class Cursors(
+        rest: LokiAPIDatabaseProtocol = mockk(relaxed = true),
+    ) : LokiAPIDatabaseProtocol by rest {
+        private val guard = LastMessageHashResets()
+
+        override fun getLastMessageHashValue(snode: Snode, publicKey: String, namespace: Int): String? = null
+
+        override fun lastMessageHashEpoch(): LastMessageHashEpoch = guard.epoch()
+
+        override fun setLastMessageHashValue(
+            snode: Snode,
+            publicKey: String,
+            newValue: String,
+            namespace: Int,
+            since: LastMessageHashEpoch,
+        ): Boolean = guard.writeUnlessResetSince(publicKey, since) {}
+    }
 
     /**
      * Mocked rather than constructed: `Message.data` lazily decodes `dataB64` through `android.util.Base64`,

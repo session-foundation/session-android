@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.session.libsession.messaging.sending_receiving.ReceivedMessageProcessor
+import org.session.libsession.messaging.sending_receiving.pollers.ConfigTtlExtensionThrottle
 import org.session.libsession.network.SnodeClock
 import org.session.libsession.network.snode.SwarmDirectory
 import org.session.libsession.snode.SnodeMessage
@@ -32,6 +33,8 @@ import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.ConfigMessage
 import org.session.libsession.utilities.MutableGroupConfigs
 import org.session.libsession.utilities.UserConfigs
+import org.session.libsignal.database.LastMessageHashEpoch
+import org.session.libsignal.database.LastMessageHashResets
 import org.session.libsignal.database.LokiAPIDatabaseProtocol
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.Base64
@@ -56,6 +59,8 @@ import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
 
 /**
  * Config recovery driven through a real group poll: [GroupPoller.manualPollOnce], with the production
@@ -180,6 +185,28 @@ class GroupPollerRecoveryTest {
 
         assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
         assertEquals(emptyList(), stores)
+    }
+
+    /**
+     * Inside the extend cooldown the poll sends no extend, so it has no report. That reads as no information:
+     * nothing is re-stored and the flag is left to the no-keys check, even though the swarm has lost a hash.
+     */
+    @Test
+    fun `a poll inside the extend cooldown has no report and re-stores nothing`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        assertTrue(poll().isSuccess)
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+
+        // A second hash lost, reported to a poll inside the cooldown: no extend is sent, so it never arrives.
+        stores.clear()
+        infoHashes = listOf("info-2")
+        report = ConfigExpiryReport.Checked(setOf("info-2"))
+        stepPastCooldown = false
+        val result = poll()
+
+        assertEquals(false, result.getOrThrow().groupExpired)
+        assertEquals(emptyList(), stores)
+        coVerify(exactly = 1) { swarmApiExecutor.send(any(), match { it.api is AlterTtlApi }) }
     }
 
     // --- The expired flag ---
@@ -447,8 +474,35 @@ class GroupPollerRecoveryTest {
 
     // --- Harness ---
 
-    private suspend fun poll(): Result<GroupPoller.GroupPollResult> =
-        runCatching { withTimeout(10_000) { poller.manualPollOnce() } }
+    private suspend fun poll(): Result<GroupPoller.GroupPollResult> {
+        if (stepPastCooldown) throttleTime += ConfigTtlExtensionThrottle.COOLDOWN + 1.minutes
+        return runCatching { withTimeout(10_000) { poller.manualPollOnce() } }
+    }
+
+    /**
+     * The cursor store, recording every write, guarded by the production [LastMessageHashResets]. The poll's
+     * own keys fetch carries a cursor, so it is told apart from the backfill's, which never does.
+     */
+    private inner class Cursors(
+        rest: LokiAPIDatabaseProtocol = mockk(relaxed = true),
+    ) : LokiAPIDatabaseProtocol by rest {
+        private val guard = LastMessageHashResets()
+
+        override fun getLastMessageHashValue(snode: Snode, publicKey: String, namespace: Int): String? =
+            if (publicKey == groupId.hexString && namespace == Namespaces.keys) "keys-cursor" else null
+
+        override fun lastMessageHashEpoch(): LastMessageHashEpoch = guard.epoch()
+
+        override fun setLastMessageHashValue(
+            snode: Snode,
+            publicKey: String,
+            newValue: String,
+            namespace: Int,
+            since: LastMessageHashEpoch,
+        ): Boolean = guard.writeUnlessResetSince(publicKey, since) {
+            synchronized(cursorWrites) { cursorWrites += namespace to newValue }
+        }
+    }
 
     private fun backfillFetches(): Int = backfillFetchCount
 
@@ -520,7 +574,11 @@ class GroupPollerRecoveryTest {
     private val deleted = HashMap<DeleteMessageApi, Collection<String>>()
     private val alterTtlFactory = mockk<AlterTtlApi.Factory>()
     private val swarmDirectory = mockk<SwarmDirectory>()
-    private val cursors = mockk<LokiAPIDatabaseProtocol>(relaxed = true)
+    private val cursors = Cursors()
+
+    /** Every poll steps past the extend cooldown, so each one gets a report unless a test says otherwise. */
+    private val throttleTime = TestTimeSource()
+    private var stepPastCooldown = true
 
     private fun givenSwarm() {
         every { retrieveFactory.create(any(), any(), any(), any()) } answers {
@@ -561,14 +619,6 @@ class GroupPollerRecoveryTest {
                 }
                 else -> error("unexpected request $api")
             }
-        }
-
-        // The poll's own keys fetch carries a cursor, so it is told apart from the backfill's, which never does.
-        every { cursors.getLastMessageHashValue(any(), groupId.hexString, any()) } answers {
-            if (thirdArg<Int>() == Namespaces.keys) "keys-cursor" else null
-        }
-        every { cursors.setLastMessageHashValue(any(), any(), any(), any()) } answers {
-            synchronized(cursorWrites) { cursorWrites += arg<Int>(3) to thirdArg<String>() }
         }
 
         coEvery { swarmDirectory.fetchSwarmCounted(groupId.hexString) } returns
@@ -615,6 +665,7 @@ class GroupPollerRecoveryTest {
             alterTtlApiApiFactory = alterTtlFactory,
             swarmApiExecutor = swarmApiExecutor,
             swarmSnodeSelector = selector,
+            configTtlExtensionThrottle = ConfigTtlExtensionThrottle(throttleTime),
             expiredConfigRecovery = recovery,
             networkConnectivity = offline,
             appVisibilityManager = hidden,
