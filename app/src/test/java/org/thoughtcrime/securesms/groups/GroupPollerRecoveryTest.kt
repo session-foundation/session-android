@@ -36,6 +36,7 @@ import org.session.libsession.utilities.UserConfigs
 import org.session.libsignal.database.LastMessageHashEpoch
 import org.session.libsignal.database.LastMessageHashResets
 import org.session.libsignal.database.LokiAPIDatabaseProtocol
+import org.session.libsignal.exceptions.NonRetryableException
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.Base64
 import org.session.libsignal.utilities.IdPrefix
@@ -59,6 +60,8 @@ import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TestTimeSource
 
@@ -98,6 +101,12 @@ class GroupPollerRecoveryTest {
     private var groupLookups = 0
 
     private var now = 10_000_000L
+
+    private val groupConfigs = mockk<MutableGroupConfigs>(relaxed = true)
+    private var extendsSent = 0
+    private var extendFailures = 0
+    private var storesFail = false
+    private var storeAttempts = 0
 
     // The swarm.
     private var report: ConfigExpiryReport = ConfigExpiryReport.Checked(emptySet())
@@ -472,7 +481,140 @@ class GroupPollerRecoveryTest {
         verify(atLeast = 1) { stubbed.rekeyIfUnrecoverable(any(), any(), any(), any(), any()) }
     }
 
+    // --- The backfill and the extend cooldown ---
+
+    /**
+     * The backfill runs only on a poll that sends the extend, so the rekey still gets its chance when the
+     * backfill bar and the extend cooldown have drifted apart.
+     *
+     * They drift here the way a failed extend makes them: poll 1's extend fails, so it starts no cooldown,
+     * but its backfill starts the bar. Poll 2's extend succeeds and starts the cooldown two minutes later. The
+     * bar then lapses two minutes before the cooldown does. A backfill allowed on any poll would take the
+     * attempt on the poll in between, which has no expiry check, and then be barred on the next extend poll,
+     * and so on for as long as they stay apart. Every keys hash is gone, no node has the bytes, and the device
+     * is an admin, so each extend poll that also gets a backfill attempt rekeys.
+     */
+    @Test
+    fun `the backfill runs only on polls that send the extend, and the rekey still fires`() = runBlocking {
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+        stepPastCooldown = false
+        extendFailures = 1
+
+        val polls = mutableListOf<Pair<Boolean, Boolean>>()
+        repeat(90) {
+            val extendsBefore = extendsSent
+            val fetchesBefore = backfillFetchCount
+            poll()
+            polls += (extendsSent > extendsBefore) to (backfillFetchCount > fetchesBefore)
+            advance(2.minutes)
+        }
+
+        verify(exactly = 1) { groupConfigs.rekey() }
+        val fetchedWithoutExtend = polls.withIndex().filter { (_, p) -> p.second && !p.first }.map { it.index }
+        assertEquals(emptyList(), fetchedWithoutExtend, "polls that fetched keys without sending the extend")
+    }
+
+    /** A fresh start has no cooldown and no bar, so the first poll sends the extend and backfills. */
+    @Test
+    fun `the first poll after a restart backfills`() = runBlocking {
+        retained.clear()
+        stepPastCooldown = false
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(1, extendsSent)
+        assertEquals(3, backfillFetchCount)
+    }
+
+    /**
+     * A failed extend still counts as sent, so its poll backfills. The next poll sends it again and has the
+     * expiry check, but the backfill bar holds it off. Only the poll whose extend answered has a report, so
+     * the missing hash is re-stored there and not on the poll whose extend failed.
+     */
+    @Test
+    fun `a failed extend is sent again, and the backfill runs on one of the two polls`() = runBlocking {
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        stepPastCooldown = false
+        extendFailures = 1
+
+        poll()
+        assertEquals(3, backfillFetchCount, "the poll whose extend failed still sent it, so it backfills")
+        assertEquals(emptyList(), stores)
+
+        advance(2.minutes)
+        assertTrue(poll().isSuccess)
+
+        assertEquals(2, extendsSent)
+        assertEquals(3, backfillFetchCount, "barred on the second poll")
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    // --- No timer held by a clock that moved backwards ---
+
+    /** A hash re-stored and barred is re-stored again once the clock has moved back past the bar. */
+    @Test
+    fun `the re-store bar does not hold when the clock moves backwards`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        assertTrue(poll().isSuccess)
+        assertEquals(1, stores.size)
+
+        now -= 2.hours.inWholeMilliseconds
+        assertTrue(poll().isSuccess)
+
+        assertEquals(2, stores.size)
+    }
+
+    /** A round that failed backs off, and a clock moved back doesn't extend that. */
+    @Test
+    fun `the recovery backoff does not hold when the clock moves backwards`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        storesFail = true
+        assertTrue(poll().isSuccess)
+        val attempts = storeAttempts
+        assertTrue(attempts > 0)
+
+        now -= 2.hours.inWholeMilliseconds
+        assertTrue(poll().isSuccess)
+
+        assertTrue(storeAttempts > attempts, "the next poll tried the store again")
+    }
+
+    /** A failed backfill is barred, and a clock moved back doesn't extend that. */
+    @Test
+    fun `the backfill bar does not hold when the clock moves backwards`() = runBlocking {
+        retained.clear()
+        assertTrue(poll().isSuccess)
+        assertEquals(3, backfillFetchCount)
+
+        now -= 2.hours.inWholeMilliseconds
+        assertTrue(poll().isSuccess)
+
+        assertEquals(6, backfillFetchCount)
+    }
+
+    /** A rekey starts its cooldown, and a clock moved back doesn't extend that. */
+    @Test
+    fun `the rekey cooldown does not hold when the clock moves backwards`() = runBlocking {
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+        assertTrue(poll().isSuccess)
+        verify(exactly = 1) { groupConfigs.rekey() }
+
+        now -= 48.hours.inWholeMilliseconds
+        assertTrue(poll().isSuccess)
+
+        verify(exactly = 2) { groupConfigs.rekey() }
+    }
+
     // --- Harness ---
+
+    /** Moves the recovery clock and the extend throttle's clock on together. */
+    private fun advance(by: Duration) {
+        now += by.inWholeMilliseconds
+        throttleTime += by
+    }
 
     private suspend fun poll(): Result<GroupPoller.GroupPollResult> {
         if (stepPastCooldown) throttleTime += ConfigTtlExtensionThrottle.COOLDOWN + 1.minutes
@@ -531,7 +673,7 @@ class GroupPollerRecoveryTest {
         every { members.activeHashes() } answers { membersHashes }
         every { members.needsPush() } returns false
         every { members.push() } returns ConfigPush(listOf(Bytes("members-bytes".toByteArray())), 7L, emptyList())
-        val configs = mockk<MutableGroupConfigs>(relaxed = true)
+        val configs = groupConfigs
         every { configs.groupKeys } returns keys
         every { configs.groupInfo } returns info
         every { configs.groupMembers } returns members
@@ -598,8 +740,21 @@ class GroupPollerRecoveryTest {
         coEvery { swarmApiExecutor.send(any(), any()) } coAnswers {
             val request = secondArg<SwarmApiRequest<*>>()
             when (val api = request.api) {
-                is AlterTtlApi -> AlterTtlApi.Result(expiry = report)
+                is AlterTtlApi -> {
+                    synchronized(this@GroupPollerRecoveryTest) {
+                        extendsSent++
+                        if (extendFailures > 0) {
+                            extendFailures--
+                            throw SocketTimeoutException("timeout")
+                        }
+                    }
+                    AlterTtlApi.Result(expiry = report)
+                }
                 is StoreMessageApi -> {
+                    synchronized(this@GroupPollerRecoveryTest) { storeAttempts++ }
+                    // Not retryable, so a failing store fails at once rather than after the retry wrapper's
+                    // real-time delays.
+                    if (storesFail) throw NonRetryableException("store 500")
                     synchronized(stores) { stores += synchronized(stored) { stored.getValue(api) } }
                     StoreMessageResponse(hash = "stored", timestamp = Instant.EPOCH)
                 }

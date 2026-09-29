@@ -3,6 +3,7 @@ package org.thoughtcrime.securesms.groups
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -170,11 +171,17 @@ class GroupPoller @AssistedInject constructor(
                 //
                 // The throttle sends it at most once an hour per swarm. A poll it skips has no response,
                 // which reads as no report: detection and recovery act on this swarm only when it sends.
+                //
+                // Whether this poll sends it is known as soon as the throttle decides, which is what the
+                // keys backfill below waits for. Sent, not succeeded: a failed extend doesn't
+                // start the cooldown and is sent again next poll.
+                val extendSent = CompletableDeferred<Boolean>()
                 val extendTask: Deferred<AlterTtlApi.Result?>? =
                     if (configHashes.all.isNotEmpty()) {
                         async {
                             var response: AlterTtlApi.Result? = null
-                            configTtlExtensionThrottle.extendIfDue(groupId.hexString) {
+                            val sent = configTtlExtensionThrottle.extendIfDue(groupId.hexString) {
+                                extendSent.complete(true)
                                 response = swarmApiExecutor.execute(
                                     SwarmApiRequest(
                                         swarmNodeOverride = snode,
@@ -188,9 +195,15 @@ class GroupPoller @AssistedInject constructor(
                                     )
                                 )
                             }
+                            extendSent.complete(sent)
                             response
-                        }.also { pollingTasks += "extending group config TTL" to it }
+                        }.also {
+                            pollingTasks += "extending group config TTL" to it
+                            // However the task ends, the backfill must not wait on it forever.
+                            it.invokeOnCompletion { extendSent.complete(false) }
+                        }
                     } else {
+                        extendSent.complete(false)
                         null
                     }
 
@@ -290,7 +303,12 @@ class GroupPoller @AssistedInject constructor(
                         // It does NOT sit here for last-hash safety. That is structural: the backfill calls
                         // the retrieve layer directly and never calls setLastMessageHashValue, so it cannot
                         // move the cursor from any position. Do not weaken that into a positional argument.
-                        val backfill = runCatching {
+                        // Only on a poll that sends the extend. The force rekey needs this poll's backfill to
+                        // have failed and this poll's expiry check to say the keys are gone, and only a poll
+                        // that sends the extend has an expiry check. A backfill run on any other poll starts
+                        // its bar without a check to pair with, and can keep taking the attempt the next
+                        // extend poll needed, so the rekey never gets one.
+                        val backfill = if (!extendSent.await()) KeysBackfill.NotAttempted else runCatching {
                             expiredConfigRecovery.backfillIfNeeded(groupId, groupAuth, snode)
                         }
                             .onFailure { e ->

@@ -109,6 +109,19 @@ private val RECOVERY_RETRY_BACKOFF_CEILING_MS = 30.minutes.inWholeMilliseconds
 internal val RESTORED_HASH_BAR_MS = 1.hours.inWholeMilliseconds
 
 /**
+ * Whether [intervalMs] has passed since [sinceMs], on [SnodeClock] time.
+ *
+ * That clock is network time and is not monotonic: it steps whenever it resyncs, and falls back to the
+ * wall clock before its first sync. So a negative elapsed time counts as lapsed. Treating it as still
+ * running would hold recovery off for as long as the clock had moved back, which could be far longer
+ * than the interval itself.
+ */
+internal fun hasLapsed(sinceMs: Long, intervalMs: Long, nowMs: Long): Boolean {
+    val elapsed = nowMs - sinceMs
+    return elapsed < 0 || elapsed >= intervalMs
+}
+
+/**
  * The interval below which this device will not rekey the same group again.
  *
  * Deliberately much longer than the re-store bar, because the trade runs the opposite way. A redundant
@@ -282,7 +295,7 @@ class ExpiredConfigRecovery @Inject constructor(
         // Prune as we go: an expired entry is indistinguishable from an absent one, and letting the map
         // grow for the life of the process would be a slow leak on a long-lived session — the very case
         // this bar was made time-bounded for.
-        attemptedHashes.entries.removeAll { now - it.value >= RESTORED_HASH_BAR_MS }
+        attemptedHashes.entries.removeAll { hasLapsed(it.value, RESTORED_HASH_BAR_MS, now) }
         return attemptedHashes.keys
     }
 
@@ -526,9 +539,9 @@ class ExpiredConfigRecovery @Inject constructor(
         // Deliberately a rate limit and not a cap: a limit on attempts would exclude a device whose store
         // keeps failing, which is the same population being repaired.
         backoffState[auth.accountId.hexString]?.let { state ->
-            val sinceFailure = clock.currentTimeMillis() - state.failedAt
-            if (sinceFailure < state.waitMs) {
-                Log.d(TAG, "Not recovering: backing off for ${state.waitMs - sinceFailure}ms")
+            val now = clock.currentTimeMillis()
+            if (!hasLapsed(state.failedAt, state.waitMs, now)) {
+                Log.d(TAG, "Not recovering: backing off for ${state.waitMs - (now - state.failedAt)}ms")
                 return
             }
         }
@@ -795,7 +808,7 @@ class ExpiredConfigRecovery @Inject constructor(
         }
 
         val now = clock.currentTimeMillis()
-        attemptedAt.entries.removeAll { now - it.value >= RESTORED_HASH_BAR_MS }
+        attemptedAt.entries.removeAll { hasLapsed(it.value, RESTORED_HASH_BAR_MS, now) }
         if (attemptedAt.putIfAbsent(groupId.hexString, now) != null) {
             return KeysBackfill.NotAttempted
         }
@@ -990,7 +1003,7 @@ class ExpiredConfigRecovery @Inject constructor(
         }
 
         val now = clock.currentTimeMillis()
-        lastRekeyAt.entries.removeAll { now - it.value >= REKEY_STORM_GUARD_MS }
+        lastRekeyAt.entries.removeAll { hasLapsed(it.value, REKEY_STORM_GUARD_MS, now) }
         if (lastRekeyAt.putIfAbsent(groupId.hexString, now) != null) {
             Log.d(TAG, "Not rekeying $groupId again within the guard interval")
             return false
