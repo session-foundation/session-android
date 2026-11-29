@@ -78,7 +78,9 @@ public class EmojiProvider {
       return null;
     }
 
-    if (TextSecurePreferences.isUseSystemEmojiEnabled(context)) {
+    // The device font can be older than the bundled sprite set. Anything it can't draw as a single
+    // glyph falls back to the sprite, or to null for text that isn't a known emoji.
+    if (TextSecurePreferences.isUseSystemEmojiEnabled(context) && new Paint().hasGlyph(emoji.toString())) {
       return new SystemEmojiDrawable(context, emoji.toString());
     }
 
