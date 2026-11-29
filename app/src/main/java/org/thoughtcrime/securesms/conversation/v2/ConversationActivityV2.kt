@@ -54,6 +54,7 @@ import androidx.core.graphics.applyCanvas
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
@@ -411,7 +412,17 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
                 if (viewModel.recipient.blocked) unblock()
                 else {
                     if (!viewModel.isMessageRequestThread) {
-                        showConversationReaction(message, view)
+                        if (isKeyboardVisible) {
+                            // The list resizes as the keyboard closes, so take the message's
+                            // position only once it has.
+                            showReactionWhenKeyboardHidden = {
+                                binding.conversationRecyclerView.findViewHolderForAdapterPosition(position)
+                                    ?.itemView?.let { showConversationReaction(message, it) }
+                            }
+                            ViewUtil.hideKeyboard(this, view)
+                        } else {
+                            showConversationReaction(message, view)
+                        }
                     } else {
                         selectMessage(message)
                     }
@@ -455,6 +466,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
     private var conversationLoaderBound = false
 
     private var isKeyboardVisible = false
+    private var showReactionWhenKeyboardHidden: (() -> Unit)? = null
 
     private var pendingRecyclerViewScrollState: Parcelable? = null
     private var hasRestoredRecyclerViewScrollState: Boolean = false
@@ -812,6 +824,14 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
             if (keyboardVisible != isKeyboardVisible) {
                 isKeyboardVisible = keyboardVisible
+                if (!keyboardVisible) {
+                    showReactionWhenKeyboardHidden?.let { show ->
+                        showReactionWhenKeyboardHidden = null
+                        // Posted so the overlay isn't shown from inside this layout pass, where it
+                        // would place itself before it has been laid out.
+                        binding.conversationRecyclerView.doOnNextLayout { it.post(show) }
+                    }
+                }
                 if (keyboardVisible) {
                     // when showing the keyboard, we should auto scroll the conversation recyclerview
                     // if we are near the bottom (within 50dp of bottom)
