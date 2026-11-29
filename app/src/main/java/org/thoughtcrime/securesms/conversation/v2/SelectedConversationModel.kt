@@ -1,7 +1,6 @@
 package org.thoughtcrime.securesms.conversation.v2
 
 import android.graphics.Bitmap
-import android.graphics.Rect
 import android.view.View
 
 /**
@@ -12,8 +11,6 @@ data class SelectedConversationModel(
   val bitmap: Bitmap,
   val bubbleX: Float,
   val bubbleY: Float,
-  val bubbleWidth: Int,
   val isOutgoing: Boolean,
   val focusedView: View?,
-  val contentClipBounds: Rect? = null,
 )

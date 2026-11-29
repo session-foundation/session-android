@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Resources
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.net.Uri
@@ -49,6 +50,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.core.graphics.applyCanvas
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -217,7 +219,6 @@ import org.thoughtcrime.securesms.util.MediaUtil
 import org.thoughtcrime.securesms.util.PaddedImageSpan
 import org.thoughtcrime.securesms.util.SaveAttachmentTask
 import org.thoughtcrime.securesms.util.adapter.runWhenLaidOut
-import org.thoughtcrime.securesms.util.drawToBitmap
 import org.thoughtcrime.securesms.util.fadeIn
 import org.thoughtcrime.securesms.util.fadeOut
 import org.thoughtcrime.securesms.util.isFullyScrolled
@@ -1880,8 +1881,30 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
             else -> null
         } ?: return Log.w(TAG, "Failed to show reaction because the messageRecord is not of a known type: $messageView")
 
+        val messageTopLeft = intArrayOf(0, 0).also { messageContentView.getLocationInWindow(it) }
+        val listTopLeft = intArrayOf(0, 0).also { binding.conversationRecyclerView.getLocationInWindow(it) }
+        // Only the part of the message inside the list is captured: it's all the overlay shows, and
+        // capturing the whole of a very long message could run out of memory.
+        val visibleBounds = Rect(
+            messageTopLeft[0],
+            messageTopLeft[1],
+            messageTopLeft[0] + messageContentView.width,
+            messageTopLeft[1] + messageContentView.height
+        )
+        if (!visibleBounds.intersect(
+                listTopLeft[0],
+                listTopLeft[1],
+                listTopLeft[0] + binding.conversationRecyclerView.width,
+                listTopLeft[1] + binding.conversationRecyclerView.height
+            )) return
         val messageContentBitmap = try {
-            messageContentView.drawToBitmap()
+            Bitmap.createBitmap(visibleBounds.width(), visibleBounds.height(), Bitmap.Config.ARGB_8888).applyCanvas {
+                translate(
+                    (messageTopLeft[0] - visibleBounds.left - messageContentView.scrollX).toFloat(),
+                    (messageTopLeft[1] - visibleBounds.top - messageContentView.scrollY).toFloat()
+                )
+                messageContentView.draw(this)
+            }
         } catch (e: Exception) {
             Log.e("Loki", "Failed to show emoji picker", e)
             return
@@ -1901,22 +1924,12 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
             }
 
         })
-        val topLeft = intArrayOf(0, 0).also { messageContentView.getLocationInWindow(it) }
-        val recyclerTopLeft = intArrayOf(0, 0).also { binding.conversationRecyclerView.getLocationInWindow(it) }
-        val contentClipBounds = android.graphics.Rect(
-            recyclerTopLeft[0],
-            recyclerTopLeft[1],
-            recyclerTopLeft[0] + binding.conversationRecyclerView.width,
-            recyclerTopLeft[1] + binding.conversationRecyclerView.height
-        )
         val selectedConversationModel = SelectedConversationModel(
             messageContentBitmap,
-            topLeft[0].toFloat(),
-            topLeft[1].toFloat(),
-            messageContentView.width,
+            visibleBounds.left.toFloat(),
+            visibleBounds.top.toFloat(),
             message.isOutgoing,
-            messageContentView,
-            contentClipBounds
+            messageContentView
         )
         reactionDelegate.show(this, viewModel.recipient,message, selectedConversationModel)
     }
