@@ -262,6 +262,19 @@ class ConversationReactionOverlay : FrameLayout {
             }
         }
 
+        // This runs from a layout callback, so the row isn't laid out again after the visibility
+        // change above before it's shown; it would keep its old width and offset the bubble by it.
+        conversationItem.measure(
+            View.MeasureSpec.makeMeasureSpec(width - paddingLeft - paddingRight, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(height - paddingTop - paddingBottom, View.MeasureSpec.AT_MOST)
+        )
+        conversationItem.layout(
+            conversationItem.left,
+            conversationItem.top,
+            conversationItem.left + conversationItem.measuredWidth,
+            conversationItem.top + conversationItem.measuredHeight
+        )
+
         val endY = bubbleY
         conversationItem.x = endX
         conversationItem.y = endY
