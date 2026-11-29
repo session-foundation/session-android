@@ -581,12 +581,6 @@ interface TextSecurePreferences {
         }
 
         @JvmStatic
-        fun setUseSystemEmojiEnabled(context: Context, enabled: Boolean) {
-            setBooleanPreference(context, USE_SYSTEM_EMOJI, enabled)
-            _events.tryEmit(USE_SYSTEM_EMOJI)
-        }
-
-        @JvmStatic
         fun getBooleanPreference(context: Context, key: String?, defaultValue: Boolean): Boolean {
             return getDefaultSharedPreferences(context).getBoolean(key, defaultValue)
         }
