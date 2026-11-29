@@ -1928,8 +1928,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
             messageContentBitmap,
             visibleBounds.left.toFloat(),
             visibleBounds.top.toFloat(),
-            message.isOutgoing,
-            messageContentView
+            message.isOutgoing
         )
         reactionDelegate.show(this, viewModel.recipient,message, selectedConversationModel)
     }

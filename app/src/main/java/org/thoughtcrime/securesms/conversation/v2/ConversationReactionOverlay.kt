@@ -92,7 +92,6 @@ class ConversationReactionOverlay : FrameLayout {
     private var selectedVerticalTranslation = 0
     private var scrubberHorizontalMargin = 0
     private var animationEmojiStartDelayFactor = 0
-    private var statusBarHeight = 0
     private var onReactionSelectedListener: OnReactionSelectedListener? = null
     private var onActionSelectedListener: OnActionSelectedListener? = null
     private var onHideListener: OnHideListener? = null
@@ -151,16 +150,6 @@ class ConversationReactionOverlay : FrameLayout {
         }
     }
 
-    private fun getAvailableScreenHeight(): Int {
-        val displayMetrics = resources.displayMetrics
-        return displayMetrics.heightPixels - systemInsets.top - systemInsets.bottom
-    }
-
-    private fun getAvailableScreenWidth(): Int {
-        val displayMetrics = resources.displayMetrics
-        return displayMetrics.widthPixels - systemInsets.left - systemInsets.right
-    }
-
     fun show(activity: Activity,
              threadRecipient: Recipient,
              messageRecord: MessageRecord,
@@ -174,8 +163,6 @@ class ConversationReactionOverlay : FrameLayout {
         overlayState = OverlayState.UNINITAILIZED
         selected = -1
         setupSelectedEmoji()
-        val statusBarBackground = activity.findViewById<View>(android.R.id.statusBarBackground)
-        statusBarHeight = statusBarBackground?.height ?: 0
         val conversationItemSnapshot = selectedConversationModel.bitmap
         conversationBubble.layoutParams = LinearLayout.LayoutParams(conversationItemSnapshot.width, conversationItemSnapshot.height)
         conversationBubble.background = BitmapDrawable(resources, conversationItemSnapshot)
@@ -277,10 +264,6 @@ class ConversationReactionOverlay : FrameLayout {
         val endY = bubbleY
         conversationItem.x = endX
         conversationItem.y = endY
-        conversationItem.scaleX = 1f
-        conversationItem.scaleY = 1f
-        conversationBubble.scaleX = 1f
-        conversationBubble.scaleY = 1f
 
         val margin = DimensionUnit.DP.toPixels(8f)
         val reactionBarHeight = if (backgroundView.height > 0) backgroundView.height else resources.getDimensionPixelSize(R.dimen.conversation_reaction_scrubber_height)
@@ -812,7 +795,6 @@ class ConversationReactionOverlay : FrameLayout {
     }
 
     companion object {
-        const val LONG_PRESS_SCALE_FACTOR = 0.95f
         private val INTERPOLATOR: Interpolator = DecelerateInterpolator()
     }
 }
