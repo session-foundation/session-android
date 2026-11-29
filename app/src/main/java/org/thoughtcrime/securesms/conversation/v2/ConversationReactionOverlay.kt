@@ -295,10 +295,18 @@ class ConversationReactionOverlay : FrameLayout {
         backgroundView.x = scrubberX
         backgroundView.y = reactionBarBackgroundY
 
-        verticalScrubBoundary.update(
-            reactionBarBackgroundY,
-            lastSeenDownPoint.y + distanceFromTouchDownPointToBottomOfScrubberDeadZone
-        )
+        // A drag counts from the touch point across to the far side of the bar, whichever side the bar is on.
+        if (reactionBarBackgroundY < lastSeenDownPoint.y) {
+            verticalScrubBoundary.update(
+                reactionBarBackgroundY,
+                lastSeenDownPoint.y + distanceFromTouchDownPointToBottomOfScrubberDeadZone
+            )
+        } else {
+            verticalScrubBoundary.update(
+                lastSeenDownPoint.y - distanceFromTouchDownPointToBottomOfScrubberDeadZone,
+                reactionBarBackgroundY + reactionBarHeight
+            )
+        }
         updateBoundsOnLayoutChanged()
 
         // Place context menu
