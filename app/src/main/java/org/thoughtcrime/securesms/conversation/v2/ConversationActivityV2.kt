@@ -413,13 +413,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
                 else {
                     if (!viewModel.isMessageRequestThread) {
                         if (isKeyboardVisible) {
-                            // The list resizes as the keyboard closes, so take the message's
-                            // position only once it has.
-                            showReactionWhenKeyboardHidden = {
-                                binding.conversationRecyclerView.findViewHolderForAdapterPosition(position)
-                                    ?.itemView?.let { showConversationReaction(message, it) }
-                            }
-                            ViewUtil.hideKeyboard(this, view)
+                            showConversationReactionAfterKeyboardHides(message, view)
                         } else {
                             showConversationReaction(message, view)
                         }
@@ -538,6 +532,8 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
     // region Settings
     companion object {
+        private const val KEYBOARD_HIDE_TIMEOUT_MS = 1000L
+
         // Extras
         const val ADDRESS = "address"
         private const val SCROLL_MESSAGE_ID = "scroll_message_id"
@@ -1892,6 +1888,20 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
                 this.actionMode = null
             }
         }
+    }
+
+    private fun showConversationReactionAfterKeyboardHides(message: MessageRecord, messageView: View) {
+        // The list resizes as the keyboard closes, so take the message's position only once it has.
+        // Its row is found by id because rows above it can come or go meanwhile, and the request is
+        // dropped if the keyboard isn't reported hidden soon after.
+        val requestedAt = SystemClock.uptimeMillis()
+        showReactionWhenKeyboardHidden = show@{
+            if (SystemClock.uptimeMillis() - requestedAt > KEYBOARD_HIDE_TIMEOUT_MS) return@show
+            val position = adapter.getItemPositionForId(message.messageId) ?: return@show
+            binding.conversationRecyclerView.findViewHolderForAdapterPosition(position)
+                ?.itemView?.let { showConversationReaction(message, it) }
+        }
+        ViewUtil.hideKeyboard(this, messageView)
     }
 
     private fun showConversationReaction(message: MessageRecord, messageView: View) {
