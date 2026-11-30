@@ -369,6 +369,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1">
                     <TextView
+                        android:id="@+id/system_settings_switch_title"
                         android:textColor="?android:textColorPrimary"
                         android:textStyle="bold"
                         android:textSize="@dimen/medium_font_size"
@@ -377,6 +378,7 @@
                         android:layout_height="wrap_content"/>
 
                     <TextView
+                        android:id="@+id/system_settings_switch_subtitle"
                         android:textColor="?android:textColorPrimary"
                         android:textSize="@dimen/very_small_font_size"
                         android:layout_marginTop="2dp"
@@ -387,6 +389,7 @@
 
                 <androidx.compose.ui.platform.ComposeView
                     android:id="@+id/system_settings_switch"
+                    android:importantForAccessibility="noHideDescendants"
                     android:paddingHorizontal="@dimen/large_spacing"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>
