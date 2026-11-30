@@ -127,12 +127,12 @@ private fun ConversationsPreference(
         item {
             CategoryCell(
                 modifier = Modifier,
-                title = "Emojis"
+                title = GetString(R.string.conversationsEmoji).string()
             ) {
                 SwitchActionRowItem(
                     modifier = Modifier.fillMaxWidth(),
-                    title = annotatedStringResource("Use System Emojis"),
-                    subtitle = annotatedStringResource("Render crisp, high-resolution emojis using your device's native font instead of compressed spritesheets"),
+                    title = annotatedStringResource(R.string.conversationsUseSystemEmoji),
+                    subtitle = annotatedStringResource(R.string.conversationsUseSystemEmojiDescription),
                     subtitleStyle = LocalType.current.large,
                     checked = uiState.useSystemEmoji,
                     qaTag = R.string.qa_preferences_use_system_emojis,
