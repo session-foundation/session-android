@@ -187,6 +187,7 @@
     <string name="callsEnded">Call Ended</string>
     <string name="callsErrorAnswer">Failed to answer call</string>
     <string name="callsErrorStart">Failed to start call</string>
+    <string name="callsFullScreenExit">Exit Full Screen</string>
     <string name="callsInProgress">Call in progress</string>
     <string name="callsIncoming">Incoming call from {name}</string>
     <string name="callsIncomingUnknown">Incoming call</string>
@@ -199,8 +200,12 @@
     <string name="callsPermissionsRequiredDescription1">You can enable the \"Voice and Video Calls\" permission in Permissions Settings.</string>
     <string name="callsReconnecting">Reconnecting…</string>
     <string name="callsRinging">Ringing...</string>
+    <string name="callsScreenRecordingPermissionDescription">Session needs Screen Recording access to share your screen. Allow it in System Settings, then restart Session.</string>
     <string name="callsSessionCall">Session Call</string>
     <string name="callsSettings">Calls (Beta)</string>
+    <string name="callsShareScreen">Share Screen</string>
+    <string name="callsShareScreenNoSources">No windows or screens are available to share.</string>
+    <string name="callsStopSharing">Stop Sharing</string>
     <string name="callsVoiceAndVideo">Voice and Video Calls</string>
     <string name="callsVoiceAndVideoBeta">Voice and Video Calls (Beta)</string>
     <string name="callsVoiceAndVideoModalDescription">Your IP is visible to your call partner and a Session Foundation server while using beta calls.</string>
@@ -333,6 +338,7 @@
     <string name="conversationsDelete">Delete Conversation</string>
     <string name="conversationsDeleteDescription">Are you sure you want to delete your conversation with <b>{name}</b>? New messages from <b>{name}</b> will start a new conversation.</string>
     <string name="conversationsDeleted">Conversation deleted</string>
+    <string name="conversationsEmoji">Emoji</string>
     <string name="conversationsEmpty">There are no messages in {conversation_name}.</string>
     <string name="conversationsEnter">Enter Key</string>
     <string name="conversationsEnterDescription">Define how the Enter and Shift+Enter keys function in conversations.</string>
@@ -351,6 +357,8 @@
     <string name="conversationsSpellCheck">Spell Check</string>
     <string name="conversationsSpellCheckDescription">Enable spell check when typing messages.</string>
     <string name="conversationsStart">Start Conversation</string>
+    <string name="conversationsUseSystemEmoji">Use System Emoji</string>
+    <string name="conversationsUseSystemEmojiDescription">Display emoji using your device\'s emoji font.</string>
     <string name="copied">Copied</string>
     <string name="copy">Copy</string>
     <string name="create">Create</string>
