@@ -455,9 +455,15 @@ class ConversationReactionOverlay : FrameLayout {
             return true
         }
         if (overlayState == OverlayState.UNINITAILIZED) {
-            downIsOurs = false
-            deadzoneTouchPoint[motionEvent.x] = motionEvent.y
-            overlayState = OverlayState.DEADZONE
+            if (motionEvent.action == MotionEvent.ACTION_DOWN) {
+                // The long-press that opened the overlay already lifted (the overlay can wait for
+                // the keyboard to close first), so this is a new gesture, not the rest of that one.
+                overlayState = OverlayState.TAP
+            } else {
+                downIsOurs = false
+                deadzoneTouchPoint[motionEvent.x] = motionEvent.y
+                overlayState = OverlayState.DEADZONE
+            }
         }
         if (overlayState == OverlayState.DEADZONE) {
             val deltaX = Math.abs(deadzoneTouchPoint.x - motionEvent.x)
