@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Resources
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.net.Uri
@@ -49,9 +50,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.core.graphics.applyCanvas
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
@@ -217,7 +220,6 @@ import org.thoughtcrime.securesms.util.MediaUtil
 import org.thoughtcrime.securesms.util.PaddedImageSpan
 import org.thoughtcrime.securesms.util.SaveAttachmentTask
 import org.thoughtcrime.securesms.util.adapter.runWhenLaidOut
-import org.thoughtcrime.securesms.util.drawToBitmap
 import org.thoughtcrime.securesms.util.fadeIn
 import org.thoughtcrime.securesms.util.fadeOut
 import org.thoughtcrime.securesms.util.isFullyScrolled
@@ -410,7 +412,11 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
                 if (viewModel.recipient.blocked) unblock()
                 else {
                     if (!viewModel.isMessageRequestThread) {
-                        showConversationReaction(message, view)
+                        if (isKeyboardVisible) {
+                            showConversationReactionAfterKeyboardHides(message, view)
+                        } else {
+                            showConversationReaction(message, view)
+                        }
                     } else {
                         selectMessage(message)
                     }
@@ -449,7 +455,12 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
     private val firstLoad = AtomicBoolean(true)
 
+    // The loader outlives a configuration change, but only restartLoader/initLoader bind it to
+    // this instance's callbacks, so each instance must restart it once before coalescing.
+    private var conversationLoaderBound = false
+
     private var isKeyboardVisible = false
+    private var showReactionWhenKeyboardHidden: (() -> Unit)? = null
 
     private var pendingRecyclerViewScrollState: Parcelable? = null
     private var hasRestoredRecyclerViewScrollState: Boolean = false
@@ -521,6 +532,8 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
     // region Settings
     companion object {
+        private const val KEYBOARD_HIDE_TIMEOUT_MS = 1000L
+
         // Extras
         const val ADDRESS = "address"
         private const val SCROLL_MESSAGE_ID = "scroll_message_id"
@@ -533,6 +546,9 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
         const val TAKE_PHOTO = 7
         const val PICK_GIF = 10
         const val PICK_FROM_LIBRARY = 12
+
+        // Shared by every conversation screen, since a reaction can outlive the one it came from
+        private val reactionDispatcher = Dispatchers.IO.limitedParallelism(1)
 
         @JvmOverloads
         fun createIntent(
@@ -763,7 +779,19 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
     }
 
     private fun restartConversationLoader() {
-        LoaderManager.getInstance(this).restartLoader(0, null, this)
+        val loaderManager = LoaderManager.getInstance(this)
+        val loader = loaderManager.getLoader<ConversationLoader.Data>(0) as? ConversationLoader
+
+        // restartLoader abandons the running load rather than stopping it, and its query keeps a
+        // database connection until the cursor is filled. Reloads arrive faster than a large
+        // conversation loads, so restarting on each one piles loads up and starves the pool.
+        // A content change on the same loader runs one load at a time and coalesces the rest.
+        if (conversationLoaderBound && loader != null && loader.threadID == viewModel.threadId) {
+            loader.onContentChanged()
+        } else {
+            loaderManager.restartLoader(0, null, this)
+            conversationLoaderBound = true
+        }
     }
 
     private fun startConversationLoaderWithDelay() {
@@ -792,6 +820,14 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
             if (keyboardVisible != isKeyboardVisible) {
                 isKeyboardVisible = keyboardVisible
+                if (!keyboardVisible) {
+                    showReactionWhenKeyboardHidden?.let { show ->
+                        showReactionWhenKeyboardHidden = null
+                        // Posted so the overlay isn't shown from inside this layout pass, where it
+                        // would place itself before it has been laid out.
+                        binding.conversationRecyclerView.doOnNextLayout { it.post(show) }
+                    }
+                }
                 if (keyboardVisible) {
                     // when showing the keyboard, we should auto scroll the conversation recyclerview
                     // if we are near the bottom (within 50dp of bottom)
@@ -1854,6 +1890,20 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
         }
     }
 
+    private fun showConversationReactionAfterKeyboardHides(message: MessageRecord, messageView: View) {
+        // The list resizes as the keyboard closes, so take the message's position only once it has.
+        // Its row is found by id because rows above it can come or go meanwhile, and the request is
+        // dropped if the keyboard isn't reported hidden soon after.
+        val requestedAt = SystemClock.uptimeMillis()
+        showReactionWhenKeyboardHidden = show@{
+            if (SystemClock.uptimeMillis() - requestedAt > KEYBOARD_HIDE_TIMEOUT_MS) return@show
+            val position = adapter.getItemPositionForId(message.messageId) ?: return@show
+            binding.conversationRecyclerView.findViewHolderForAdapterPosition(position)
+                ?.itemView?.let { showConversationReaction(message, it) }
+        }
+        ViewUtil.hideKeyboard(this, messageView)
+    }
+
     private fun showConversationReaction(message: MessageRecord, messageView: View) {
         val messageContentView = when(messageView){
             is VisibleMessageView -> messageView.messageContentView
@@ -1861,14 +1911,35 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
             else -> null
         } ?: return Log.w(TAG, "Failed to show reaction because the messageRecord is not of a known type: $messageView")
 
+        val messageTopLeft = intArrayOf(0, 0).also { messageContentView.getLocationInWindow(it) }
+        val listTopLeft = intArrayOf(0, 0).also { binding.conversationRecyclerView.getLocationInWindow(it) }
+        // Only the part of the message inside the list is captured: it's all the overlay shows, and
+        // capturing the whole of a very long message could run out of memory.
+        val visibleBounds = Rect(
+            messageTopLeft[0],
+            messageTopLeft[1],
+            messageTopLeft[0] + messageContentView.width,
+            messageTopLeft[1] + messageContentView.height
+        )
+        if (!visibleBounds.intersect(
+                listTopLeft[0],
+                listTopLeft[1],
+                listTopLeft[0] + binding.conversationRecyclerView.width,
+                listTopLeft[1] + binding.conversationRecyclerView.height
+            )) return
         val messageContentBitmap = try {
-            messageContentView.drawToBitmap()
+            Bitmap.createBitmap(visibleBounds.width(), visibleBounds.height(), Bitmap.Config.ARGB_8888).applyCanvas {
+                translate(
+                    (messageTopLeft[0] - visibleBounds.left - messageContentView.scrollX).toFloat(),
+                    (messageTopLeft[1] - visibleBounds.top - messageContentView.scrollY).toFloat()
+                )
+                messageContentView.draw(this)
+            }
         } catch (e: Exception) {
             Log.e("Loki", "Failed to show emoji picker", e)
             return
         }
         emojiPickerVisible = true
-        ViewUtil.hideKeyboard(this, messageView)
         binding.scrollToBottomButton.isVisible = false
         binding.conversationRecyclerView.suppressLayout(true)
         reactionDelegate.setOnActionSelectedListener(ReactionsToolbarListener(message))
@@ -1883,14 +1954,11 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
             }
 
         })
-        val topLeft = intArrayOf(0, 0).also { messageContentView.getLocationInWindow(it) }
         val selectedConversationModel = SelectedConversationModel(
             messageContentBitmap,
-            topLeft[0].toFloat(),
-            topLeft[1].toFloat(),
-            messageContentView.width,
-            message.isOutgoing,
-            messageContentView
+            visibleBounds.left.toFloat(),
+            visibleBounds.top.toFloat(),
+            message.isOutgoing
         )
         reactionDelegate.show(this, viewModel.recipient,message, selectedConversationModel)
     }
@@ -1956,7 +2024,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
         if (author == null) {
             Log.w(TAG, "Unable to locate local number when sending emoji reaction - aborting.")
             return
-        } else {
+        } else applyReactionInBackground {
             // Put the message in the database
             val messageId = originalMessage.messageId
             val count = if (recipient.isCommunityRecipient) {
@@ -1991,8 +2059,10 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
                 // has to apply on all the ReactionRecords with the same messageId/emoji per design.
                 reactionDb.updateAllCountFor(messageId, emoji, 1)
 
-                val messageServerId = lokiMessageDb.getServerID(messageId) ?:
-                    return Log.w(TAG, "Failed to find message server ID when adding emoji reaction")
+                val messageServerId = lokiMessageDb.getServerID(messageId) ?: run {
+                    Log.w(TAG, "Failed to find message server ID when adding emoji reaction")
+                    return@applyReactionInBackground
+                }
 
                 scope.launch {
                     runCatching {
@@ -2013,8 +2083,6 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
             } else {
                 messageSender.send(reactionMessage, recipient.address)
             }
-
-            restartConversationLoader()
         }
     }
 
@@ -2030,7 +2098,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
         if (author == null) {
             Log.w(TAG, "Unable to locate local number when removing emoji reaction - aborting.")
             return
-        } else {
+        } else applyReactionInBackground {
             reactionDb.deleteReaction(
                 emoji,
                 originalMessage.messageId,
@@ -2054,8 +2122,10 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
                 reactionDb.updateAllCountFor(originalMessage.messageId, emoji, -1)
 
 
-                val messageServerId = lokiMessageDb.getServerID(originalMessage.messageId) ?:
-                return Log.w(TAG, "Failed to find message server ID when removing emoji reaction")
+                val messageServerId = lokiMessageDb.getServerID(originalMessage.messageId) ?: run {
+                    Log.w(TAG, "Failed to find message server ID when removing emoji reaction")
+                    return@applyReactionInBackground
+                }
 
                 scope.launch {
                     runCatching {
@@ -2074,7 +2144,15 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
             } else {
                 messageSender.send(message, recipient.address)
             }
+        }
+    }
 
+    // A reaction's database writes and send can wait on a busy connection pool, so they run off
+    // the main thread, in [scope] so that closing the screen doesn't drop a reaction half-written.
+    // One lane keeps them in the order they were made, so a removal can't overtake its add.
+    private fun applyReactionInBackground(block: () -> Unit) {
+        lifecycleScope.launch {
+            scope.launch(reactionDispatcher) { block() }.join()
             restartConversationLoader()
         }
     }
@@ -2098,12 +2176,18 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
     override fun onReactWithAnyEmojiSelected(emoji: String, messageId: MessageId) {
         reactionDelegate.hide()
-        val message = mmsSmsDb.getMessageById(messageId) ?: return
-        val oldRecord = reactionDb.getReactions(messageId).find { it.author == loginStateRepository.getLocalNumber() }
-        if (oldRecord?.emoji == emoji) {
-            sendEmojiRemoval(emoji, message)
-        } else {
-            sendEmojiReaction(emoji, message)
+        lifecycleScope.launch {
+            // In the reaction lane, so the lookup sees a reaction that is still being written
+            val (message, oldRecord) = withContext(reactionDispatcher) {
+                val message = mmsSmsDb.getMessageById(messageId) ?: return@withContext null
+                message to reactionDb.getReactions(messageId).find { it.author == loginStateRepository.getLocalNumber() }
+            } ?: return@launch
+
+            if (oldRecord?.emoji == emoji) {
+                sendEmojiRemoval(emoji, message)
+            } else {
+                sendEmojiReaction(emoji, message)
+            }
         }
     }
 

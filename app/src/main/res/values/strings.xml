@@ -187,6 +187,7 @@
     <string name="callsEnded">Call Ended</string>
     <string name="callsErrorAnswer">Failed to answer call</string>
     <string name="callsErrorStart">Failed to start call</string>
+    <string name="callsFullScreenExit">Exit Full Screen</string>
     <string name="callsInProgress">Call in progress</string>
     <string name="callsIncoming">Incoming call from {name}</string>
     <string name="callsIncomingUnknown">Incoming call</string>
@@ -199,8 +200,12 @@
     <string name="callsPermissionsRequiredDescription1">You can enable the \"Voice and Video Calls\" permission in Permissions Settings.</string>
     <string name="callsReconnecting">Reconnecting…</string>
     <string name="callsRinging">Ringing...</string>
+    <string name="callsScreenRecordingPermissionDescription">Session needs Screen Recording access to share your screen. Allow it in System Settings, then restart Session.</string>
     <string name="callsSessionCall">Session Call</string>
     <string name="callsSettings">Calls (Beta)</string>
+    <string name="callsShareScreen">Share Screen</string>
+    <string name="callsShareScreenNoSources">No windows or screens are available to share.</string>
+    <string name="callsStopSharing">Stop Sharing</string>
     <string name="callsVoiceAndVideo">Voice and Video Calls</string>
     <string name="callsVoiceAndVideoBeta">Voice and Video Calls (Beta)</string>
     <string name="callsVoiceAndVideoModalDescription">Your IP is visible to your call partner and a Session Foundation server while using beta calls.</string>
@@ -333,6 +338,7 @@
     <string name="conversationsDelete">Delete Conversation</string>
     <string name="conversationsDeleteDescription">Are you sure you want to delete your conversation with <b>{name}</b>? New messages from <b>{name}</b> will start a new conversation.</string>
     <string name="conversationsDeleted">Conversation deleted</string>
+    <string name="conversationsEmoji">Emoji</string>
     <string name="conversationsEmpty">There are no messages in {conversation_name}.</string>
     <string name="conversationsEnter">Enter Key</string>
     <string name="conversationsEnterDescription">Define how the Enter and Shift+Enter keys function in conversations.</string>
@@ -351,6 +357,8 @@
     <string name="conversationsSpellCheck">Spell Check</string>
     <string name="conversationsSpellCheckDescription">Enable spell check when typing messages.</string>
     <string name="conversationsStart">Start Conversation</string>
+    <string name="conversationsUseSystemEmoji">Use System Emoji</string>
+    <string name="conversationsUseSystemEmojiDescription">Display emoji using your device\'s emoji font.</string>
     <string name="copied">Copied</string>
     <string name="copy">Copy</string>
     <string name="create">Create</string>
@@ -361,6 +369,7 @@
     <string name="cut">Cut</string>
     <string name="darkMode">Dark Mode</string>
     <string name="databaseErrorClearDataWarning">Are you sure you want to delete all messages, attachments, and account data from this device and create a new account?</string>
+    <string name="databaseErrorClearDeviceWarning">This will delete all messages, attachments, and account data from this device.\n\nYour account can only be restored with your Recovery Password. Without it, your account will be lost.</string>
     <string name="databaseErrorGeneric">A database error occurred.\n\nExport your application logs to share for troubleshooting. If this is unsuccessful, reinstall Session and restore your account.</string>
     <string name="databaseErrorRestoreDataWarning">Are you sure you want to delete all messages, attachments, and account data from this device and restore your account from the network?</string>
     <string name="databaseErrorTimeout">We\'ve noticed Session is taking a long time to start.\n\nYou can continue to wait, export your device logs to share for troubleshooting, or try restarting Session.</string>
@@ -846,6 +855,9 @@
     <string name="messageStatusFailedToSync">Failed to sync</string>
     <string name="messageStatusSyncing">Syncing</string>
     <string name="messageUnread">Unread messages</string>
+    <string name="messageUnsupported">This message can\'t be displayed. Update Session to view it.</string>
+    <string name="messageUnsupportedBanner">Some messages can\'t be shown on this device. Update Session to read them.</string>
+    <string name="messageUnsupportedBannerLinkedDevice">One of your other devices is using a newer version of Session. Update this device to keep your messages in sync.</string>
     <string name="messageVoice">Voice Message</string>
     <string name="messageVoiceErrorShort">Hold to record a voice message</string>
     <string name="messageVoiceSlideToCancel">Slide to Cancel</string>
@@ -1064,7 +1076,7 @@
     <string name="proAccessNotFoundDescription">Session detected that your account does not have Pro access. If you believe this is a mistake, please reach out to Session support for assistance.</string>
     <string name="proAccessRecover">Recover Pro Access</string>
     <string name="proAccessRenew">Renew Pro Access</string>
-    <string name="proAccessRenewDesktop">Currently, Pro access can only be purchased and renewed via support platforms:{pro_stores}\nBecause you are using Session Desktop, you\'re not able to renew here.\n\nSession developers are working hard on alternative payment options to allow users to purchase Pro access outside of the above platforms. <b>Pro Roadmap</b> {icon}</string>
+    <string name="proAccessRenewDesktop">Currently, Pro access can only be purchased and renewed via one of our supported platforms:{pro_stores}\nBecause you are using Session Desktop, you\'re not able to renew here.\n\nSession developers are working hard on alternative payment options to allow users to purchase Pro access outside of the above platforms. <b>Pro Roadmap</b> {icon}</string>
     <string name="proAccessRenewPlatformStoreWebsite">Renew your Pro access on the <b><font color="0">{platform_store} website</font></b> using the {platform_account} you signed up for Pro with.</string>
     <string name="proAccessRenewPlatformWebsite">Renew on the <b><font color="0">{platform} website</font></b> using the {platform_account} you signed up for Pro with.</string>
     <string name="proAccessRenewStart">Renew your Pro access to start using powerful Session Pro Beta features and support the project again.</string>
@@ -1166,7 +1178,7 @@
     <string name="proRefundingDescription">Refunds for Session Pro are handled exclusively by {platform} through the {platform_store}.\n\nDue to {platform} refund policies, Session developers have no ability to influence the outcome of refund requests. This includes whether the request is approved or denied, as well as whether a full or partial refund is issued.</string>
     <string name="proRenewAnimatedDisplayPicture">Want to use animated display pictures again?\nRenew your Pro access to unlock the features you’ve been missing out on.</string>
     <string name="proRenewBeta">Renew Pro Beta</string>
-    <string name="proRenewDesktopLinked">Renew your Pro access from the Session Pro settings on a linked device with Session installed via one of the support platforms:{pro_stores}</string>
+    <string name="proRenewDesktopLinked">Renew your Pro access from the Session Pro settings on a linked device with Session installed via one of the supported platforms:{pro_stores}</string>
     <string name="proRenewLongerMessages">Want to send longer messages again?\nRenew your Pro access to unlock the features you’ve been missing out on.</string>
     <string name="proRenewMaxPotential">Want to use Session to its max potential again?\nRenew your Pro access to unlock the features you’ve been missing out on.</string>
     <string name="proRenewPinFiveConversations">Want to pin more than {limit} conversations again?\nRenew your Pro access to unlock the features you’ve been missing out on.</string>
@@ -1175,7 +1187,7 @@
     <string name="proRenewalUnsuccessful">Pro renewal unsuccessful, retrying soon</string>
     <string name="proRenewalUnsuccessfulTitle">Pro Renewal Unsuccessful</string>
     <string name="proRenewingAction">renewing</string>
-    <string name="proRenewingNoAccessBilling">Currently, Pro access can only be purchased and renewed via one the supported platforms:{pro_stores}\nBecause you installed Session using the {build_variant}, you\'re not able to renew here.\n\nSession developers are working hard on alternative payment options to allow users to purchase Pro access outside of the platforms listed above.<b> Pro Roadmap</b> {icon}</string>
+    <string name="proRenewingNoAccessBilling">Currently, Pro access can only be purchased and renewed via one of the supported platforms:{pro_stores}\nBecause you installed Session using the {build_variant}, you\'re not able to renew here.\n\nSession developers are working hard on alternative payment options to allow users to purchase Pro access outside of the platforms listed above.<b> Pro Roadmap</b> {icon}</string>
     <string name="proRequestedRefund">Refund Requested</string>
     <string name="proSendMore">Send more with</string>
     <string name="proSettings">Pro Settings</string>
@@ -1204,7 +1216,7 @@
     <string name="proUpdateAccessExpireDescription">Your Pro access will expire on <b>{date}</b>.\n\nBy updating, your Pro access will automatically renew on <b>{date}</b> for an additional <b>{selected_plan_length}</b> of Pro access.</string>
     <string name="proUpdatingAction">updating</string>
     <string name="proUpgradeAccess">Upgrade to Session Pro Beta to get access to loads of exclusive perks and features.</string>
-    <string name="proUpgradeDesktopLinked">Upgrade to Pro from the Session Pro settings on a linked device with Session installed via the our of our supported platforms:{pro_stores}</string>
+    <string name="proUpgradeDesktopLinked">Upgrade to Pro from the Session Pro settings on a linked device with Session installed via one of our supported platforms:{pro_stores}</string>
     <string name="proUpgradeNoAccessBilling">Currently, Pro access can only be purchased via one of our supported platforms:{pro_stores}\nBecause you installed Session using the {build_variant}, you\'re not able to upgrade to Pro here.\n\nSession developers are working hard on alternative payment options to allow users to purchase Pro access outside of the platforms listed above.<b> Pro Roadmap</b> {icon}</string>
     <string name="proUpgradeOption">For now, there is only one way to upgrade:</string>
     <string name="proUpgradeOptionsTwo">For now, there are two ways to upgrade:</string>
@@ -1277,6 +1289,7 @@
     <string name="recoveryPasswordErrorLoad">An error occurred when trying to load your recovery password.\n\nPlease export your logs, then upload the file through the Session Help Desk to help resolve this issue.</string>
     <string name="recoveryPasswordErrorMessageGeneric">Please check your recovery password and try again.</string>
     <string name="recoveryPasswordErrorMessageIncorrect">Some of the words in your Recovery Password are incorrect. Please check and try again.</string>
+    <string name="recoveryPasswordErrorMessageOtherAccount">This device has messages from a different account. Restoring this account would make them unreachable. Enter that account’s recovery password to keep them.</string>
     <string name="recoveryPasswordErrorMessageShort">The Recovery Password you entered is not long enough. Please check and try again.</string>
     <string name="recoveryPasswordErrorTitle">Incorrect Recovery Password</string>
     <string name="recoveryPasswordExplanation">To load your account, enter your recovery password.</string>

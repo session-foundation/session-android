@@ -59,9 +59,11 @@ import org.session.libsession.utilities.TextSecurePreferences.Companion.SEEN_DON
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SELECTED_ACCENT_COLOR
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SELECTED_STYLE
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SEND_WITH_ENTER
+import org.session.libsession.utilities.TextSecurePreferences.Companion.USE_SYSTEM_EMOJI
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SET_FORCE_CURRENT_USER_PRO
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SET_FORCE_INCOMING_MESSAGE_PRO
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SET_FORCE_OTHER_USERS_PRO
+import org.session.libsession.utilities.TextSecurePreferences.Companion.SET_FORCE_POST_PRO
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SHOWN_CALL_NOTIFICATION
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SHOWN_CALL_WARNING
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SHOW_DONATION_CTA_FROM_POSITIVE_REVIEW
@@ -158,11 +160,14 @@ interface TextSecurePreferences {
     fun setForceOtherUsersAsPro(isPro: Boolean)
     fun forceIncomingMessagesAsPro(): Boolean
     fun setForceIncomingMessagesAsPro(isPro: Boolean)
+    fun forcePostPro(): Boolean
+    fun setForcePostPro(postPro: Boolean)
     fun hasSeenProExpiring(): Boolean
     fun setHasSeenProExpiring()
     fun hasSeenProExpired(): Boolean
     fun setHasSeenProExpired()
     fun clearProExpiryView()
+    fun watchPostProStatus(): StateFlow<Boolean>
     fun hasSeenSlowModeCallWarning(): Boolean
     fun setHasSeenSlowModeCallWarning(value: Boolean)
     fun setShownCallWarning(): Boolean
@@ -337,6 +342,8 @@ interface TextSecurePreferences {
 
     fun setSendWithEnterEnabled(enabled: Boolean)
     fun isSendWithEnterEnabled() : Boolean
+    fun setUseSystemEmojiEnabled(enabled: Boolean)
+    fun isUseSystemEmojiEnabled(): Boolean
     fun updateBooleanFromKey(key : String, value : Boolean)
 
     var deprecationStateOverride: String?
@@ -394,6 +401,7 @@ interface TextSecurePreferences {
         const val SET_FORCE_PRO_REVOCATION_REFRESH = "pref_force_pro_revocation_refresh"
         const val SET_FORCE_OTHER_USERS_PRO = "pref_force_other_users_pro"
         const val SET_FORCE_INCOMING_MESSAGE_PRO = "pref_force_incoming_message_pro"
+        const val SET_FORCE_POST_PRO = "pref_force_post_pro"
         const val HAS_SEEN_PRO_EXPIRING = "has_seen_pro_expiring"
         const val HAS_SEEN_PRO_EXPIRED = "has_seen_pro_expired"
         const val SHOWN_SLOW_MODE_CALL_WARNING = "has_seen_slow_mode_call_warning"
@@ -403,6 +411,7 @@ interface TextSecurePreferences {
         const val LAST_VACUUM_TIME = "pref_last_vacuum_time"
         const val AUTOPLAY_AUDIO_MESSAGES = "pref_autoplay_audio"
         const val SEND_WITH_ENTER = "pref_enter_sends"
+        const val USE_SYSTEM_EMOJI = "pref_use_system_emoji"
         const val FINGERPRINT_KEY_GENERATED = "fingerprint_key_generated"
         const val SELECTED_ACCENT_COLOR = "selected_accent_color"
         const val LAST_VERSION_CHECK = "pref_last_version_check"
@@ -567,6 +576,11 @@ interface TextSecurePreferences {
         }
 
         @JvmStatic
+        fun isUseSystemEmojiEnabled(context: Context): Boolean {
+            return getBooleanPreference(context, USE_SYSTEM_EMOJI, false)
+        }
+
+        @JvmStatic
         fun getBooleanPreference(context: Context, key: String?, defaultValue: Boolean): Boolean {
             return getDefaultSharedPreferences(context).getBoolean(key, defaultValue)
         }
@@ -669,6 +683,9 @@ class AppTextSecurePreferences @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val json: Json,
 ): TextSecurePreferences {
+    // The master gate for Session Pro. Off, this account can neither use nor buy Pro, while other people's Pro
+    // (badges, longer messages, animated avatars) is still honoured.
+    private val postProLaunchState = MutableStateFlow(getBooleanPreference(SET_FORCE_POST_PRO, false))
     private val hiddenPasswordState = MutableStateFlow(getBooleanPreference(HIDE_PASSWORD, false))
 
     override var migratedToGroupV2Config: Boolean
@@ -1127,6 +1144,16 @@ class AppTextSecurePreferences @Inject constructor(
         setBooleanPreference(SET_FORCE_INCOMING_MESSAGE_PRO, isPro)
     }
 
+    override fun forcePostPro(): Boolean {
+        return postProLaunchState.value
+    }
+
+    override fun setForcePostPro(postPro: Boolean) {
+        setBooleanPreference(SET_FORCE_POST_PRO, postPro)
+        postProLaunchState.update { postPro }
+        _events.tryEmit(SET_FORCE_POST_PRO)
+    }
+
     override fun hasSeenProExpiring(): Boolean {
         return getBooleanPreference(HAS_SEEN_PRO_EXPIRING, false)
     }
@@ -1146,6 +1173,10 @@ class AppTextSecurePreferences @Inject constructor(
     override fun clearProExpiryView() {
         setBooleanPreference(HAS_SEEN_PRO_EXPIRED, false)
         setBooleanPreference(HAS_SEEN_PRO_EXPIRING, false)
+    }
+
+    override fun watchPostProStatus(): StateFlow<Boolean> {
+        return postProLaunchState
     }
 
     override fun getFingerprintKeyGenerated(): Boolean {
@@ -1251,6 +1282,7 @@ class AppTextSecurePreferences @Inject constructor(
      * Clear all prefs and reset our observables
      */
     override fun clearAll() {
+        postProLaunchState.update { false }
         hiddenPasswordState.update { false }
 
         getDefaultSharedPreferences(context).edit(commit = true) { clear() }
@@ -1524,6 +1556,15 @@ class AppTextSecurePreferences @Inject constructor(
 
     override fun isSendWithEnterEnabled(): Boolean {
         return getBooleanPreference(SEND_WITH_ENTER, false)
+    }
+
+    override fun setUseSystemEmojiEnabled(enabled: Boolean) {
+        setBooleanPreference(USE_SYSTEM_EMOJI, enabled)
+        _events.tryEmit(USE_SYSTEM_EMOJI)
+    }
+
+    override fun isUseSystemEmojiEnabled(): Boolean {
+        return getBooleanPreference(USE_SYSTEM_EMOJI, false)
     }
 
     override fun updateBooleanFromKey(key: String, value: Boolean) {
