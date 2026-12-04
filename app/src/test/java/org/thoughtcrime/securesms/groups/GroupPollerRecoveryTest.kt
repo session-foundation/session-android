@@ -1,0 +1,850 @@
+package org.thoughtcrime.securesms.groups
+
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.spyk
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.withTimeout
+import network.loki.messenger.libsession_util.MutableGroupInfoConfig
+import network.loki.messenger.libsession_util.MutableGroupKeysConfig
+import network.loki.messenger.libsession_util.MutableGroupMembersConfig
+import network.loki.messenger.libsession_util.ReadableUserGroupsConfig
+import network.loki.messenger.libsession_util.util.Bytes
+import network.loki.messenger.libsession_util.util.ConfigPush
+import network.loki.messenger.libsession_util.util.GroupInfo
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.session.libsession.messaging.sending_receiving.ReceivedMessageProcessor
+import org.session.libsession.messaging.sending_receiving.pollers.ConfigTtlExtensionThrottle
+import org.session.libsession.network.SnodeClock
+import org.session.libsession.network.snode.SwarmDirectory
+import org.session.libsession.snode.SnodeMessage
+import org.session.libsession.snode.SwarmAuth
+import org.session.libsession.snode.model.RetrieveMessageResponse
+import org.session.libsession.snode.model.StoreMessageResponse
+import org.session.libsession.utilities.ConfigFactoryProtocol
+import org.session.libsession.utilities.ConfigMessage
+import org.session.libsession.utilities.MutableGroupConfigs
+import org.session.libsession.utilities.UserConfigs
+import org.session.libsignal.database.LastMessageHashEpoch
+import org.session.libsignal.database.LastMessageHashResets
+import org.session.libsignal.database.LokiAPIDatabaseProtocol
+import org.session.libsignal.exceptions.NonRetryableException
+import org.session.libsignal.utilities.AccountId
+import org.session.libsignal.utilities.Base64
+import org.session.libsignal.utilities.IdPrefix
+import org.session.libsignal.utilities.Snode
+import org.thoughtcrime.securesms.api.snode.AlterTtlApi
+import org.thoughtcrime.securesms.api.snode.ConfigExpiryReport
+import org.thoughtcrime.securesms.api.snode.DeleteMessageApi
+import org.thoughtcrime.securesms.api.snode.RetrieveMessageApi
+import org.thoughtcrime.securesms.api.snode.StoreMessageApi
+import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
+import org.thoughtcrime.securesms.api.swarm.SwarmApiRequest
+import org.thoughtcrime.securesms.api.swarm.SwarmSnodeSelector
+import org.thoughtcrime.securesms.configs.ConfigRestoreSource
+import org.thoughtcrime.securesms.configs.ExpiredConfigRecovery
+import org.thoughtcrime.securesms.configs.RESTORED_HASH_BAR_MS
+import org.thoughtcrime.securesms.util.AppVisibilityManager
+import org.thoughtcrime.securesms.util.MockLoggingRule
+import org.thoughtcrime.securesms.util.NetworkConnectivity
+import java.net.SocketTimeoutException
+import java.time.Instant
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
+
+/**
+ * Config recovery driven through a real group poll: [GroupPoller.manualPollOnce], with the production
+ * [ExpiredConfigRecovery] and [ConfigRestoreSource] behind it.
+ *
+ * What is faked, and the shape it takes:
+ * - The swarm. Each retrieve is answered per node and per namespace, and the `expire` request's result is
+ *   the [ConfigExpiryReport] the response parse would produce.
+ * - The group's configs, through [ConfigFactoryProtocol]. A keys merge retains the bytes of every message
+ *   it loads, which is what libsession's retention does; info and members report every message merged
+ *   unless a test says otherwise.
+ * - The cursor store, which records every write.
+ */
+class GroupPollerRecoveryTest {
+    @get:Rule
+    val loggingRule = MockLoggingRule()
+
+    private val groupId = AccountId(IdPrefix.GROUP, ByteArray(32) { 9 })
+    private val nodeA = node("a")
+    private val nodeB = node("b")
+    private val nodeC = node("c")
+
+    // The group's config state.
+    private var keysHashes = listOf("keys-1")
+    private val retained = mutableMapOf("keys-1" to "keys-one".toByteArray())
+    private var keysCount = 1
+    private var infoHashes = listOf("info-1")
+    private var membersHashes = listOf("members-1")
+    private var infoPushThrows = false
+    private var mergeDropsOne = false
+    private var admin = true
+    private var destroyed = false
+    /** Kicked, but only after the poll's own check of the group: kicked while the poll is in flight. */
+    private var kickedAfterFirstLookup = false
+    private var groupLookups = 0
+
+    private var now = 10_000_000L
+
+    private val groupConfigs = mockk<MutableGroupConfigs>(relaxed = true)
+    private var extendsSent = 0
+    private var extendFailures = 0
+    private var storesFail = false
+    private var storeAttempts = 0
+
+    // The swarm.
+    private var report: ConfigExpiryReport = ConfigExpiryReport.Checked(emptySet())
+    private val pollAnswers = mutableMapOf<Int, suspend () -> List<RetrieveMessageResponse.Message>>()
+    private val backfillAnswers = mutableMapOf<Snode, suspend () -> List<RetrieveMessageResponse.Message>>()
+
+    // What the poll sent.
+    private val stores = mutableListOf<Pair<Int, String>>()
+    private val deletes = mutableListOf<Collection<String>>()
+    private val cursorWrites = mutableListOf<Pair<Int, String>>()
+
+    private val configFactory = mockk<ConfigFactoryProtocol>(relaxed = true)
+    private val swarmApiExecutor = mockk<SwarmApiExecutor>()
+    private val receivedMessageProcessor = mockk<ReceivedMessageProcessor>(relaxed = true)
+    private lateinit var recovery: ExpiredConfigRecovery
+    private lateinit var poller: GroupPoller
+
+    @Before
+    fun setUp() {
+        givenConfigs()
+        givenSwarm()
+        recovery = recovery()
+        poller = poller(recovery)
+    }
+
+    @After
+    fun tearDown() {
+        poller.cancel()
+    }
+
+    // --- Being level with the swarm ---
+
+    /**
+     * One config namespace's fetch fails: the poll fails, the swarm is not level, and nothing is re-stored
+     * although the swarm reports a hash missing. On Android a failed fetch throws before the level mark,
+     * which is what this pins. A later clean poll makes the swarm level, so the failure was not sticky.
+     */
+    @Test
+    fun `a failed config fetch leaves the swarm not level until a clean poll`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        pollAnswers[Namespaces.keys] = { throw SocketTimeoutException("timeout") }
+
+        assertTrue(poll().isFailure)
+        assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        assertEquals(emptyList(), stores)
+
+        pollAnswers[Namespaces.keys] = { emptyList() }
+        assertTrue(poll().isSuccess)
+        assertTrue(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /** Every fetch fails: the poll fails, the swarm is not level, and nothing is re-stored. */
+    @Test
+    fun `a poll where every fetch fails is not level and re-stores nothing`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        for (namespace in Namespaces.all) pollAnswers[namespace] = { throw SocketTimeoutException("timeout") }
+
+        assertTrue(poll().isFailure)
+        assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        assertEquals(emptyList(), stores)
+    }
+
+    /**
+     * A poll that fetched no config at all is level: the swarm holds nothing we lack. This is the poll a
+     * group whose configs have expired makes, so it must still re-store what the swarm reports missing.
+     */
+    @Test
+    fun `a poll that fetched no config still re-stores what the swarm lost`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /** A poll whose merge took in fewer messages than it fetched does not re-store. */
+    @Test
+    fun `a poll that took in only some of its config does not re-store`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        pollAnswers[Namespaces.info] = { listOf(message("info-2"), message("info-3")) }
+        mergeDropsOne = true
+
+        assertTrue(poll().isSuccess)
+
+        assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        assertEquals(emptyList(), stores)
+    }
+
+    /**
+     * Inside the extend cooldown the poll sends no extend, so it has no report. That reads as no information:
+     * nothing is re-stored and the flag is left to the no-keys check, even though the swarm has lost a hash.
+     */
+    @Test
+    fun `a poll inside the extend cooldown has no report and re-stores nothing`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        assertTrue(poll().isSuccess)
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+
+        // A second hash lost, reported to a poll inside the cooldown: no extend is sent, so it never arrives.
+        stores.clear()
+        infoHashes = listOf("info-2")
+        report = ConfigExpiryReport.Checked(setOf("info-2"))
+        stepPastCooldown = false
+        val result = poll()
+
+        assertEquals(false, result.getOrThrow().groupExpired)
+        assertEquals(emptyList(), stores)
+        coVerify(exactly = 1) { swarmApiExecutor.send(any(), match { it.api is AlterTtlApi }) }
+    }
+
+    // --- The expired flag ---
+
+    /** A GroupInfo hash is missing while the keys survive: GroupInfo is re-stored and the flag stays down. */
+    @Test
+    fun `a missing group info hash is re-stored and does not raise the expired flag`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+
+        val result = poll()
+
+        assertEquals(false, result.getOrThrow().groupExpired)
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /**
+     * The device holds no keys hashes, so no keys question was asked, but it holds the other configs'. The
+     * flag is left to the no-keys-after-merge check, whichever way that goes.
+     */
+    @Test
+    fun `holding no keys hashes leaves the flag to the no-keys check`() = runBlocking {
+        keysHashes = emptyList()
+        retained.clear()
+
+        keysCount = 0
+        assertEquals(true, poll().getOrThrow().groupExpired)
+
+        keysCount = 1
+        assertEquals(false, poll().getOrThrow().groupExpired)
+    }
+
+    // --- What is and isn't put back ---
+
+    /** A hash the device no longer considers current is not put back, though the swarm reports it missing. */
+    @Test
+    fun `a missing hash that is no longer current is not re-stored`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-superseded"))
+
+        assertTrue(poll().isSuccess)
+        assertEquals(emptyList(), stores)
+
+        // Reachability control: the current hash missing is re-stored by the same harness.
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        assertTrue(poll().isSuccess)
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /**
+     * A group kicked while its poll is in flight is not put back. The poll checks for a kick before it
+     * starts, so this is the case the re-store's own check exists for.
+     */
+    @Test
+    fun `a group kicked while its poll is in flight is not re-stored`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        kickedAfterFirstLookup = true
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(emptyList(), stores)
+    }
+
+    /** A destroyed group is not put back. The poll doesn't check for this; the re-store does. */
+    @Test
+    fun `a destroyed group is not re-stored`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        destroyed = true
+
+        assertTrue(poll().isSuccess)
+        assertEquals(emptyList(), stores)
+
+        // Reachability control. A hash a guard ruled out is barred for the ordinary interval, so step past it.
+        destroyed = false
+        now += RESTORED_HASH_BAR_MS
+        assertTrue(poll().isSuccess)
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /**
+     * Every keys hash is gone from the swarm and this device holds no bytes for any of them: the group is
+     * flagged expired, and nothing is re-stored. A member, so the force rekey is not in play.
+     */
+    @Test
+    fun `every keys hash gone with no bytes held raises the flag and re-stores nothing`() = runBlocking {
+        admin = false
+        givenConfigs()
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+
+        val result = poll()
+
+        assertEquals(true, result.getOrThrow().groupExpired)
+        assertEquals(emptyList(), stores)
+    }
+
+    /** One keys hash gone and another still on the swarm: not flagged, with no bytes held either. */
+    @Test
+    fun `a surviving keys hash keeps the flag down`() = runBlocking {
+        admin = false
+        givenConfigs()
+        keysHashes = listOf("keys-1", "keys-2")
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+
+        val result = poll()
+
+        assertEquals(false, result.getOrThrow().groupExpired)
+        assertEquals(emptyList(), stores)
+    }
+
+    /**
+     * A supplemental's hash is missing while its generation's other messages survive. Every retained keys
+     * message is re-stored, not only the missing one: a member given only part of a generation cannot
+     * derive its key.
+     */
+    @Test
+    fun `every retained keys message is re-stored when one goes missing`() = runBlocking {
+        keysHashes = listOf("rekey-1", "supplemental-1", "supplemental-2")
+        retained.clear()
+        for (hash in keysHashes) retained[hash] = "$hash-bytes".toByteArray()
+        report = ConfigExpiryReport.Checked(setOf("supplemental-1"))
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(
+            keysHashes.map { Namespaces.keys to Base64.encodeBytes("$it-bytes".toByteArray()) }.toSet(),
+            stores.toSet(),
+        )
+        assertEquals(3, stores.size)
+    }
+
+    // --- Members ---
+
+    /** A member re-stores group info. */
+    @Test
+    fun `a member re-stores group info`() = runBlocking {
+        admin = false
+        givenConfigs()
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /**
+     * A member's re-store sends no delete. libsession hands a read-only config no obsolete hashes, so the
+     * list is empty by construction and that part cannot fail here; what can is a delete sent anyway.
+     */
+    @Test
+    fun `a member re-store sends no delete`() = runBlocking {
+        admin = false
+        givenConfigs()
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(1, stores.size)
+        assertEquals(emptyList(), deletes)
+    }
+
+    // --- A throwing inspection ---
+
+    /**
+     * The re-store's inspection throws (`push()` does, on a config with no keys): the poll still completes,
+     * its messages are handled, and the recovery backoff is untouched, so the next poll re-stores at once.
+     *
+     * The poller's consecutive-failure count is a local of its loop and is not observable. What is: the
+     * poll's result is a success, which is what that count is incremented on.
+     */
+    @Test
+    fun `a throwing inspection does not fail the poll or consume the backoff`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        pollAnswers[Namespaces.messages] = { listOf(message("message-1")) }
+        infoPushThrows = true
+
+        assertTrue(poll().isSuccess)
+        assertTrue(poller.pollState.value.lastPolledResult!!.isSuccess)
+        verify(exactly = 1) { receivedMessageProcessor.startProcessing(any(), any()) }
+        assertEquals(emptyList(), stores)
+
+        // No clock advance: a consumed backoff would refuse this round.
+        infoPushThrows = false
+        assertTrue(poll().isSuccess)
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    // --- The keys backfill ---
+
+    /**
+     * The backfill fetches from two nodes and writes no cursor. The poll's own fetches return nothing, so
+     * any write would be the backfill's.
+     */
+    @Test
+    fun `the backfill writes no cursor`() = runBlocking {
+        retained.clear()
+        backfillAnswers[nodeB] = { listOf(message("keys-1", "keys-one")) }
+
+        assertTrue(poll().isSuccess)
+
+        coVerify(exactly = 1) { swarmApiExecutor.send(any(), match { it.isBackfillFetch() && it.swarmNodeOverride == nodeA }) }
+        coVerify(exactly = 1) { swarmApiExecutor.send(any(), match { it.isBackfillFetch() && it.swarmNodeOverride == nodeB }) }
+        assertTrue("keys-1" in retained)
+        assertEquals(emptyList(), cursorWrites)
+    }
+
+    /**
+     * The backfill captures a keys message's bytes from the swarm, and a later poll that reports that
+     * keys hash missing re-stores exactly those bytes.
+     */
+    @Test
+    fun `bytes the backfill captured are re-stored when the swarm loses them`() = runBlocking {
+        retained.clear()
+        backfillAnswers[nodeA] = { listOf(message("keys-1", "keys-one")) }
+
+        assertTrue(poll().isSuccess)
+        assertEquals(emptyList(), stores)
+
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+        val result = poll()
+
+        assertEquals(listOf(Namespaces.keys to Base64.encodeBytes("keys-one".toByteArray())), stores)
+        assertEquals(false, result.getOrThrow().groupExpired)
+    }
+
+    /**
+     * The backfill keeps working with the force rekey replaced by a no-op, across each of its cases: it
+     * captures bytes, it bars a second attempt after a failed one, it does not fire when the bytes are
+     * held, and what it captures is re-stored. The rekey entry is still called by the poll, and does
+     * nothing.
+     */
+    @Test
+    fun `the backfill works with the force rekey stubbed out`() = runBlocking {
+        val stubbed = spyk(recovery())
+        every { stubbed.rekeyIfUnrecoverable(any(), any(), any(), any(), any()) } returns false
+        poller.cancel()
+        poller = poller(stubbed)
+
+        // Captures bytes, and they are re-stored once the swarm loses them.
+        retained.clear()
+        backfillAnswers[nodeA] = { listOf(message("keys-1", "keys-one")) }
+        assertTrue(poll().isSuccess)
+        assertTrue("keys-1" in retained)
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+        assertTrue(poll().isSuccess)
+        assertEquals(listOf(Namespaces.keys), stores.map { it.first })
+
+        // Bytes held: no backfill fetch at all.
+        val fetchesSoFar = backfillFetches()
+        report = ConfigExpiryReport.Checked(emptySet())
+        assertTrue(poll().isSuccess)
+        assertEquals(fetchesSoFar, backfillFetches())
+
+        // No node has a newly active hash: every node is asked once, and the next poll does not ask again.
+        // Past the bar the first attempt set, so this is a fresh attempt.
+        now += RESTORED_HASH_BAR_MS
+        keysHashes = listOf("keys-1", "keys-2")
+        backfillAnswers.clear()
+        assertTrue(poll().isSuccess)
+        assertEquals(fetchesSoFar + 3, backfillFetches())
+        assertTrue(poll().isSuccess)
+        assertEquals(fetchesSoFar + 3, backfillFetches())
+
+        verify(atLeast = 1) { stubbed.rekeyIfUnrecoverable(any(), any(), any(), any(), any()) }
+    }
+
+    // --- The backfill and the extend cooldown ---
+
+    /**
+     * The backfill runs only on a poll that sends the extend, so the rekey still gets its chance when the
+     * backfill bar and the extend cooldown have drifted apart.
+     *
+     * They drift here the way a failed extend makes them: poll 1's extend fails, so it starts no cooldown,
+     * but its backfill starts the bar. Poll 2's extend succeeds and starts the cooldown two minutes later. The
+     * bar then lapses two minutes before the cooldown does. A backfill allowed on any poll would take the
+     * attempt on the poll in between, which has no expiry check, and then be barred on the next extend poll,
+     * and so on for as long as they stay apart. Every keys hash is gone, no node has the bytes, and the device
+     * is an admin, so each extend poll that also gets a backfill attempt rekeys.
+     */
+    @Test
+    fun `the backfill runs only on polls that send the extend, and the rekey still fires`() = runBlocking {
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+        stepPastCooldown = false
+        extendFailures = 1
+
+        val polls = mutableListOf<Pair<Boolean, Boolean>>()
+        repeat(90) {
+            val extendsBefore = extendsSent
+            val fetchesBefore = backfillFetchCount
+            poll()
+            polls += (extendsSent > extendsBefore) to (backfillFetchCount > fetchesBefore)
+            advance(2.minutes)
+        }
+
+        verify(exactly = 1) { groupConfigs.rekey() }
+        val fetchedWithoutExtend = polls.withIndex().filter { (_, p) -> p.second && !p.first }.map { it.index }
+        assertEquals(emptyList(), fetchedWithoutExtend, "polls that fetched keys without sending the extend")
+    }
+
+    /** A fresh start has no cooldown and no bar, so the first poll sends the extend and backfills. */
+    @Test
+    fun `the first poll after a restart backfills`() = runBlocking {
+        retained.clear()
+        stepPastCooldown = false
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(1, extendsSent)
+        assertEquals(3, backfillFetchCount)
+    }
+
+    /**
+     * A failed extend still counts as sent, so its poll backfills. The next poll sends it again and has the
+     * expiry check, but the backfill bar holds it off. Only the poll whose extend answered has a report, so
+     * the missing hash is re-stored there and not on the poll whose extend failed.
+     */
+    @Test
+    fun `a failed extend is sent again, and the backfill runs on one of the two polls`() = runBlocking {
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        stepPastCooldown = false
+        extendFailures = 1
+
+        poll()
+        assertEquals(3, backfillFetchCount, "the poll whose extend failed still sent it, so it backfills")
+        assertEquals(emptyList(), stores)
+
+        advance(2.minutes)
+        assertTrue(poll().isSuccess)
+
+        assertEquals(2, extendsSent)
+        assertEquals(3, backfillFetchCount, "barred on the second poll")
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    // --- No timer held by a clock that moved backwards ---
+
+    /** A hash re-stored and barred is re-stored again once the clock has moved back past the bar. */
+    @Test
+    fun `the re-store bar does not hold when the clock moves backwards`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        assertTrue(poll().isSuccess)
+        assertEquals(1, stores.size)
+
+        now -= 2.hours.inWholeMilliseconds
+        assertTrue(poll().isSuccess)
+
+        assertEquals(2, stores.size)
+    }
+
+    /** A round that failed backs off, and a clock moved back doesn't extend that. */
+    @Test
+    fun `the recovery backoff does not hold when the clock moves backwards`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        storesFail = true
+        assertTrue(poll().isSuccess)
+        val attempts = storeAttempts
+        assertTrue(attempts > 0)
+
+        now -= 2.hours.inWholeMilliseconds
+        assertTrue(poll().isSuccess)
+
+        assertTrue(storeAttempts > attempts, "the next poll tried the store again")
+    }
+
+    /** A failed backfill is barred, and a clock moved back doesn't extend that. */
+    @Test
+    fun `the backfill bar does not hold when the clock moves backwards`() = runBlocking {
+        retained.clear()
+        assertTrue(poll().isSuccess)
+        assertEquals(3, backfillFetchCount)
+
+        now -= 2.hours.inWholeMilliseconds
+        assertTrue(poll().isSuccess)
+
+        assertEquals(6, backfillFetchCount)
+    }
+
+    /** A rekey starts its cooldown, and a clock moved back doesn't extend that. */
+    @Test
+    fun `the rekey cooldown does not hold when the clock moves backwards`() = runBlocking {
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+        assertTrue(poll().isSuccess)
+        verify(exactly = 1) { groupConfigs.rekey() }
+
+        now -= 48.hours.inWholeMilliseconds
+        assertTrue(poll().isSuccess)
+
+        verify(exactly = 2) { groupConfigs.rekey() }
+    }
+
+    // --- Harness ---
+
+    /** Moves the recovery clock and the extend throttle's clock on together. */
+    private fun advance(by: Duration) {
+        now += by.inWholeMilliseconds
+        throttleTime += by
+    }
+
+    private suspend fun poll(): Result<GroupPoller.GroupPollResult> {
+        if (stepPastCooldown) throttleTime += ConfigTtlExtensionThrottle.COOLDOWN + 1.minutes
+        return runCatching { withTimeout(10_000) { poller.manualPollOnce() } }
+    }
+
+    /**
+     * The cursor store, recording every write, guarded by the production [LastMessageHashResets]. The poll's
+     * own keys fetch carries a cursor, so it is told apart from the backfill's, which never does.
+     */
+    private inner class Cursors(
+        rest: LokiAPIDatabaseProtocol = mockk(relaxed = true),
+    ) : LokiAPIDatabaseProtocol by rest {
+        private val guard = LastMessageHashResets()
+
+        override fun getLastMessageHashValue(snode: Snode, publicKey: String, namespace: Int): String? =
+            if (publicKey == groupId.hexString && namespace == Namespaces.keys) "keys-cursor" else null
+
+        override fun lastMessageHashEpoch(): LastMessageHashEpoch = guard.epoch()
+
+        override fun setLastMessageHashValue(
+            snode: Snode,
+            publicKey: String,
+            newValue: String,
+            namespace: Int,
+            since: LastMessageHashEpoch,
+        ): Boolean = guard.writeUnlessResetSince(publicKey, since) {
+            synchronized(cursorWrites) { cursorWrites += namespace to newValue }
+        }
+    }
+
+    private fun backfillFetches(): Int = backfillFetchCount
+
+    private var backfillFetchCount = 0
+
+    private fun SwarmApiRequest<*>.isBackfillFetch(): Boolean =
+        (api as? RetrieveMessageApi)?.let { retrieves[it] }?.let { (namespace, lastHash) ->
+            namespace == Namespaces.keys && lastHash == ""
+        } == true
+
+    private val retrieves = HashMap<RetrieveMessageApi, Pair<Int, String?>>()
+
+    private fun givenConfigs() {
+        val keys = mockk<MutableGroupKeysConfig>(relaxed = true)
+        every { keys.activeHashes() } answers { keysHashes }
+        every { keys.activeKeyMessages() } answers { retained.toMap() }
+        every { keys.size() } answers { keysCount }
+        val info = mockk<MutableGroupInfoConfig>(relaxed = true)
+        every { info.activeHashes() } answers { infoHashes }
+        every { info.needsPush() } returns false
+        every { info.push() } answers {
+            if (infoPushThrows) throw IllegalStateException("libsession: no keys")
+            ConfigPush(listOf(Bytes("info-bytes".toByteArray())), 7L, emptyList())
+        }
+        val members = mockk<MutableGroupMembersConfig>(relaxed = true)
+        every { members.activeHashes() } answers { membersHashes }
+        every { members.needsPush() } returns false
+        every { members.push() } returns ConfigPush(listOf(Bytes("members-bytes".toByteArray())), 7L, emptyList())
+        val configs = groupConfigs
+        every { configs.groupKeys } returns keys
+        every { configs.groupInfo } returns info
+        every { configs.groupMembers } returns members
+        every { configFactory.dangerouslyAccessGroupConfigs(groupId) } returns (configs to {})
+        every { configFactory.dangerouslyAccessMutableGroupConfigs(groupId) } returns (configs to {})
+        every { configFactory.getGroupAuth(groupId) } returns mockk<SwarmAuth>(relaxed = true).also {
+            every { it.accountId } returns groupId
+        }
+        every { configFactory.mergeGroupConfigMessages(groupId, any(), any(), any()) } answers {
+            val keysIn = secondArg<List<ConfigMessage>>()
+            keysIn.forEach { retained[it.hash] = it.data }
+            val given = keysIn.size + thirdArg<List<ConfigMessage>>().size + arg<List<ConfigMessage>>(3).size
+            if (mergeDropsOne) given - 1 else given
+        }
+
+        val userGroups = mockk<ReadableUserGroupsConfig>()
+        every { userGroups.getClosedGroup(groupId.hexString) } answers {
+            val kicked = kickedAfterFirstLookup && synchronized(this@GroupPollerRecoveryTest) { groupLookups++ } > 0
+            GroupInfo.ClosedGroupInfo(
+                groupAccountId = groupId.hexString,
+                adminKey = if (admin) Bytes(ByteArray(64) { 7 }) else null,
+                authData = if (admin) null else Bytes(ByteArray(100) { 4 }),
+                priority = 0L,
+                invited = false,
+                name = "A group",
+                kicked = kicked,
+                destroyed = destroyed,
+                joinedAtSecs = 0L,
+            )
+        }
+        val userConfigs = mockk<UserConfigs>()
+        every { userConfigs.userGroups } returns userGroups
+        every { configFactory.dangerouslyAccessUserConfigs() } returns (userConfigs to {})
+    }
+
+    private val retrieveFactory = mockk<RetrieveMessageApi.Factory>()
+    private val storeFactory = mockk<StoreMessageApi.Factory>()
+    private val stored = HashMap<StoreMessageApi, Pair<Int, String>>()
+    private val deleteFactory = mockk<DeleteMessageApi.Factory>()
+    private val deleted = HashMap<DeleteMessageApi, Collection<String>>()
+    private val alterTtlFactory = mockk<AlterTtlApi.Factory>()
+    private val swarmDirectory = mockk<SwarmDirectory>()
+    private val cursors = Cursors()
+
+    /** Every poll steps past the extend cooldown, so each one gets a report unless a test says otherwise. */
+    private val throttleTime = TestTimeSource()
+    private var stepPastCooldown = true
+
+    private fun givenSwarm() {
+        every { retrieveFactory.create(any(), any(), any(), any()) } answers {
+            mockk<RetrieveMessageApi>().also {
+                synchronized(retrieves) { retrieves[it] = firstArg<Int>() to thirdArg<String?>() }
+            }
+        }
+        every { storeFactory.create(any(), any(), any()) } answers {
+            mockk<StoreMessageApi>().also {
+                synchronized(stored) { stored[it] = thirdArg<Int>() to firstArg<SnodeMessage>().data }
+            }
+        }
+        every { deleteFactory.create(any(), any()) } answers {
+            mockk<DeleteMessageApi>().also { synchronized(deleted) { deleted[it] = secondArg() } }
+        }
+        every { alterTtlFactory.create(any(), any(), any(), any()) } answers { mockk<AlterTtlApi>() }
+        coEvery { swarmApiExecutor.send(any(), any()) } coAnswers {
+            val request = secondArg<SwarmApiRequest<*>>()
+            when (val api = request.api) {
+                is AlterTtlApi -> {
+                    synchronized(this@GroupPollerRecoveryTest) {
+                        extendsSent++
+                        if (extendFailures > 0) {
+                            extendFailures--
+                            throw SocketTimeoutException("timeout")
+                        }
+                    }
+                    AlterTtlApi.Result(expiry = report)
+                }
+                is StoreMessageApi -> {
+                    synchronized(this@GroupPollerRecoveryTest) { storeAttempts++ }
+                    // Not retryable, so a failing store fails at once rather than after the retry wrapper's
+                    // real-time delays.
+                    if (storesFail) throw NonRetryableException("store 500")
+                    synchronized(stores) { stores += synchronized(stored) { stored.getValue(api) } }
+                    StoreMessageResponse(hash = "stored", timestamp = Instant.EPOCH)
+                }
+                is DeleteMessageApi -> {
+                    synchronized(deletes) { deletes += synchronized(deleted) { deleted.getValue(api) } }
+                    DeleteMessageApi.SuccessResponse(1, 1)
+                }
+                is RetrieveMessageApi -> {
+                    val (namespace, lastHash) = synchronized(retrieves) { retrieves.getValue(api) }
+                    val messages = if (namespace == Namespaces.keys && lastHash == "") {
+                        synchronized(this) { backfillFetchCount++ }
+                        (backfillAnswers[request.swarmNodeOverride!!] ?: { emptyList() })()
+                    } else {
+                        (pollAnswers[namespace] ?: { emptyList() })()
+                    }
+                    RetrieveMessageResponse(messages)
+                }
+                else -> error("unexpected request $api")
+            }
+        }
+
+        coEvery { swarmDirectory.fetchSwarmCounted(groupId.hexString) } returns
+                SwarmDirectory.FetchedSwarm(listOf(nodeA, nodeB, nodeC), unreadable = 0)
+    }
+
+    private fun recovery(): ExpiredConfigRecovery {
+        val clock = mockk<SnodeClock>()
+        every { clock.currentTimeMillis() } answers { now }
+        val visible = mockk<AppVisibilityManager>()
+        every { visible.isAppVisible } returns MutableStateFlow(true)
+        return ExpiredConfigRecovery(
+            restoreSource = ConfigRestoreSource(configFactory).also { it.groupNamespaces = Namespaces },
+            clock = clock,
+            appVisibilityManager = visible,
+            swarmApiExecutor = swarmApiExecutor,
+            storeMessageApiFactory = storeFactory,
+            deleteMessageApiFactory = deleteFactory,
+            retrieveMessageFactory = retrieveFactory,
+            configFactory = configFactory,
+            swarmDirectory = swarmDirectory,
+        ).also { it.keysNamespace = { Namespaces.keys } }
+    }
+
+    private fun poller(recovery: ExpiredConfigRecovery): GroupPoller {
+        val selector = mockk<SwarmSnodeSelector>()
+        coEvery { selector.selectSnode(groupId.hexString) } returns nodeA
+        // Never visible and never online, so the poller's own loop never starts a routine poll.
+        val offline = mockk<NetworkConnectivity>()
+        every { offline.networkAvailable } returns MutableStateFlow(false)
+        val hidden = mockk<AppVisibilityManager>()
+        every { hidden.isAppVisible } returns MutableStateFlow(false)
+        return GroupPoller(
+            groupId = groupId,
+            pollSemaphore = Semaphore(1),
+            configFactoryProtocol = configFactory,
+            lokiApiDatabase = cursors,
+            clock = mockk(relaxed = true),
+            groupRevokedMessageHandler = mockk(relaxed = true),
+            receivedMessageHashDatabase = mockk(relaxed = true),
+            messageParser = mockk(relaxed = true),
+            receivedMessageProcessor = receivedMessageProcessor,
+            retrieveMessageFactory = retrieveFactory,
+            alterTtlApiApiFactory = alterTtlFactory,
+            swarmApiExecutor = swarmApiExecutor,
+            swarmSnodeSelector = selector,
+            configTtlExtensionThrottle = ConfigTtlExtensionThrottle(throttleTime),
+            expiredConfigRecovery = recovery,
+            networkConnectivity = offline,
+            appVisibilityManager = hidden,
+        ).also { it.namespaces = Namespaces }
+    }
+
+    private fun node(name: String) = Snode("https://$name", 443, Snode.KeySet("ed-$name", "x-$name"))
+
+    /**
+     * Mocked rather than constructed: `Message.data` lazily decodes `dataB64` through `android.util.Base64`,
+     * which is not available to a JVM unit test.
+     */
+    private fun message(hash: String, data: String = hash) = mockk<RetrieveMessageResponse.Message>().also {
+        every { it.hash } returns hash
+        every { it.data } returns data.toByteArray()
+        every { it.timestamp } returns Instant.ofEpochMilli(1)
+    }
+
+    private object Namespaces : GroupNamespaces {
+        override val keys = 12
+        override val info = 13
+        override val members = 14
+        override val messages = 11
+        override val revokedMessages = 16
+        val all = listOf(keys, info, members, messages, revokedMessages)
+    }
+}
