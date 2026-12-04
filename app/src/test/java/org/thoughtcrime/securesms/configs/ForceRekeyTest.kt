@@ -60,6 +60,7 @@ class ForceRekeyTest {
     private lateinit var configs: MutableGroupConfigs
     private lateinit var forceRekey: ExpiredConfigRecovery
     private var now = 5_000_000L
+    private val foreground = MutableStateFlow(true)
     private lateinit var clock: SnodeClock
 
     // The swarm, and what each node holds for the keys namespace. The backfill's first node is the
@@ -441,6 +442,24 @@ class ForceRekeyTest {
     }
 
     /**
+     * The app went to the background between the backfill and the rekey, within one poll: no rekey. Back in
+     * the foreground, the same call rekeys.
+     */
+    @Test
+    fun `no rekey while the app is in the background`() {
+        givenGroup(admin = true)
+        val pollToken = completedPoll()
+        foreground.value = false
+
+        assertFalse(rekey(pollToken))
+        verify(exactly = 0) { configs.rekey() }
+
+        foreground.value = true
+        assertTrue(rekey(pollToken))
+        verify(exactly = 1) { configs.rekey() }
+    }
+
+    /**
      * One instance serves every group and the user's own account, so other swarms poll constantly
      * in between. Our mark must survive that.
      *
@@ -584,7 +603,8 @@ class ForceRekeyTest {
 
     private fun recovery(
         restoreSource: ConfigRestoreSource = mockk(relaxed = true),
-        appVisibilityManager: AppVisibilityManager = mockk(relaxed = true),
+        appVisibilityManager: AppVisibilityManager =
+            mockk<AppVisibilityManager>().also { every { it.isAppVisible } returns foreground },
     ) = ExpiredConfigRecovery(
         restoreSource = restoreSource,
         clock = clock,

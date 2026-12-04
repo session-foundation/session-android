@@ -800,6 +800,14 @@ class ExpiredConfigRecovery @Inject constructor(
      *  acts on, so it is reserved for the case where every node answered.
      */
     suspend fun backfillIfNeeded(groupId: AccountId, auth: SwarmAuth, snode: Snode): KeysBackfill {
+        // Foreground only, as the re-store is: a read of every node of the swarm is the kind of work a short
+        // background window cuts off part-way, and the rekey this feeds is a write every member sees.
+        // Checked before the bar, so a background poll leaves the attempt for a foreground one.
+        if (!appVisibilityManager.isAppVisible.value) {
+            Log.d(TAG, "Not backfilling keys for $groupId while in the background")
+            return KeysBackfill.NotAttempted
+        }
+
         val lacking = keysHashesWithoutBytes(groupId)
         if (lacking.isEmpty()) {
             // Nothing to do, and nothing to record: the condition is self-clearing, so a group that has
@@ -954,6 +962,13 @@ class ExpiredConfigRecovery @Inject constructor(
         pollToken: PollToken,
     ): Boolean {
         if (backfill != KeysBackfill.Failed) return false
+
+        // Foreground only. The backfill already holds off in the background, but the app can go to the
+        // background between the two within one poll.
+        if (!appVisibilityManager.isAppVisible.value) {
+            Log.d(TAG, "Not rekeying $groupId while in the background")
+            return false
+        }
 
         if (!everyKeysHashMissing(report, keysHashes)) {
             Log.d(TAG, "Not rekeying $groupId: the expiry check does not say every keys hash is gone")

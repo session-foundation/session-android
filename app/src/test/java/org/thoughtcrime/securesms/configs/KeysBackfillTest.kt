@@ -4,6 +4,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
 import network.loki.messenger.libsession_util.ReadableGroupKeysConfig
@@ -23,6 +24,7 @@ import org.session.libsignal.utilities.Snode
 import org.thoughtcrime.securesms.api.snode.RetrieveMessageApi
 import org.thoughtcrime.securesms.api.snode.StoreMessageApi
 import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
+import org.thoughtcrime.securesms.util.AppVisibilityManager
 import org.thoughtcrime.securesms.util.MockLoggingRule
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -57,6 +59,7 @@ class KeysBackfillTest {
     private lateinit var retrieveFactory: RetrieveMessageApi.Factory
     private lateinit var backfill: ExpiredConfigRecovery
     private var now = 1_000_000L
+    private val foreground = MutableStateFlow(true)
 
     private companion object { const val GROUP_KEYS_NAMESPACE = 12 }
 
@@ -93,7 +96,7 @@ class KeysBackfillTest {
         backfill = ExpiredConfigRecovery(
             restoreSource = mockk(relaxed = true),
             clock = clock,
-            appVisibilityManager = mockk(relaxed = true),
+            appVisibilityManager = mockk<AppVisibilityManager>().also { every { it.isAppVisible } returns foreground },
             swarmApiExecutor = swarmApiExecutor,
             storeMessageApiFactory = mockk(relaxed = true),
             deleteMessageApiFactory = mockk(relaxed = true),
@@ -144,6 +147,24 @@ class KeysBackfillTest {
         swarmHolds = listOf(message("keys-2"))
         assertEquals(KeysBackfill.Captured, backfill.backfillIfNeeded(groupId, auth(), snode))
         coVerify(exactly = 1) { swarmApiExecutor.send(any(), any()) }
+    }
+
+    /**
+     * In the background the backfill asks nothing, and leaves the attempt for the foreground: the next
+     * foreground call is not barred.
+     */
+    @Test
+    fun `no backfill in the background, and the attempt is left for the foreground`() = runTest {
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
+        swarmHolds = emptyList()
+        foreground.value = false
+
+        assertEquals(KeysBackfill.NotAttempted, backfill.backfillIfNeeded(groupId, auth(), snode))
+        coVerify(exactly = 0) { swarmApiExecutor.send(any(), any()) }
+
+        foreground.value = true
+        assertEquals(KeysBackfill.Failed, backfill.backfillIfNeeded(groupId, auth(), snode))
+        coVerify(exactly = 2) { swarmApiExecutor.send(any(), any()) }
     }
 
     /**

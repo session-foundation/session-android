@@ -101,6 +101,7 @@ class GroupPollerRecoveryTest {
     private var groupLookups = 0
 
     private var now = 10_000_000L
+    private val foreground = MutableStateFlow(true)
 
     private val groupConfigs = mockk<MutableGroupConfigs>(relaxed = true)
     private var extendsSent = 0
@@ -551,6 +552,34 @@ class GroupPollerRecoveryTest {
         assertEquals(listOf(Namespaces.info), stores.map { it.first })
     }
 
+    // --- Foreground only ---
+
+    /**
+     * A background poll sends the extend, for an admin with no keys bytes whose every keys hash is gone. It
+     * runs detection and nothing else: the flag is raised, and nothing is fetched or rekeyed. The next
+     * foreground poll that sends the extend backfills and rekeys.
+     */
+    @Test
+    fun `a background poll neither backfills nor rekeys, and a later foreground poll does both`() = runBlocking {
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+        foreground.value = false
+
+        val inBackground = poll()
+
+        assertEquals(true, inBackground.getOrThrow().groupExpired)
+        assertEquals(1, extendsSent)
+        assertEquals(0, backfillFetchCount)
+        verify(exactly = 0) { groupConfigs.rekey() }
+
+        foreground.value = true
+        assertTrue(poll().isSuccess)
+
+        assertEquals(2, extendsSent)
+        assertEquals(3, backfillFetchCount)
+        verify(exactly = 1) { groupConfigs.rekey() }
+    }
+
     // --- No timer held by a clock that moved backwards ---
 
     /** A hash re-stored and barred is re-stored again once the clock has moved back past the bar. */
@@ -784,7 +813,7 @@ class GroupPollerRecoveryTest {
         val clock = mockk<SnodeClock>()
         every { clock.currentTimeMillis() } answers { now }
         val visible = mockk<AppVisibilityManager>()
-        every { visible.isAppVisible } returns MutableStateFlow(true)
+        every { visible.isAppVisible } returns foreground
         return ExpiredConfigRecovery(
             restoreSource = ConfigRestoreSource(configFactory).also { it.groupNamespaces = Namespaces },
             clock = clock,
