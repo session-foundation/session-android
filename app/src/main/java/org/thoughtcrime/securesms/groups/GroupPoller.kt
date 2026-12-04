@@ -326,6 +326,7 @@ class GroupPoller @AssistedInject constructor(
                         val expiryReport = extendTask?.let { task ->
                             runCatching { task.await() }.getOrNull()?.expiry
                         }
+                        expiredConfigRecovery.onKeysHashesChecked(groupId, expiryReport, configHashes.keys)
 
                         // Reached whether or not there was anything to merge, and it must stay that
                         // way — a group whose configs have expired returns nothing, so gating this on

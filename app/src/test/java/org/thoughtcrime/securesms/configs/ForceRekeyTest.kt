@@ -1,5 +1,6 @@
 package org.thoughtcrime.securesms.configs
 
+import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -615,6 +616,7 @@ class ForceRekeyTest {
         retrieveMessageFactory = mockk(relaxed = true),
         configFactory = configFactory,
         swarmDirectory = swarmDirectory,
+        keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
     ).also {
         // Hardcoded rather than read from libsession's native Namespace, which unit tests cannot load.
         it.keysNamespace = { GROUP_KEYS_NAMESPACE }

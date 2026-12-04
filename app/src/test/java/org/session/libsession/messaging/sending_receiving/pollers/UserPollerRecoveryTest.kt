@@ -1,5 +1,7 @@
 package org.session.libsession.messaging.sending_receiving.pollers
 
+import org.thoughtcrime.securesms.configs.KeysBackfillGiveUp
+import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -130,6 +132,7 @@ class UserPollerRecoveryTest {
             retrieveMessageFactory = retrieveFactory,
             configFactory = configFactory,
             swarmDirectory = mockk(relaxed = true),
+            keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
         )
 
         val storage = mockk<StorageProtocol>(relaxed = true)

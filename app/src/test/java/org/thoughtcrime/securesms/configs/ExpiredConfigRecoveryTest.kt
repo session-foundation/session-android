@@ -1,5 +1,6 @@
 package org.thoughtcrime.securesms.configs
 
+import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -102,6 +103,7 @@ class ExpiredConfigRecoveryTest {
             retrieveMessageFactory = mockk(relaxed = true),
             configFactory = mockk(relaxed = true),
             swarmDirectory = mockk(relaxed = true),
+            keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
         )
     }
 
@@ -904,6 +906,7 @@ class ExpiredConfigRecoveryTest {
             retrieveMessageFactory = mockk(relaxed = true),
             configFactory = mockk(relaxed = true),
             swarmDirectory = mockk(relaxed = true),
+            keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
         )
         coEvery { swarmApiExecutor.send(any(), any()) } answers {
             val request = secondArg<SwarmApiRequest<*>>()

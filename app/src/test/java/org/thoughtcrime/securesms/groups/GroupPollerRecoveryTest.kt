@@ -1,5 +1,7 @@
 package org.thoughtcrime.securesms.groups
 
+import org.thoughtcrime.securesms.configs.KeysBackfillGiveUp
+import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -102,6 +104,8 @@ class GroupPollerRecoveryTest {
 
     private var now = 10_000_000L
     private val foreground = MutableStateFlow(true)
+    /** The stored backfill record, shared by every recovery this test builds. */
+    private val prefs = InMemoryPreferenceStorage()
 
     private val groupConfigs = mockk<MutableGroupConfigs>(relaxed = true)
     private var extendsSent = 0
@@ -580,6 +584,75 @@ class GroupPollerRecoveryTest {
         verify(exactly = 1) { groupConfigs.rekey() }
     }
 
+    // --- Giving up on a keys hash ---
+
+    /**
+     * An admin with no keys bytes whose every keys hash is gone keeps backfilling past two failures, so the
+     * rekey still gets this poll's failure once the expiry check says every keys hash is gone. The first two
+     * extend polls' checks are inconclusive, so those polls cannot rekey.
+     */
+    @Test
+    fun `an admin with every keys hash gone keeps backfilling, and the rekey fires`() = runBlocking {
+        retained.clear()
+        report = ConfigExpiryReport.Inconclusive.NoUsableSubResponse
+        repeat(2) {
+            assertTrue(poll().isSuccess)
+            now += RESTORED_HASH_BAR_MS
+        }
+        assertEquals(6, backfillFetchCount)
+        verify(exactly = 0) { groupConfigs.rekey() }
+
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+        assertTrue(poll().isSuccess)
+
+        assertEquals(9, backfillFetchCount)
+        verify(exactly = 1) { groupConfigs.rekey() }
+    }
+
+    /** A member in the same state gives up after two failed backfills, and is not asked again. */
+    @Test
+    fun `a member with every keys hash gone gives up after two failed backfills`() = runBlocking {
+        admin = false
+        givenConfigs()
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+
+        repeat(4) {
+            assertTrue(poll().isSuccess)
+            now += RESTORED_HASH_BAR_MS
+        }
+
+        assertEquals(6, backfillFetchCount)
+    }
+
+    /**
+     * A given-up keys hash the expiry check then sees on the swarm is asked for again by the next poll that
+     * sends the extend. The poll that sees it has already run its backfill.
+     */
+    @Test
+    fun `a given-up keys hash seen on the swarm is backfilled again`() = runBlocking {
+        admin = false
+        givenConfigs()
+        retained.clear()
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+        repeat(3) {
+            assertTrue(poll().isSuccess)
+            now += RESTORED_HASH_BAR_MS
+        }
+        assertEquals(6, backfillFetchCount)
+
+        report = ConfigExpiryReport.Checked(emptySet())
+        assertTrue(poll().isSuccess)
+        assertEquals(6, backfillFetchCount)
+
+        now += RESTORED_HASH_BAR_MS
+        backfillAnswers[nodeA] = { listOf(message("keys-1", "keys-one")) }
+        assertTrue(poll().isSuccess)
+
+        assertEquals(7, backfillFetchCount)
+        assertTrue("keys-1" in retained)
+    }
+
     // --- No timer held by a clock that moved backwards ---
 
     /** A hash re-stored and barred is re-stored again once the clock has moved back past the bar. */
@@ -824,6 +897,7 @@ class GroupPollerRecoveryTest {
             retrieveMessageFactory = retrieveFactory,
             configFactory = configFactory,
             swarmDirectory = swarmDirectory,
+            keysBackfillGiveUp = KeysBackfillGiveUp(prefs),
         ).also { it.keysNamespace = { Namespaces.keys } }
     }
 

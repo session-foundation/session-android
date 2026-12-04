@@ -159,7 +159,10 @@ private val REKEY_STORM_GUARD_MS = 24.hours.inWholeMilliseconds
  */
 /** What a keys backfill established. The force rekey acts on [Failed] alone. */
 enum class KeysBackfill {
-    /** Nothing was asked: every active keys hash already has bytes, or an attempt is barred. */
+    /**
+     * Nothing was asked: every active keys hash already has bytes, an attempt is barred, the hashes still
+     * lacking bytes have been given up (see [KeysBackfillGiveUp]), or the app is in the background.
+     */
     NotAttempted,
 
     /** Some node returned bytes this device lacked. */
@@ -201,6 +204,7 @@ class ExpiredConfigRecovery @Inject constructor(
     private val retrieveMessageFactory: RetrieveMessageApi.Factory,
     private val configFactory: ConfigFactoryProtocol,
     private val swarmDirectory: SwarmDirectory,
+    private val keysBackfillGiveUp: KeysBackfillGiveUp,
 ) {
     /**
      * Swarms our local state is known to be level with — i.e. there is nothing on the swarm we
@@ -782,9 +786,13 @@ class ExpiredConfigRecovery @Inject constructor(
      * questions and they want opposite treatment of an expiry: letting the bar lapse simply permits another
      * cheap read, whereas treating a lapsed entry as "a repair was attempted" would license an irreversible,
      * every-member-visible write on evidence this object has already discarded. The force rekey below must
-     * not read this map as its precondition, and above all this must not be made persistent to serve it. A persisted attempt record is a sticky negative: it would let a rekey
-     * fire on evidence gathered weeks ago, after the swarm has changed. In-memory fails CLOSED — a rekey is
-     * delayed by one poll cycle at worst, never blocked, because this runs inside the poll.
+     * not read this map as its precondition, and above all this must not be made persistent to serve it. A
+     * persisted attempt record is a sticky negative: it would let a rekey fire on evidence gathered weeks
+     * ago, after the swarm has changed. In-memory fails CLOSED: a rekey is delayed by one poll cycle at
+     * worst, never blocked, because this runs inside the poll.
+     *
+     * When to stop retrying altogether is [KeysBackfillGiveUp]'s, which is persisted. That is safe for the
+     * same reason this map must not be: nothing reads it as evidence, and a given-up hash only stops a fetch.
      */
     private val attemptedAt = ConcurrentHashMap<String, Long>()
 
@@ -808,10 +816,26 @@ class ExpiredConfigRecovery @Inject constructor(
             return KeysBackfill.NotAttempted
         }
 
-        val lacking = keysHashesWithoutBytes(groupId)
+        val (active, lacking) = keysHashesAndThoseWithoutBytes(groupId)
+
+        // A record lasts only while its hash is active and still lacks bytes here: a hash libsession has
+        // dropped is gone, and bytes for one mean some node returned it. Groups no longer polled go too.
+        keysBackfillGiveUp.retainSwarms(::isPolledGroup)
+        keysBackfillGiveUp.retainOnly(groupId.hexString, lacking)
+
         if (lacking.isEmpty()) {
             // Nothing to do, and nothing to record: the condition is self-clearing, so a group that has
             // already been backfilled simply stops qualifying. No migration flag, no one-shot bit.
+            return KeysBackfill.NotAttempted
+        }
+
+        val wanted = if (backfillsEveryHash(groupId, active, lacking)) {
+            lacking
+        } else {
+            lacking - keysBackfillGiveUp.givenUp(groupId.hexString)
+        }
+        if (wanted.isEmpty()) {
+            Log.d(TAG, "Not backfilling keys for $groupId: every hash it lacks bytes for has been given up")
             return KeysBackfill.NotAttempted
         }
 
@@ -825,7 +849,7 @@ class ExpiredConfigRecovery @Inject constructor(
 
         var someNodeDidNotAnswer = false
 
-        /** @return whether this device now holds bytes for every active keys hash. */
+        /** @return whether this device now holds bytes for every hash this attempt wants. */
         suspend fun ask(node: Snode): Boolean {
             val messages = try {
                 fetchKeysMessages(groupId, auth, node)
@@ -848,7 +872,7 @@ class ExpiredConfigRecovery @Inject constructor(
                 )
             }
 
-            return keysHashesWithoutBytes(groupId).isEmpty()
+            return keysHashesWithoutBytes(groupId).none { it in wanted }
         }
 
         if (!ask(snode)) {
@@ -876,7 +900,7 @@ class ExpiredConfigRecovery @Inject constructor(
             }
         }
 
-        val captured = lacking - keysHashesWithoutBytes(groupId)
+        val captured = wanted - keysHashesWithoutBytes(groupId)
         return when {
             captured.isNotEmpty() -> KeysBackfill.Captured
             someNodeDidNotAnswer -> {
@@ -885,8 +909,42 @@ class ExpiredConfigRecovery @Inject constructor(
             }
             else -> {
                 Log.w(TAG, "No node in the swarm holds the keys messages $groupId lacks bytes for")
+                keysBackfillGiveUp.recordFailed(groupId.hexString, wanted, now, RESTORED_HASH_BAR_MS)
                 KeysBackfill.Failed
             }
+        }
+    }
+
+    /**
+     * An admin holding no keys bytes at all keeps backfilling every hash, given up or not. That is the only
+     * state the force rekey fires in, and it needs a failed backfill from the poll it is in. The state ends
+     * when the rekey lands, because this device holds the new generation's bytes.
+     */
+    private fun backfillsEveryHash(groupId: AccountId, active: Set<String>, lacking: Set<String>): Boolean =
+        lacking.size == active.size && configFactory.getGroup(groupId)?.adminKey != null
+
+    /** Whether [swarmPubKeyHex] is a group this device still polls: present, not kicked, not destroyed. */
+    private fun isPolledGroup(swarmPubKeyHex: String): Boolean = try {
+        configFactory.getGroup(AccountId(swarmPubKeyHex))?.let { !it.kicked && !it.destroyed } == true
+    } catch (e: Exception) {
+        // Keeping a record only stops a fetch, so an unanswerable question keeps it.
+        Log.w(TAG, "Could not look up group $swarmPubKeyHex; keeping its keys backfill record", e)
+        true
+    }
+
+    /**
+     * What this poll's expiry check saw of a group's keys hashes. A hash it saw on the swarm is no longer
+     * given up, so if this device still lacks its bytes the backfill asks for it again. Bookkeeping, not an
+     * action on the swarm, so it runs in the background too.
+     *
+     * Never throws: it runs inside the poll.
+     */
+    fun onKeysHashesChecked(groupId: AccountId, report: ConfigExpiryReport?, keysHashes: Set<String>) {
+        if (report !is ConfigExpiryReport.Checked) return
+        try {
+            keysBackfillGiveUp.forget(groupId.hexString, keysHashes - report.missingHashes)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not update the keys backfill record for $groupId", e)
         }
     }
 
@@ -911,9 +969,14 @@ class ExpiredConfigRecovery @Inject constructor(
 
     /** The group's active keys hashes that have no bytes behind them. */
     private fun keysHashesWithoutBytes(groupId: AccountId): Set<String> =
+        keysHashesAndThoseWithoutBytes(groupId).second
+
+    /** The group's active keys hashes, and those of them that have no bytes behind them. */
+    private fun keysHashesAndThoseWithoutBytes(groupId: AccountId): Pair<Set<String>, Set<String>> =
         configFactory.withGroupConfigs(groupId) { configs ->
             val held = configs.groupKeys.activeKeyMessages().keys
-            configs.groupKeys.activeHashes().filterTo(mutableSetOf()) { it !in held }
+            val active = configs.groupKeys.activeHashes().toSet()
+            active to active.filterTo(mutableSetOf()) { it !in held }
         }
 
     // ── force rekey ──────────────────────────────────────────────────────────────────────────────────

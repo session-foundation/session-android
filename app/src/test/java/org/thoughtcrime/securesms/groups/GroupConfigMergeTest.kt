@@ -1,5 +1,7 @@
 package org.thoughtcrime.securesms.groups
 
+import org.thoughtcrime.securesms.configs.KeysBackfillGiveUp
+import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.every
 import io.mockk.mockk
 import network.loki.messenger.libsession_util.MutableGroupKeysConfig
@@ -58,6 +60,7 @@ class GroupConfigMergeTest {
             retrieveMessageFactory = mockk(relaxed = true),
             configFactory = mockk(relaxed = true),
             swarmDirectory = mockk(relaxed = true),
+            keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
         )
     }
 

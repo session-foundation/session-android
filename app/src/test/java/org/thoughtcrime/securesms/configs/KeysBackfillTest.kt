@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
 import network.loki.messenger.libsession_util.ReadableGroupKeysConfig
+import network.loki.messenger.libsession_util.ReadableUserGroupsConfig
+import network.loki.messenger.libsession_util.util.Bytes
+import network.loki.messenger.libsession_util.util.GroupInfo
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -18,14 +21,19 @@ import org.session.libsession.snode.SwarmAuth
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.ConfigMessage
 import org.session.libsession.utilities.GroupConfigs
+import org.session.libsession.utilities.UserConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.IdPrefix
 import org.session.libsignal.utilities.Snode
+import org.thoughtcrime.securesms.api.snode.ConfigExpiryReport
 import org.thoughtcrime.securesms.api.snode.RetrieveMessageApi
 import org.thoughtcrime.securesms.api.snode.StoreMessageApi
 import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
+import org.thoughtcrime.securesms.api.swarm.SwarmApiRequest
 import org.thoughtcrime.securesms.util.AppVisibilityManager
+import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import org.thoughtcrime.securesms.util.MockLoggingRule
+import java.net.SocketTimeoutException
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -61,7 +69,21 @@ class KeysBackfillTest {
     private var now = 1_000_000L
     private val foreground = MutableStateFlow(true)
 
-    private companion object { const val GROUP_KEYS_NAMESPACE = 12 }
+    /** A member unless a test says otherwise. */
+    private var admin = false
+    /** A node of the swarm that does not answer, if any. */
+    private var downNode: Snode? = null
+    /** Groups other than [groupId] in the user's groups config; absent means left or removed. */
+    private val otherGroups = mutableMapOf<String, GroupInfo.ClosedGroupInfo>()
+    /** Survives [restart], as the stored record does. */
+    private val prefs = InMemoryPreferenceStorage()
+    private lateinit var clock: SnodeClock
+    private lateinit var swarmDirectory: SwarmDirectory
+
+    private companion object {
+        const val GROUP_KEYS_NAMESPACE = 12
+        val BAR_MS = RESTORED_HASH_BAR_MS
+    }
 
     @Before
     fun setUp() {
@@ -69,11 +91,14 @@ class KeysBackfillTest {
         swarmApiExecutor = mockk()
         retrieveFactory = mockk(relaxed = true)
 
-        val clock = mockk<SnodeClock>()
+        clock = mockk<SnodeClock>()
         every { clock.currentTimeMillis() } answers { now }
 
         swarmHolds = listOf(message("keys-1"))
-        coEvery { swarmApiExecutor.send(any(), any()) } answers { RetrieveMessageResponse(messages = swarmHolds) }
+        coEvery { swarmApiExecutor.send(any(), any()) } answers {
+            if (secondArg<SwarmApiRequest<*>>().swarmNodeOverride == downNode) throw SocketTimeoutException("timeout")
+            RetrieveMessageResponse(messages = swarmHolds)
+        }
 
         // A merge retains the bytes of every keys message it loads, which is what libsession's retention
         // does. Without that, no fetch would ever be seen to capture anything.
@@ -89,10 +114,24 @@ class KeysBackfillTest {
         every { configs.groupKeys } returns keys
         every { configFactory.dangerouslyAccessGroupConfigs(groupId) } returns (configs to {})
 
-        val swarmDirectory = mockk<SwarmDirectory>()
+        val userGroups = mockk<ReadableUserGroupsConfig>()
+        every { userGroups.getClosedGroup(any()) } answers {
+            val id = firstArg<String>()
+            if (id == groupId.hexString) closedGroup(id, admin = admin) else otherGroups[id]
+        }
+        val userConfigs = mockk<UserConfigs>()
+        every { userConfigs.userGroups } returns userGroups
+        every { configFactory.dangerouslyAccessUserConfigs() } returns (userConfigs to {})
+
+        swarmDirectory = mockk<SwarmDirectory>()
         coEvery { swarmDirectory.fetchSwarmCounted(groupId.hexString) } returns
                 SwarmDirectory.FetchedSwarm(listOf(snode, otherNode), unreadable = 0)
 
+        restart()
+    }
+
+    /** A new process: nothing in memory carries over, and the stored record does. */
+    private fun restart() {
         backfill = ExpiredConfigRecovery(
             restoreSource = mockk(relaxed = true),
             clock = clock,
@@ -103,6 +142,7 @@ class KeysBackfillTest {
             retrieveMessageFactory = retrieveFactory,
             configFactory = configFactory,
             swarmDirectory = swarmDirectory,
+            keysBackfillGiveUp = KeysBackfillGiveUp(prefs),
         ).also {
             // Hardcoded rather than read from libsession's native Namespace, which unit tests cannot load.
             it.keysNamespace = { GROUP_KEYS_NAMESPACE }
@@ -169,10 +209,7 @@ class KeysBackfillTest {
 
     /**
      * No node of the swarm holds the message and every node answered: the attempt fails, and it is
-     * recorded, so a group whose keys are genuinely gone stops re-polling.
-     *
-     * Without this a group the swarm can no longer help re-polls its namespace on every poll, forever: the
-     * bytes never arrive, so the trigger never clears on its own.
+     * recorded, so the next attempt waits out the bar. Giving up altogether is pinned below.
      */
     @Test
     fun `a recorded attempt stops a second re-poll within the bar`() = runTest {
@@ -192,6 +229,172 @@ class KeysBackfillTest {
         assertEquals(KeysBackfill.Failed, backfill.backfillIfNeeded(groupId, auth(), snode))
         coVerify(exactly = 4) { swarmApiExecutor.send(any(), any()) }
     }
+
+    // --- Giving up ---
+
+    /**
+     * Two failed backfills a bar apart give the hash up: no later backfill asks for it, in this process or
+     * after a restart. A hash that newly lacks bytes is still asked for.
+     */
+    @Test
+    fun `a hash two failed backfills a bar apart is given up, across a restart`() = runTest {
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
+        swarmHolds = emptyList()
+
+        assertEquals(KeysBackfill.Failed, attempt())
+        now += BAR_MS
+        assertEquals(KeysBackfill.Failed, attempt())
+        coVerify(exactly = 4) { swarmApiExecutor.send(any(), any()) }
+
+        now += BAR_MS
+        assertEquals(KeysBackfill.NotAttempted, attempt())
+        restart()
+        assertEquals(KeysBackfill.NotAttempted, attempt())
+        coVerify(exactly = 4) { swarmApiExecutor.send(any(), any()) }
+
+        // Reachability control: a second hash without bytes is asked for, and only that one is wanted.
+        givenKeys(activeHashes = listOf("keys-1", "keys-2"), heldBytes = emptyMap())
+        swarmHolds = listOf(message("keys-2"))
+        assertEquals(KeysBackfill.Captured, attempt())
+        coVerify(exactly = 5) { swarmApiExecutor.send(any(), any()) }
+    }
+
+    /**
+     * Two failures inside one bar count once, as when a restart lets the second attempt in early. The hash
+     * is given up only after a failure a bar on from the first.
+     */
+    @Test
+    fun `two failures inside one bar count once`() = runTest {
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
+        swarmHolds = emptyList()
+
+        assertEquals(KeysBackfill.Failed, attempt())
+        now += 5 * 60 * 1000L
+        restart()
+        assertEquals(KeysBackfill.Failed, attempt())
+
+        now += BAR_MS
+        assertEquals(KeysBackfill.Failed, attempt(), "not given up after two failures five minutes apart")
+        now += BAR_MS
+        assertEquals(KeysBackfill.NotAttempted, attempt())
+    }
+
+    /** An inconclusive attempt doesn't count towards giving up. */
+    @Test
+    fun `an inconclusive backfill does not count towards giving up`() = runTest {
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
+        swarmHolds = emptyList()
+
+        assertEquals(KeysBackfill.Failed, attempt())
+        now += BAR_MS
+        downNode = otherNode
+        assertEquals(KeysBackfill.Inconclusive, attempt())
+
+        now += BAR_MS
+        downNode = null
+        assertEquals(KeysBackfill.Failed, attempt(), "not given up after one failure and one inconclusive")
+        now += BAR_MS
+        assertEquals(KeysBackfill.NotAttempted, attempt())
+    }
+
+    /**
+     * An admin holding no keys bytes at all keeps backfilling after two failures, on the ordinary bar, since
+     * the force rekey needs this poll's failure. Once it holds bytes for a newer generation, the old hash's
+     * failures give it up.
+     */
+    @Test
+    fun `an admin holding no keys bytes keeps backfilling until it holds some`() = runTest {
+        admin = true
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
+        swarmHolds = emptyList()
+
+        repeat(3) {
+            assertEquals(KeysBackfill.Failed, attempt())
+            assertEquals(KeysBackfill.NotAttempted, attempt(), "the bar still holds")
+            now += BAR_MS
+        }
+
+        givenKeys(activeHashes = listOf("keys-1", "keys-2"), heldBytes = mapOf("keys-2" to bytes()))
+        assertEquals(KeysBackfill.NotAttempted, attempt())
+        coVerify(exactly = 6) { swarmApiExecutor.send(any(), any()) }
+    }
+
+    /** A given-up hash that leaves libsession's active set is forgotten, so it would be asked for again. */
+    @Test
+    fun `a given-up hash that leaves the active set is forgotten`() = runTest {
+        val giveUp = givenUpOnKeysOne()
+
+        givenKeys(activeHashes = listOf("keys-2"), heldBytes = mapOf("keys-2" to bytes()))
+        assertEquals(KeysBackfill.NotAttempted, attempt())
+        assertEquals(emptySet(), giveUp.givenUp(groupId.hexString))
+
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
+        now += BAR_MS
+        assertEquals(KeysBackfill.Failed, attempt())
+    }
+
+    /** A given-up hash the expiry check saw on the swarm is forgotten, so the next backfill asks for it. */
+    @Test
+    fun `a given-up hash seen on the swarm is forgotten`() = runTest {
+        val giveUp = givenUpOnKeysOne()
+
+        // Seen on the swarm, though another keys hash is missing and an inconclusive check says nothing.
+        backfill.onKeysHashesChecked(groupId, ConfigExpiryReport.Inconclusive.NoUsableSubResponse, setOf("keys-1"))
+        assertEquals(setOf("keys-1"), giveUp.givenUp(groupId.hexString))
+        backfill.onKeysHashesChecked(groupId, ConfigExpiryReport.Checked(setOf("keys-0")), setOf("keys-0", "keys-1"))
+        assertEquals(emptySet(), giveUp.givenUp(groupId.hexString))
+
+        now += BAR_MS
+        swarmHolds = listOf(message("keys-1"))
+        assertEquals(KeysBackfill.Captured, attempt())
+    }
+
+    /** A record for a group that was left, kicked or destroyed is dropped; one for a polled group stays. */
+    @Test
+    fun `records for groups no longer polled are dropped`() = runTest {
+        val store = KeysBackfillGiveUp(prefs)
+        val (left, kicked, destroyed, polled) = (3..6).map { AccountId(IdPrefix.GROUP, ByteArray(32) { _ -> it.toByte() }) }
+        otherGroups[kicked.hexString] = closedGroup(kicked.hexString, kicked = true)
+        otherGroups[destroyed.hexString] = closedGroup(destroyed.hexString, destroyed = true)
+        otherGroups[polled.hexString] = closedGroup(polled.hexString)
+        for (group in listOf(left, kicked, destroyed, polled)) {
+            store.recordFailed(group.hexString, setOf("h"), now, BAR_MS)
+            store.recordFailed(group.hexString, setOf("h"), now + BAR_MS, BAR_MS)
+        }
+
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = mapOf("keys-1" to bytes()))
+        assertEquals(KeysBackfill.NotAttempted, attempt())
+
+        for (group in listOf(left, kicked, destroyed)) assertEquals(emptySet(), store.givenUp(group.hexString))
+        assertEquals(setOf("h"), store.givenUp(polled.hexString))
+    }
+
+    private fun closedGroup(id: String, admin: Boolean = false, kicked: Boolean = false, destroyed: Boolean = false) =
+        GroupInfo.ClosedGroupInfo(
+            groupAccountId = id,
+            adminKey = if (admin) Bytes(ByteArray(64) { 7 }) else null,
+            authData = if (admin) null else Bytes(ByteArray(100) { 4 }),
+            priority = 0L,
+            invited = false,
+            name = "A group",
+            kicked = kicked,
+            destroyed = destroyed,
+            joinedAtSecs = 0L,
+        )
+
+    /** A member's two failures on keys-1, a bar apart, and the bar past again. */
+    private suspend fun givenUpOnKeysOne(): KeysBackfillGiveUp {
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
+        swarmHolds = emptyList()
+        assertEquals(KeysBackfill.Failed, attempt())
+        now += BAR_MS
+        assertEquals(KeysBackfill.Failed, attempt())
+        now += BAR_MS
+        assertEquals(KeysBackfill.NotAttempted, attempt())
+        return KeysBackfillGiveUp(prefs).also { assertEquals(setOf("keys-1"), it.givenUp(groupId.hexString)) }
+    }
+
+    private suspend fun attempt() = backfill.backfillIfNeeded(groupId, auth(), snode)
 
     /**
      * The backfill FEEDS recovery, it does not duplicate it.
