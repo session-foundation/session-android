@@ -79,6 +79,12 @@ private const val MAX_BATCH_SUB_REQUESTS = 20
  * population being repaired, so a run of transient failures would cost exactly the wrong devices their
  * recovery. The ceiling therefore bounds the *interval* and never the *number of attempts*: retry stays
  * available indefinitely, it just gets cheaper over time.
+ *
+ * On this client every wait here is shorter than the TTL extension cooldown, so it has no effect in
+ * practice. Detection exists only on a poll that sends the extend, about once an hour per swarm, and a round
+ * acts on its own poll's detection alone, so the next attempt is the next such poll whatever this says. That
+ * is accepted: configs expire on a 30-day scale. Don't carry a detection across polls to get the faster
+ * retries back; acting on a report from an earlier poll is acting on a swarm that may have changed.
  */
 private val RECOVERY_RETRY_BACKOFF_MS = 60.seconds.inWholeMilliseconds
 
@@ -89,16 +95,16 @@ private val RECOVERY_RETRY_BACKOFF_CEILING_MS = 30.minutes.inWholeMilliseconds
  * How long a successfully re-stored hash stays barred from being re-stored again.
  *
  * Bounded in time rather than scoped to the session, and the reason is the TTL. The bar exists only to
- * stop a swarm that reports the same hash missing on every poll costing a store every poll — a burst
- * measured in seconds. "Never again this session" is unbounded, and a session can outlive the 30-day config
+ * stop a hash that is reported missing again before its store has reached every node from costing a
+ * second store. "Never again this session" is unbounded, and a session can outlive the 30-day config
  * TTL: a mobile client backgrounded for a month, or a desktop client, which by design runs for weeks. In
  * that window a hash we successfully put back can expire from the swarm a *second* time, and a
  * session-scoped bar would block the very recovery that should put it back — excluding long-lived sessions,
  * which is exactly where configs expire.
  *
- * 1 hour, and the figure is not load-bearing — the property is "hours". It is still ~100x the margin the
- * bar needs (polls are seconds apart, replication lag seconds to minutes) and 1/720th of the TTL, so it
- * cannot interact with a genuine second expiry.
+ * 1 hour, and the figure is not load-bearing — the property is "hours". It is still well over the margin
+ * the bar needs (replication lag is seconds to minutes) and 1/720th of the TTL, so it cannot interact with a
+ * genuine second expiry.
  *
  * Erring short rather than long because the two failure modes are asymmetric: too long re-creates the exact
  * defect this bound exists to fix, while too short costs a redundant store — and a redundant re-store is
@@ -273,15 +279,15 @@ class ExpiredConfigRecovery @Inject constructor(
         Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
     /**
-     * Hashes claimed by a recovery round, so that a swarm reporting the same hash missing on every poll
-     * costs one store rather than one per poll.
+     * Hashes claimed by a recovery round, so that a hash reported missing again, by a concurrent poll or
+     * before its store has reached every node, costs one store rather than one per report.
      *
      * Note this is not "at most one attempt per hash per session", and anything reasoning from that
      * stronger claim will be wrong. The bar is on a store that succeeded: a round that *fails*
      * releases its claims so a later poll can retry (see [runRestore]), because otherwise the storm guard
      * would be the thing making a partial upload permanent — and worse, a single transient network failure
-     * would cost a device its repair for the whole session. What bounds the retrying is
-     * [RECOVERY_RETRY_BACKOFF_MS], not this set.
+     * would cost a device its repair for the whole session. What paces the retrying is the TTL extension
+     * cooldown, since only a poll that sends the extend has a detection to act on; not this set.
      *
      * This set answers exactly one question — *"is there any point acting on this hash again?"* — and it
      * is written by two different causes that happen to share that answer: a store that succeeded, and a
@@ -534,7 +540,7 @@ class ExpiredConfigRecovery @Inject constructor(
         }
 
         // Back off after a failed round rather than counting attempts. Claiming hashes on attempt is what
-        // stops a swarm reporting the same hash missing on every poll costing a store every poll — but on
+        // stops a hash reported missing again costing a store for every report — but on
         // its own it also banks a failure as if it had succeeded, so a half-uploaded config would stay
         // half-uploaded for the session on the very device the feature exists to repair. Failed rounds
         // therefore release their claims (see [runRestore]), and this is what keeps that from becoming the
@@ -581,8 +587,8 @@ class ExpiredConfigRecovery @Inject constructor(
         // there is nothing to buy by making this permanent.
         //
         // Folding these into "failure" costs no requests, which is exactly why it doesn't look like a
-        // problem — but it re-runs the gather on every poll, which takes the config write lock and re-logs
-        // the same rejection every few seconds for the rest of the session.
+        // problem — but it re-runs the gather on every poll that has a detection, which takes the config
+        // write lock and re-logs the same rejection every hour for the rest of the session.
         val guardRejected = fresh - restores.flatMapTo(mutableSetOf()) { it.claimedHashes }
         if (guardRejected.isNotEmpty()) {
             Log.d(TAG, "${guardRejected.size} hash(es) ruled out by a guard; not revisiting for now")
@@ -593,8 +599,8 @@ class ExpiredConfigRecovery @Inject constructor(
             return
         }
 
-        // Claim the hashes before doing any work, so that concurrent polls of the same swarm — and
-        // every subsequent poll this session — leave them alone.
+        // Claim the hashes before doing any work, so that concurrent polls of the same swarm, and later
+        // ones within the bar, leave them alone.
         val claimedAt = clock.currentTimeMillis()
         restores.forEach { r -> r.claimedHashes.forEach { attemptedHashes[it] = claimedAt } }
 
@@ -611,7 +617,8 @@ class ExpiredConfigRecovery @Inject constructor(
         // an arbitrary state depending on which config finished last.
         val swarm = auth.accountId.hexString
         if (outcomes.any { it }) {
-            // Something landed, so the swarm is reachable and whatever failed deserves a prompt retry.
+            // Something landed, so the swarm is reachable and whatever failed is retried at the next poll
+            // that sends the extend.
             backoffState.remove(swarm)
         } else {
             val consecutive = (backoffState[swarm]?.consecutiveFailures ?: 0) + 1
@@ -776,8 +783,8 @@ class ExpiredConfigRecovery @Inject constructor(
      */
     internal var keysNamespace: () -> Int = { Namespace.GROUP_KEYS() }
     /**
-     * Groups whose namespace we have re-polled recently, so a group whose keys are genuinely gone does not
-     * re-poll on every poll for the rest of the session.
+     * Groups whose namespace we have re-polled recently, so a group whose keys are genuinely gone asks the
+     * swarm at most once a bar. Stopping altogether is [KeysBackfillGiveUp]'s.
      *
      * Deliberately the same interval as the re-store bar rather than a new one: the trade is identical and
      * lands further on this side, since the redundant action here is a small *read* rather than a write.

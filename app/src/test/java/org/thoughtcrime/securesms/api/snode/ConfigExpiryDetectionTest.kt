@@ -377,9 +377,9 @@ class ConfigExpiryDetectionTest {
      * The asymmetry that makes the above `null` rather than `false`, and it is the whole point.
      *
      * `false` reads as "not expired" and would CLEAR the flag before the re-store has been tried. If the
-     * re-store then fails nothing raises it again — the next poll finds the same missing hashes and the same
-     * retained bytes and answers `false` once more, so a device whose stores permanently fail never shows the
-     * banner. `null` leaves the flag alone and lets the round's actual outcome settle it.
+     * re-store then fails nothing raises it again — the next expiry check finds the same missing hashes and
+     * the same retained bytes and answers `false` once more, so a device whose stores permanently fail never
+     * shows the banner. `null` leaves the flag alone and lets the round's actual outcome settle it.
      *
      * A test asserting `false` here passes against the broken implementation and reads entirely reasonable,
      * which is why this one names the distinction instead of just the value.

@@ -385,7 +385,8 @@ class GroupPollerRecoveryTest {
 
     /**
      * The re-store's inspection throws (`push()` does, on a config with no keys): the poll still completes,
-     * its messages are handled, and the recovery backoff is untouched, so the next poll re-stores at once.
+     * its messages are handled, and the recovery backoff is untouched, so the next poll that sends the
+     * extend re-stores.
      *
      * The poller's consecutive-failure count is a local of its loop and is not observable. What is: the
      * poll's result is a success, which is what that count is incremented on.

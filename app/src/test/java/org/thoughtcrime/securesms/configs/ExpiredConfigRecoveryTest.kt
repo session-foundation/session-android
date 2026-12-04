@@ -382,8 +382,8 @@ class ExpiredConfigRecoveryTest {
     /**
      * The bar on a successfully re-stored hash must be time-bounded, not session-scoped.
      *
-     * The bar exists to stop a swarm reporting the same hash missing on every poll costing a store every
-     * poll — a burst measured in seconds. "Never again this session" is unbounded in time, and a session can
+     * The bar exists to stop a hash reported missing again before its store has reached every node from
+     * costing a second store. "Never again this session" is unbounded in time, and a session can
      * outlive the 30-day config TTL (a backgrounded mobile client, or desktop, which runs for weeks by
      * design). In that window a hash we successfully put back can expire a *second* time, and a
      * session-scoped bar blocks the recovery that should put it back — excluding long-lived sessions, which
@@ -503,7 +503,8 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * A swarm reporting the same hash missing on every poll must cost one store, not one per poll.
+     * A hash reported missing again, by a concurrent poll or before its store has reached every node, must
+     * cost one store, not one per report.
      *
      * This test does not advance the clock, so it cannot tell a session-scoped bar from a
      * time-bounded one — both pass it. Hence "while the bar holds" in the name rather than a bare "once":
@@ -511,7 +512,7 @@ class ExpiredConfigRecoveryTest {
      * test is the only one that separates them.
      */
     @Test
-    fun `a hash reported missing on every poll is put back once while the bar holds`() = runTest {
+    fun `a hash reported missing again is put back once while the bar holds`() = runTest {
         markLevel(userId.hexString)
 
         repeat(3) {
@@ -709,8 +710,8 @@ class ExpiredConfigRecoveryTest {
      *
      * The handoff sits at the very end of `Poller.poll()` with nothing above it to catch, and `gather` runs
      * libsession code — `push()` throws when a config has no encryption keys. So an escaping exception
-     * doesn't merely mis-handle a hash: it fails the entire poll, every poll, because the condition
-     * doesn't clear. No messages processed, no configs merged, failure counter climbing.
+     * doesn't merely mis-handle a hash: it fails the entire poll, every poll that has a detection, because
+     * the condition doesn't clear. No messages processed, no configs merged, failure counter climbing.
      *
      * A best-effort repair feature must never be able to break the thing it rides on — recovery's whole
      * premise is that polling continues, so this removes its own precondition and takes everything else
@@ -730,7 +731,7 @@ class ExpiredConfigRecoveryTest {
         recovery.onUserConfigsChecked(userAuth(), ConfigExpiryReport.Checked(setOf(h2)))
 
         // Nothing barred and no backoff consumed: an inspection that threw reached no verdict, so the
-        // hash stays retryable and the next poll tries again immediately.
+        // hash stays retryable and the next round tries again without waiting.
         every { restoreSource.userConfigsToRestore(any()) } returns listOf(
             PendingRestore(
                 label = "user config CONTACTS",
@@ -752,8 +753,9 @@ class ExpiredConfigRecoveryTest {
      * A hash a guard ruled out is barred like a success, not treated as a retryable failure.
      *
      * Folding guard-rejections into "failure" costs no requests, which is why it doesn't look like a
-     * problem — but the gather re-runs on every poll, taking the config write lock and re-logging the same
-     * rejection every few seconds for the rest of the session. Only a store that *failed* is retryable.
+     * problem — but the gather re-runs on every poll that has a detection, taking the config write lock and
+     * re-logging the same rejection every hour for the rest of the session. Only a store that *failed* is
+     * retryable.
      */
     @Test
     fun `a hash ruled out by a guard is not re-inspected on a later poll`() = runTest {

@@ -124,9 +124,9 @@ fun groupExpiredFromExpiryCheck(
     //
     // So when the bytes are held this DEFERS — null, no verdict — rather than answering `false`.
     // Answering false clears the flag before the repair has been tried, and if the repair then fails
-    // nothing raises it again: the next poll sees the same missing hashes, the same retained bytes, and
-    // defers again. A device whose re-store permanently fails would never show the banner. The verdict
-    // for this case is applied after the round instead, from its actual outcome.
+    // nothing raises it again: the next expiry check, about an hour later, sees the same missing hashes,
+    // the same retained bytes, and defers again. A device whose re-store permanently fails would never show
+    // the banner. The verdict for this case is applied after the round instead, from its actual outcome.
     return if (canRepairKeys()) null else true
 }
 
