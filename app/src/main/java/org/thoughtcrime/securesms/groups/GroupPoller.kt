@@ -280,7 +280,7 @@ class GroupPoller @AssistedInject constructor(
     }
 
     private suspend fun handleRevoked(messages: List<RetrieveMessageResponse.Message>) {
-        groupRevokedMessageHandler.handleRevokeMessage(groupId, messages.map { it.data })
+        groupRevokedMessageHandler.handleRevokeMessage(groupId, messages.map { GroupRevokedMessageHandler.RevokedMessage(it.data, it.timestamp.toEpochMilli()) })
     }
 
     private fun handleGroupConfigMessages(
