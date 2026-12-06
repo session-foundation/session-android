@@ -75,8 +75,8 @@ import kotlin.time.TestTimeSource
  * - The swarm. Each retrieve is answered per node and per namespace, and the `expire` request's result is
  *   the [ConfigExpiryReport] the response parse would produce.
  * - The group's configs, through [ConfigFactoryProtocol]. A keys merge retains the bytes of every message
- *   it loads, which is what libsession's retention does; info and members report every message merged
- *   unless a test says otherwise.
+ *   it loads, which is what libsession's retention does; an info merge makes the newest message's hash the
+ *   active one; info and members report every message merged unless a test says otherwise.
  * - The cursor store, which records every write.
  */
 class GroupPollerRecoveryTest {
@@ -264,6 +264,27 @@ class GroupPollerRecoveryTest {
 
         // Reachability control: the current hash missing is re-stored by the same harness.
         report = ConfigExpiryReport.Checked(setOf("info-1"))
+        assertTrue(poll().isSuccess)
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /**
+     * The poll fetches a newer group info message, and its expiry check reports the old one missing. The
+     * poll merges before recovery looks, so the old hash is no longer current and nothing is re-stored. The
+     * newer message's hash going missing is re-stored, so the round itself runs.
+     */
+    @Test
+    fun `a config this poll fetched a newer message for is not re-stored`() = runBlocking {
+        pollAnswers[Namespaces.info] = { listOf(message("info-2")) }
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(emptyList(), stores)
+        assertEquals(listOf("info-2"), infoHashes)
+
+        pollAnswers.remove(Namespaces.info)
+        report = ConfigExpiryReport.Checked(setOf("info-2"))
         assertTrue(poll().isSuccess)
         assertEquals(listOf(Namespaces.info), stores.map { it.first })
     }
@@ -788,6 +809,8 @@ class GroupPollerRecoveryTest {
         every { configFactory.mergeGroupConfigMessages(groupId, any(), any(), any()) } answers {
             val keysIn = secondArg<List<ConfigMessage>>()
             keysIn.forEach { retained[it.hash] = it.data }
+            // A newer info message supersedes the current one, so its hash becomes the active one.
+            thirdArg<List<ConfigMessage>>().lastOrNull()?.let { infoHashes = listOf(it.hash) }
             val given = keysIn.size + thirdArg<List<ConfigMessage>>().size + arg<List<ConfigMessage>>(3).size
             if (mergeDropsOne) given - 1 else given
         }
