@@ -783,11 +783,13 @@ class GroupManagerV2Impl @Inject constructor(
             "Our account ID is not available"
         }
 
-        // Clear the invited flag of the group in the config
+        // Clear the invited flag of the group in the config. joinedAtSecs keeps the invitation's
+        // time when there is one; see handleInvitation.
         configFactory.withMutableUserConfigs { configs ->
             configs.userGroups.set(group.copy(
                 invited = false,
-                joinedAtSecs = TimeUnit.MILLISECONDS.toSeconds(clock.currentTimeMillis())
+                joinedAtSecs = group.joinedAtSecs.takeIf { it > 0 }
+                    ?: TimeUnit.MILLISECONDS.toSeconds(clock.currentTimeMillis())
             ))
         }
 
@@ -972,7 +974,10 @@ class GroupManagerV2Impl @Inject constructor(
             invited = !shouldAutoApprove,
             name = groupName,
             destroyed = false,
-            joinedAtSecs = 0L,
+            // The time the invitation was sent, not when we accept it. A kick that reaches us without
+            // keys is judged against this, and only the invitation separates a kick from an earlier
+            // membership (stored before it) from one made while it was still pending (stored after).
+            joinedAtSecs = TimeUnit.MILLISECONDS.toSeconds(inviteMessageTimestamp),
             kicked = false,
         )
 
