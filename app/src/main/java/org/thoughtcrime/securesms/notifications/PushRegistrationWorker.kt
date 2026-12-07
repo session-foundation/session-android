@@ -253,8 +253,6 @@ class PushRegistrationWorker @AssistedInject constructor(
     }
 }
 
-// Outside the companion so a JVM test can build it: loading the companion's namespace lists needs
-// libsession's native library.
 @VisibleForTesting
 internal fun pushRegistrationWorkRequest(delay: Duration?): OneTimeWorkRequest {
     val builder = OneTimeWorkRequestBuilder<PushRegistrationWorker>()
