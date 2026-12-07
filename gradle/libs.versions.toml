@@ -30,6 +30,7 @@ kotlinxImmutableVersion = "0.5.1"
 kryoVersion = "5.6.2"
 kspVersion = "2.3.11"
 legacySupportV13Version = "1.0.0"
+# TODO(libsession-1x): set to the published libsession-util-android build that pins libsession-util 1.x before merging
 libsessionUtilAndroidVersion = "1.1.0-58-gc5c6c89"
 media3ExoplayerVersion = "1.11.0"
 mockitoCoreVersion = "5.23.0"
