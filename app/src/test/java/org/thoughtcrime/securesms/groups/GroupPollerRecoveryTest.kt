@@ -33,6 +33,7 @@ import org.session.libsession.snode.model.RetrieveMessageResponse
 import org.session.libsession.snode.model.StoreMessageResponse
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.ConfigMessage
+import org.session.libsession.utilities.KeysMessageRejectedException
 import org.session.libsession.utilities.MutableGroupConfigs
 import org.session.libsession.utilities.UserConfigs
 import org.session.libsignal.database.LastMessageHashEpoch
@@ -93,6 +94,8 @@ class GroupPollerRecoveryTest {
     private val retained = mutableMapOf("keys-1" to "keys-one".toByteArray())
     /** These are the active keys hashes whose bytes libsession's retention rules drop, so loading keeps nothing. */
     private var unretained = setOf<String>()
+    /** These are the keys messages libsession rejects when they are loaded. */
+    private val rejectedKeys = mutableSetOf<String>()
     /** This maps a keys message's earlier hash to the hash a node returns when the message is re-stored. */
     private val storedAs = mutableMapOf<String, String>()
     /** This records each (stored, returned) pair libsession was given for a re-stored keys message. */
@@ -738,6 +741,40 @@ class GroupPollerRecoveryTest {
         assertEquals(0, backfillFetchCount)
     }
 
+    /**
+     * A keys message libsession rejects, in every node's answer, does not stop the rest of an answer
+     * loading, and does not leave the nodes looking unanswered. Any member can store such a message. An
+     * admin with every keys hash gone and no bytes held therefore still gets a failed backfill, and the rekey
+     * fires.
+     */
+    @Test
+    fun `a rejected keys message on every node does not stop the rekey`() = runBlocking {
+        retained.clear()
+        rejectedKeys += "junk"
+        for (node in listOf(nodeA, nodeB, nodeC)) backfillAnswers[node] = { listOf(message("junk")) }
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(3, backfillFetchCount)
+        verify(exactly = 1) { groupConfigs.rekey() }
+    }
+
+    /** A member still captures the bytes that follow a rejected keys message in a node's answer. */
+    @Test
+    fun `a member captures the keys bytes after a rejected message`() = runBlocking {
+        admin = false
+        givenConfigs()
+        retained.clear()
+        rejectedKeys += "junk"
+        backfillAnswers[nodeA] = { listOf(message("junk"), message("keys-1", "keys-one")) }
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(1, backfillFetchCount)
+        assertTrue("keys-1" in retained)
+    }
+
     // --- No timer held by a clock that moved backwards ---
 
     /** A hash re-stored and barred is re-stored again once the clock has moved back past the bar. */
@@ -882,7 +919,11 @@ class GroupPollerRecoveryTest {
         }
         every { configFactory.mergeGroupConfigMessages(groupId, any(), any(), any()) } answers {
             val keysIn = secondArg<List<ConfigMessage>>()
+            // It loads in order and stops at the first message libsession rejects, as the real merge does.
             for (message in keysIn) {
+                if (message.hash in rejectedKeys) {
+                    throw KeysMessageRejectedException(message.hash, RuntimeException("libsession: rejected"))
+                }
                 if (message.hash !in unretained) retained[message.hash] = message.data
             }
             // A newer info message supersedes the current one, so its hash becomes the active one.

@@ -27,6 +27,7 @@ import org.session.libsession.utilities.ConfigMessage
 import org.session.libsession.utilities.ConfigPushResult
 import org.session.libsession.utilities.ConfigUpdateNotification
 import org.session.libsession.utilities.GroupConfigs
+import org.session.libsession.utilities.KeysMessageRejectedException
 import org.session.libsession.utilities.MutableGroupConfigs
 import org.session.libsession.utilities.MutableUserConfigs
 import org.session.libsession.utilities.UserConfigType
@@ -711,13 +712,20 @@ internal class KeysLoad(val takenIn: Int, val gaveUsAKey: Boolean)
  * `loadKey` returning false does not mean the message was rejected. It means the message was valid but
  * held no key for this device: every supplemental, for an admin, and every supplemental addressed to
  * someone else, for a member. libsession has retained it by then, since it is part of the generation. A
- * message that is actually rejected throws, which aborts the merge and reaches the caller as an exception.
- * So every load that returns was taken in, and counting only the `true` ones would read each supplemental
- * as a failed merge.
+ * message that is actually rejected throws [KeysMessageRejectedException], which aborts the merge and
+ * reaches the caller. So every load that returns was taken in, and counting only the `true` ones would
+ * read each supplemental as a failed merge.
  */
 internal fun MutableGroupKeysConfig.loadKeyMessages(messages: List<ConfigMessage>): KeysLoad {
     // Every message is loaded before looking at the results, so one that gives us a key cannot stop the
     // rest from being loaded.
-    val gaveUsAKey = messages.map { loadKey(it.data, it.hash, it.timestamp) }
+    val gaveUsAKey = messages.map { message ->
+        // The wrapper raises every libsession exception as a RuntimeException.
+        try {
+            loadKey(message.data, message.hash, message.timestamp)
+        } catch (e: RuntimeException) {
+            throw KeysMessageRejectedException(message.hash, e)
+        }
+    }
     return KeysLoad(takenIn = gaveUsAKey.size, gaveUsAKey = gaveUsAKey.any { it })
 }

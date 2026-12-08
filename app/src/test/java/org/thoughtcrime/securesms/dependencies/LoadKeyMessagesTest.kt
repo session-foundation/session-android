@@ -6,6 +6,7 @@ import io.mockk.verify
 import network.loki.messenger.libsession_util.MutableGroupKeysConfig
 import org.junit.Test
 import org.session.libsession.utilities.ConfigMessage
+import org.session.libsession.utilities.KeysMessageRejectedException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -53,14 +54,21 @@ class LoadKeyMessagesTest {
         verify(exactly = 1) { keys.loadKey(supplemental.data, supplemental.hash, supplemental.timestamp) }
     }
 
-    /** A rejected message is not counted as taken in, and nothing is: the merge fails as a whole. */
+    /**
+     * A rejected message is not counted as taken in, and nothing is: the merge fails as a whole. It reaches
+     * the caller typed and naming the message, so a caller loading messages it did not choose, such as a
+     * keys backfill, can skip that one message and nothing else.
+     */
     @Test
     fun `a rejected message reaches the caller`() {
         val keys = keysAnswering(full to true)
         every { keys.loadKey(supplemental.data, supplemental.hash, supplemental.timestamp) } throws
                 RuntimeException("libsession: C++ exception: Invalid supplemental key message")
 
-        assertFailsWith<RuntimeException> { keys.loadKeyMessages(listOf(full, supplemental)) }
+        val rejected = assertFailsWith<KeysMessageRejectedException> {
+            keys.loadKeyMessages(listOf(full, supplemental))
+        }
+        assertEquals(supplemental.hash, rejected.hash)
     }
 
     private fun keysAnswering(vararg answers: Pair<ConfigMessage, Boolean>) =

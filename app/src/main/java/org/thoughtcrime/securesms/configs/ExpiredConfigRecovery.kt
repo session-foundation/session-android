@@ -22,6 +22,7 @@ import org.thoughtcrime.securesms.api.snode.everyKeysHashMissing
 import network.loki.messenger.libsession_util.Namespace
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.ConfigMessage
+import org.session.libsession.utilities.KeysMessageRejectedException
 import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.withGroupConfigs
 import org.session.libsession.utilities.withMutableGroupConfigs
@@ -922,16 +923,25 @@ class ExpiredConfigRecovery @Inject constructor(
                 return false
             }
 
-            if (messages.isNotEmpty()) {
-                // The ordinary merge path. Every one of these is a message we already hold the key for, so
-                // this is a no-op for key state by design: the point is the retention it performs on the way
-                // through, and the dump it flags.
-                configFactory.mergeGroupConfigMessages(
-                    groupId = groupId,
-                    keys = messages.map { ConfigMessage(it.hash, it.data, it.timestamp.toEpochMilli()) },
-                    info = emptyList(),
-                    members = emptyList(),
-                )
+            // This is the ordinary merge path. Every one of these is a message we already hold the key for,
+            // so the merge is a no-op for key state by design: the point is the retention it performs on the
+            // way through, and the dump it flags.
+            //
+            // Each message is merged on its own, because the merge stops at the first message libsession
+            // rejects. Any member can store such a message. Merging the batch would let it hide every message
+            // after it and leave this node looking unanswered on every attempt, so the rekey could never
+            // fire. The node did answer, and the rejected message is skipped.
+            for (message in messages) {
+                try {
+                    configFactory.mergeGroupConfigMessages(
+                        groupId = groupId,
+                        keys = listOf(ConfigMessage(message.hash, message.data, message.timestamp.toEpochMilli())),
+                        info = emptyList(),
+                        members = emptyList(),
+                    )
+                } catch (e: KeysMessageRejectedException) {
+                    Log.w(TAG, "Keys backfill: skipping keys message ${e.hash} from $node for $groupId", e)
+                }
             }
 
             return keysHashesWithoutBytes(groupId).none { it in wanted }

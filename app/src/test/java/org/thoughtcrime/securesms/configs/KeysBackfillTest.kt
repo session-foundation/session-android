@@ -21,6 +21,7 @@ import org.session.libsession.snode.SwarmAuth
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.ConfigMessage
 import org.session.libsession.utilities.GroupConfigs
+import org.session.libsession.utilities.KeysMessageRejectedException
 import org.session.libsession.utilities.UserConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.IdPrefix
@@ -63,6 +64,8 @@ class KeysBackfillTest {
     private val held = mutableMapOf<String, ByteArray>()
     /** These are the active hashes whose bytes libsession's retention rules drop, so loading them keeps nothing. */
     private var unretained = setOf<String>()
+    /** These are the keys messages libsession rejects when they are loaded. */
+    private val rejected = mutableSetOf<String>()
 
     private lateinit var configFactory: ConfigFactoryProtocol
     private lateinit var swarmApiExecutor: SwarmApiExecutor
@@ -103,10 +106,14 @@ class KeysBackfillTest {
         }
 
         // A merge retains the bytes of every keys message it loads, which is what libsession's retention
-        // does. Without that, no fetch would ever be seen to capture anything.
+        // does. Without that, no fetch would ever be seen to capture anything. Like the real merge, it loads
+        // in order and stops at the first message libsession rejects.
         every { configFactory.mergeGroupConfigMessages(groupId, any(), any(), any()) } answers {
             val keys = secondArg<List<ConfigMessage>>()
             for (message in keys) {
+                if (message.hash in rejected) {
+                    throw KeysMessageRejectedException(message.hash, RuntimeException("libsession: rejected"))
+                }
                 if (message.hash !in unretained) held[message.hash] = message.data
             }
             keys.size
@@ -361,6 +368,35 @@ class KeysBackfillTest {
                 now += BAR_MS
             }
         }
+
+    /**
+     * A keys message libsession rejects is skipped, and the messages after it in the same answer still load.
+     * Any member can store such a message, so it must not hide the real ones.
+     */
+    @Test
+    fun `a rejected keys message does not stop the rest of the answer loading`() = runTest {
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
+        rejected += "junk"
+        swarmHolds = listOf(message("junk"), message("keys-1"))
+
+        assertEquals(KeysBackfill.Captured, attempt())
+        assertTrue("keys-1" in held)
+    }
+
+    /**
+     * A node whose answer holds only a rejected message did answer, so a swarm with nothing else is a failed
+     * backfill rather than an inconclusive one, and the force rekey can act on it.
+     */
+    @Test
+    fun `a node answering with only a rejected keys message counts as answered`() = runTest {
+        admin = true
+        givenKeys(activeHashes = listOf("keys-1"), heldBytes = emptyMap())
+        rejected += "junk"
+        swarmHolds = listOf(message("junk"))
+
+        assertEquals(KeysBackfill.Failed, attempt())
+        coVerify(exactly = 2) { swarmApiExecutor.send(any(), any()) }
+    }
 
     /** A given-up hash that leaves libsession's active set is forgotten, so it would be asked for again. */
     @Test

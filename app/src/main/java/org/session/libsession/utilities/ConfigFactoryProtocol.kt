@@ -157,6 +157,14 @@ class ConfigMessage(
     val timestamp: Long
 )
 
+/**
+ * [ConfigFactoryProtocol.mergeGroupConfigMessages] throws this when libsession rejects the keys message
+ * [hash]. Any member can store a message to a group's keys namespace, so a rejected one says nothing about
+ * this device's own state. The merge stops at it, and the messages after it are not loaded.
+ */
+class KeysMessageRejectedException(val hash: String, cause: Throwable) :
+    RuntimeException("libsession rejected keys message $hash", cause)
+
 data class ConfigPushResult(
     val hashes: List<String>,
     val timestamp: Instant
