@@ -91,6 +91,8 @@ class GroupPollerRecoveryTest {
     // The group's config state.
     private var keysHashes = listOf("keys-1")
     private val retained = mutableMapOf("keys-1" to "keys-one".toByteArray())
+    /** These are the active keys hashes whose bytes libsession's retention rules drop, so loading keeps nothing. */
+    private var unretained = setOf<String>()
     /** This maps a keys message's earlier hash to the hash a node returns when the message is re-stored. */
     private val storedAs = mutableMapOf<String, String>()
     /** This records each (stored, returned) pair libsession was given for a re-stored keys message. */
@@ -712,6 +714,30 @@ class GroupPollerRecoveryTest {
         assertTrue("keys-1" in retained)
     }
 
+    /**
+     * A keys hash whose bytes libsession dropped under its retention rules is never fetched, though the swarm
+     * holds it and every check sees it there. Loading it would drop the bytes again in the same call, and
+     * the check seeing it would forget any record of giving up, so each extend poll would read the keys
+     * namespace from every node for nothing.
+     */
+    @Test
+    fun `a keys hash whose bytes libsession dropped is not fetched`() = runBlocking {
+        admin = false
+        givenConfigs()
+        keysHashes = listOf("keys-old", "keys-1")
+        unretained = setOf("keys-old")
+        for (node in listOf(nodeA, nodeB, nodeC)) {
+            backfillAnswers[node] = { listOf(message("keys-old"), message("keys-1", "keys-one")) }
+        }
+
+        repeat(3) {
+            assertTrue(poll().isSuccess)
+            now += RESTORED_HASH_BAR_MS
+        }
+
+        assertEquals(0, backfillFetchCount)
+    }
+
     // --- No timer held by a clock that moved backwards ---
 
     /** A hash re-stored and barred is re-stored again once the clock has moved back past the bar. */
@@ -822,6 +848,7 @@ class GroupPollerRecoveryTest {
         val keys = mockk<MutableGroupKeysConfig>(relaxed = true)
         every { keys.activeHashes() } answers { keysHashes }
         every { keys.activeKeyMessages() } answers { retained.toMap() }
+        every { keys.unretainedHashes() } answers { unretained.toList() }
         every { keys.size() } answers { keysCount }
         // The fake does what libsession does: the returned hash takes the stored one's place, with the bytes.
         every { keys.replaceMessageHash(any(), any()) } answers {
@@ -855,7 +882,9 @@ class GroupPollerRecoveryTest {
         }
         every { configFactory.mergeGroupConfigMessages(groupId, any(), any(), any()) } answers {
             val keysIn = secondArg<List<ConfigMessage>>()
-            keysIn.forEach { retained[it.hash] = it.data }
+            for (message in keysIn) {
+                if (message.hash !in unretained) retained[message.hash] = message.data
+            }
             // A newer info message supersedes the current one, so its hash becomes the active one.
             thirdArg<List<ConfigMessage>>().lastOrNull()?.let { infoHashes = listOf(it.hash) }
             val given = keysIn.size + thirdArg<List<ConfigMessage>>().size + arg<List<ConfigMessage>>(3).size

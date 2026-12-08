@@ -61,6 +61,8 @@ class KeysBackfillTest {
 
     private var activeHashes = listOf<String>()
     private val held = mutableMapOf<String, ByteArray>()
+    /** These are the active hashes whose bytes libsession's retention rules drop, so loading them keeps nothing. */
+    private var unretained = setOf<String>()
 
     private lateinit var configFactory: ConfigFactoryProtocol
     private lateinit var swarmApiExecutor: SwarmApiExecutor
@@ -104,12 +106,15 @@ class KeysBackfillTest {
         // does. Without that, no fetch would ever be seen to capture anything.
         every { configFactory.mergeGroupConfigMessages(groupId, any(), any(), any()) } answers {
             val keys = secondArg<List<ConfigMessage>>()
-            keys.forEach { held[it.hash] = it.data }
+            for (message in keys) {
+                if (message.hash !in unretained) held[message.hash] = message.data
+            }
             keys.size
         }
         val keys = mockk<ReadableGroupKeysConfig>(relaxed = true)
         every { keys.activeHashes() } answers { activeHashes }
         every { keys.activeKeyMessages() } answers { held.toMap() }
+        every { keys.unretainedHashes() } answers { unretained.toList() }
         val configs = mockk<GroupConfigs>(relaxed = true)
         every { configs.groupKeys } returns keys
         every { configFactory.dangerouslyAccessGroupConfigs(groupId) } returns (configs to {})
@@ -319,6 +324,44 @@ class KeysBackfillTest {
         coVerify(exactly = 6) { swarmApiExecutor.send(any(), any()) }
     }
 
+    /**
+     * A hash whose bytes libsession dropped under its retention rules is not fetched, since loading it drops
+     * the bytes again, and is never recorded as a failure. The swarm holds it, so with a fetch every attempt
+     * would be another wasted read.
+     */
+    @Test
+    fun `a hash whose bytes libsession dropped is neither fetched nor recorded`() = runTest {
+        givenKeys(activeHashes = listOf("keys-old", "keys-1"), heldBytes = mapOf("keys-1" to bytes()))
+        unretained = setOf("keys-old")
+        swarmHolds = listOf(message("keys-old"), message("keys-1"))
+
+        repeat(3) {
+            assertEquals(KeysBackfill.NotAttempted, attempt())
+            now += BAR_MS
+        }
+
+        coVerify(exactly = 0) { swarmApiExecutor.send(any(), any()) }
+        assertEquals(emptySet(), KeysBackfillGiveUp(prefs).givenUp(groupId.hexString))
+    }
+
+    /**
+     * An admin holding no keys bytes keeps backfilling when an older generation's bytes were dropped under
+     * retention. It still holds none, so the force rekey still needs this poll's failure.
+     */
+    @Test
+    fun `an admin holding no keys bytes keeps backfilling though an older generation's bytes were dropped`() =
+        runTest {
+            admin = true
+            givenKeys(activeHashes = listOf("keys-old", "keys-1"), heldBytes = emptyMap())
+            unretained = setOf("keys-old")
+            swarmHolds = emptyList()
+
+            repeat(3) {
+                assertEquals(KeysBackfill.Failed, attempt())
+                now += BAR_MS
+            }
+        }
+
     /** A given-up hash that leaves libsession's active set is forgotten, so it would be asked for again. */
     @Test
     fun `a given-up hash that leaves the active set is forgotten`() = runTest {
@@ -416,6 +459,7 @@ class KeysBackfillTest {
 
     private fun givenKeys(activeHashes: List<String>, heldBytes: Map<String, ByteArray>) {
         this.activeHashes = activeHashes
+        unretained = emptySet()
         held.clear()
         held.putAll(heldBytes)
     }

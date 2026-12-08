@@ -167,8 +167,9 @@ private val REKEY_STORM_GUARD_MS = 24.hours.inWholeMilliseconds
 /** What a keys backfill established. The force rekey acts on [Failed] alone. */
 enum class KeysBackfill {
     /**
-     * Nothing was asked: every active keys hash already has bytes, an attempt is barred, the hashes still
-     * lacking bytes have been given up (see [KeysBackfillGiveUp]), or the app is in the background.
+     * Nothing was asked, because every active keys hash already has bytes or has had them dropped by
+     * libsession's retention rules, an attempt is barred, the hashes still lacking bytes have been given up
+     * (see [KeysBackfillGiveUp]), or the app is in the background.
      */
     NotAttempted,
 
@@ -876,10 +877,11 @@ class ExpiredConfigRecovery @Inject constructor(
             return KeysBackfill.NotAttempted
         }
 
-        val (active, lacking) = keysHashesAndThoseWithoutBytes(groupId)
+        val (holdsNoBytes, lacking) = keysBytesHeld(groupId)
 
-        // A record lasts only while its hash is active and still lacks bytes here: a hash libsession has
-        // dropped is gone, and bytes for one mean some node returned it. Groups no longer polled go too.
+        // A record lasts only while a fetch could still help its hash: a hash libsession has dropped is gone,
+        // one whose bytes it dropped under retention is never fetched, and bytes for one mean some node
+        // returned it. Groups no longer polled go too.
         keysBackfillGiveUp.retainSwarms(::isPolledGroup)
         keysBackfillGiveUp.retainOnly(groupId.hexString, lacking)
 
@@ -889,7 +891,7 @@ class ExpiredConfigRecovery @Inject constructor(
             return KeysBackfill.NotAttempted
         }
 
-        val wanted = if (backfillsEveryHash(groupId, active, lacking)) {
+        val wanted = if (backfillsEveryHash(groupId, holdsNoBytes)) {
             lacking
         } else {
             lacking - keysBackfillGiveUp.givenUp(groupId.hexString)
@@ -976,12 +978,12 @@ class ExpiredConfigRecovery @Inject constructor(
     }
 
     /**
-     * An admin holding no keys bytes at all keeps backfilling every hash, given up or not. That is the only
-     * state the force rekey fires in, and it needs a failed backfill from the poll it is in. The state ends
-     * when the rekey lands, because this device holds the new generation's bytes.
+     * An admin holding no keys bytes at all keeps backfilling every hash a fetch could help with, given up or
+     * not. That is the only state the force rekey fires in, and it needs a failed backfill from the poll it
+     * is in. The state ends when the rekey lands, because this device holds the new generation's bytes.
      */
-    private fun backfillsEveryHash(groupId: AccountId, active: Set<String>, lacking: Set<String>): Boolean =
-        lacking.size == active.size && configFactory.getGroup(groupId)?.adminKey != null
+    private fun backfillsEveryHash(groupId: AccountId, holdsNoBytes: Boolean): Boolean =
+        holdsNoBytes && configFactory.getGroup(groupId)?.adminKey != null
 
     /** Whether [swarmPubKeyHex] is a group this device still polls: present, not kicked, not destroyed. */
     private fun isPolledGroup(swarmPubKeyHex: String): Boolean = try {
@@ -1027,16 +1029,25 @@ class ExpiredConfigRecovery @Inject constructor(
             )
         ).messages
 
-    /** The group's active keys hashes that have no bytes behind them. */
-    private fun keysHashesWithoutBytes(groupId: AccountId): Set<String> =
-        keysHashesAndThoseWithoutBytes(groupId).second
+    /** Returns the group's active keys hashes whose bytes a fetch could give this device. */
+    private fun keysHashesWithoutBytes(groupId: AccountId): Set<String> = keysBytesHeld(groupId).second
 
-    /** The group's active keys hashes, and those of them that have no bytes behind them. */
-    private fun keysHashesAndThoseWithoutBytes(groupId: AccountId): Pair<Set<String>, Set<String>> =
+    /**
+     * Returns whether this device holds no bytes for any of the group's keys messages, and the active keys
+     * hashes whose bytes a fetch could give it.
+     *
+     * A hash whose bytes libsession dropped under its retention rules is left out. Its message is still on
+     * the swarm and still renewed, so a fetch would find it, but loading it drops the bytes again in the
+     * same call. Counting it would fetch the namespace on every attempt for nothing, and record a failure
+     * against a hash no fetch can help with.
+     */
+    private fun keysBytesHeld(groupId: AccountId): Pair<Boolean, Set<String>> =
         configFactory.withGroupConfigs(groupId) { configs ->
             val held = configs.groupKeys.activeKeyMessages().keys
-            val active = configs.groupKeys.activeHashes().toSet()
-            active to active.filterTo(mutableSetOf()) { it !in held }
+            val unretained = configs.groupKeys.unretainedHashes().toSet()
+            val fetchable = configs.groupKeys.activeHashes()
+                .filterTo(mutableSetOf()) { it !in held && it !in unretained }
+            held.isEmpty() to fetchable
         }
 
     // ── force rekey ──────────────────────────────────────────────────────────────────────────────────
