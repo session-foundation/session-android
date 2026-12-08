@@ -21,6 +21,7 @@ import org.session.libsession.snode.model.RetrieveMessageResponse
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.ConfigMessage
+import org.session.libsession.utilities.KeysMessageRejectedException
 import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.truncatedForDisplay
 import org.session.libsession.utilities.withGroupConfigs
@@ -336,7 +337,8 @@ class GroupPoller @AssistedInject constructor(
                         // It is *not* reached when any of the three namespaces failed: awaitAll()
                         // rethrows the first failure, so a partial answer never counts as level. Nor
                         // when the merge threw, since handleGroupConfigMessages lets that propagate to
-                        // the outer runCatching.
+                        // the outer runCatching. A keys message libsession rejects is skipped rather
+                        // than thrown, so it does not stop the poll here.
                         //
                         // `tookEverythingIn` covers the case neither of those catches: a merge that
                         // skips a message it can't parse and returns normally. No error, nothing to
@@ -444,7 +446,15 @@ class GroupPoller @AssistedInject constructor(
         groupRevokedMessageHandler.handleRevokeMessage(groupId, messages.map { it.data })
     }
 
-    /** @return whether every message handed to the merge was actually taken in. See [mergeGroupConfigs]. */
+    /**
+     * A keys message libsession rejects is skipped, and the rest of the poll's config is merged as usual,
+     * so the poll goes on to save its cursors. Any member can store a message to the keys namespace, and
+     * libsession rejects one on its bytes alone, so failing the poll over it would fetch and fail on the same
+     * message every poll until it expired. Any other failure of the merge still fails the poll.
+     *
+     * @return whether every message handed to the merge was either taken in or rejected. See
+     *  [mergeGroupConfigs].
+     */
     private fun handleGroupConfigMessages(
         keysResponse: List<RetrieveMessageResponse.Message>,
         infoResponse: List<RetrieveMessageResponse.Message>,
@@ -454,16 +464,19 @@ class GroupPoller @AssistedInject constructor(
             keys = keysResponse.map { it.toConfigMessage() },
             info = infoResponse.map { it.toConfigMessage() },
             members = membersResponse.map { it.toConfigMessage() },
-        ) { keys, info, members ->
+        ) { keys, info, members, onKeysMessageRejected ->
             log("Handling group config messages(" +
                         "info = ${info.size}, " +
                         "keys = ${keys.size}, " +
                         "members = ${members.size})"
             )
-            configFactoryProtocol.mergeGroupConfigMessages(groupId, keys, info, members)
+            configFactoryProtocol.mergeGroupConfigMessages(groupId, keys, info, members) { rejected ->
+                logE("Skipping keys message ${rejected.hash}, which libsession rejected", rejected)
+                onKeysMessageRejected(rejected)
+            }
         }
 
-        if (count.merged < count.given) {
+        if (!count.tookEverythingIn) {
             logE("Only merged ${count.merged} of ${count.given} group config messages")
         }
 
@@ -522,19 +535,26 @@ class GroupPoller @AssistedInject constructor(
     }
 }
 
-/** How many of a poll's config messages the merge was given, and how many it took in. */
-internal class ConfigMergeCount(val given: Int, val merged: Int) {
+/**
+ * How many of a poll's config messages the merge was given, how many it took in, and how many keys
+ * messages libsession rejected outright.
+ */
+internal class ConfigMergeCount(val given: Int, val merged: Int, val rejected: Int = 0) {
     /**
      * Whether the poll may mark this device level with the swarm. A clean return from the merge is not
      * evidence of that: a message that fails to parse or verify is skipped and the rest merged, so the
      * count has to be compared.
+     *
+     * A rejected keys message is accounted for rather than missed. libsession never makes it an active hash,
+     * so it cannot mislead detection, and loading it again would fail the same way.
      */
-    val tookEverythingIn: Boolean get() = merged == given
+    val tookEverythingIn: Boolean get() = merged + rejected == given
 }
 
 /**
  * Merges a poll's messages from the group's three config namespaces with [merge], which returns how many it
- * took in. Nothing fetched means nothing to merge, and the swarm holds nothing we lack.
+ * took in and reports each keys message libsession rejects to the callback it is given. Nothing fetched
+ * means nothing to merge, and the swarm holds nothing we lack.
  *
  * Reached only when all three namespaces answered: a failed fetch throws before this.
  */
@@ -542,12 +562,19 @@ internal inline fun mergeGroupConfigs(
     keys: List<ConfigMessage>,
     info: List<ConfigMessage>,
     members: List<ConfigMessage>,
-    merge: (keys: List<ConfigMessage>, info: List<ConfigMessage>, members: List<ConfigMessage>) -> Int,
+    merge: (
+        keys: List<ConfigMessage>,
+        info: List<ConfigMessage>,
+        members: List<ConfigMessage>,
+        onKeysMessageRejected: (KeysMessageRejectedException) -> Unit,
+    ) -> Int,
 ): ConfigMergeCount {
     val given = keys.size + info.size + members.size
     if (given == 0) return ConfigMergeCount(given = 0, merged = 0)
 
-    return ConfigMergeCount(given = given, merged = merge(keys, info, members))
+    var rejected = 0
+    val merged = merge(keys, info, members) { rejected++ }
+    return ConfigMergeCount(given = given, merged = merged, rejected = rejected)
 }
 
 /** The group namespaces a poll reads, as libsession defines them. */

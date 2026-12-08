@@ -55,9 +55,10 @@ class LoadKeyMessagesTest {
     }
 
     /**
-     * A rejected message is not counted as taken in, and nothing is: the merge fails as a whole. It reaches
-     * the caller typed and naming the message, so a caller loading messages it did not choose, such as a
-     * keys backfill, can skip that one message and nothing else.
+     * Unless the caller asks for rejected messages to be skipped, a rejected message is not counted as taken
+     * in, and nothing is: the merge fails as a whole. It reaches the caller typed and naming the message, so
+     * a caller loading messages it did not choose, such as a keys backfill, can skip that one message and
+     * nothing else.
      */
     @Test
     fun `a rejected message reaches the caller`() {
@@ -69,6 +70,44 @@ class LoadKeyMessagesTest {
             keys.loadKeyMessages(listOf(full, supplemental))
         }
         assertEquals(supplemental.hash, rejected.hash)
+    }
+
+    /**
+     * A caller that asks for rejected messages to be skipped is told about each one, by hash, and the
+     * messages after it still load. Only the messages that loaded count as taken in.
+     */
+    @Test
+    fun `a rejected message is skipped when the caller asks`() {
+        val junk = ConfigMessage("junk-1", "junk".toByteArray(), 3L)
+        val keys = keysAnswering(full to true, supplemental to false)
+        every { keys.loadKey(junk.data, junk.hash, junk.timestamp) } throws
+                RuntimeException("libsession: C++ exception: Key message has no nonce")
+        val rejected = mutableListOf<String>()
+
+        val load = keys.loadKeyMessages(listOf(junk, full, supplemental)) { rejected += it.hash }
+
+        assertEquals(listOf(junk.hash), rejected)
+        assertEquals(2, load.takenIn)
+        assertTrue(load.gaveUsAKey)
+        verify(exactly = 1) { keys.loadKey(supplemental.data, supplemental.hash, supplemental.timestamp) }
+    }
+
+    /**
+     * The wrapper raises an exception from libsession as a plain [RuntimeException]. A subclass comes from
+     * the Kotlin side of the call, so it is not read as the message being rejected, even by a caller that
+     * skips rejected messages.
+     */
+    @Test
+    fun `an exception that is not from libsession is not read as a rejection`() {
+        val keys = keysAnswering(full to true)
+        every { keys.loadKey(supplemental.data, supplemental.hash, supplemental.timestamp) } throws
+                IllegalStateException("config closed")
+        val rejected = mutableListOf<String>()
+
+        assertFailsWith<IllegalStateException> {
+            keys.loadKeyMessages(listOf(full, supplemental)) { rejected += it.hash }
+        }
+        assertEquals(emptyList(), rejected)
     }
 
     private fun keysAnswering(vararg answers: Pair<ConfigMessage, Boolean>) =

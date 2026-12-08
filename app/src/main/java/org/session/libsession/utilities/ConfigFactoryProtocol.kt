@@ -123,14 +123,19 @@ interface ConfigFactoryProtocol {
     /**
      * Merges the given group config messages.
      *
+     * A keys message libsession rejects stops the merge with a [KeysMessageRejectedException], unless
+     * [onKeysMessageRejected] is given. In that case the rejection is passed to it, that one message is
+     * skipped, and the other keys messages and the info and members messages are merged as usual.
+     *
      * @return how many messages across all three namespaces were actually taken in — see
-     *  [mergeUserConfigs] for why this is a count and not a flag.
+     *  [mergeUserConfigs] for why this is a count and not a flag. A skipped keys message is not counted.
      */
     fun mergeGroupConfigMessages(
         groupId: AccountId,
         keys: List<ConfigMessage>,
         info: List<ConfigMessage>,
-        members: List<ConfigMessage>
+        members: List<ConfigMessage>,
+        onKeysMessageRejected: ((KeysMessageRejectedException) -> Unit)? = null,
     ): Int
 
     fun confirmUserConfigsPushed(
@@ -158,9 +163,11 @@ class ConfigMessage(
 )
 
 /**
- * [ConfigFactoryProtocol.mergeGroupConfigMessages] throws this when libsession rejects the keys message
+ * [ConfigFactoryProtocol.mergeGroupConfigMessages] raises this when libsession rejects the keys message
  * [hash]. Any member can store a message to a group's keys namespace, so a rejected one says nothing about
- * this device's own state. The merge stops at it, and the messages after it are not loaded.
+ * this device's own state. libsession decides on the message's bytes, so loading it again fails the same
+ * way. Unless the caller asked for rejected messages to be skipped, the merge stops at it, and the messages
+ * after it are not loaded.
  */
 class KeysMessageRejectedException(val hash: String, cause: Throwable) :
     RuntimeException("libsession rejected keys message $hash", cause)

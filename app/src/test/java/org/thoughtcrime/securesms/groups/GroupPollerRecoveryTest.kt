@@ -105,6 +105,9 @@ class GroupPollerRecoveryTest {
     private var membersHashes = listOf("members-1")
     private var infoPushThrows = false
     private var mergeDropsOne = false
+    /** Thrown by the merge after the keys are loaded, as a failure to merge the info messages would be. */
+    private var mergeFailure: Exception? = null
+    private val membersMerged = mutableListOf<String>()
     private var admin = true
     private var destroyed = false
     /** Kicked, but only after the poll's own check of the group: kicked while the poll is in flight. */
@@ -775,6 +778,99 @@ class GroupPollerRecoveryTest {
         assertTrue("keys-1" in retained)
     }
 
+    // --- A keys message libsession rejects, in the poll's own answer ---
+
+    /**
+     * A keys message libsession rejects does not stop the rest of the poll's config merging. The whole answer
+     * goes to the merge in one call, which loads the keys before merging info and members, and the messages
+     * either side of the rejected one load.
+     */
+    @Test
+    fun `a rejected keys message in a poll does not stop the rest of its config merging`() = runBlocking {
+        rejectedKeys += "junk"
+        pollAnswers[Namespaces.keys] = { listOf(message("keys-2"), message("junk"), message("keys-3")) }
+        pollAnswers[Namespaces.info] = { listOf(message("info-2")) }
+        pollAnswers[Namespaces.members] = { listOf(message("members-2")) }
+
+        assertTrue(poll().isSuccess)
+
+        verify(exactly = 1) {
+            configFactory.mergeGroupConfigMessages(
+                groupId,
+                match { keys -> keys.map { it.hash } == listOf("keys-2", "junk", "keys-3") },
+                match { info -> info.map { it.hash } == listOf("info-2") },
+                match { members -> members.map { it.hash } == listOf("members-2") },
+                any(),
+            )
+        }
+        assertTrue("keys-2" in retained)
+        assertTrue("keys-3" in retained)
+        assertFalse("junk" in retained)
+        assertEquals(listOf("info-2"), infoHashes)
+        assertEquals(listOf("members-2"), membersMerged)
+    }
+
+    /**
+     * A poll whose keys include one libsession rejects saves every cursor it would otherwise save, so the
+     * rejected message is not fetched again, and the poll's ordinary messages are handled. The rejected
+     * message is the last keys message here, so the keys cursor moves past it.
+     */
+    @Test
+    fun `a rejected keys message in a poll still saves every cursor and handles the messages`() = runBlocking {
+        rejectedKeys += "junk"
+        pollAnswers[Namespaces.keys] = { listOf(message("keys-2"), message("junk")) }
+        pollAnswers[Namespaces.info] = { listOf(message("info-2")) }
+        pollAnswers[Namespaces.members] = { listOf(message("members-2")) }
+        pollAnswers[Namespaces.messages] = { listOf(message("message-1")) }
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(
+            mapOf(
+                Namespaces.keys to "junk",
+                Namespaces.info to "info-2",
+                Namespaces.members to "members-2",
+                Namespaces.messages to "message-1",
+            ),
+            synchronized(cursorWrites) { cursorWrites.toMap() },
+        )
+        verify(exactly = 1) { receivedMessageProcessor.startProcessing<Unit>(any(), any()) }
+    }
+
+    /**
+     * A rejected keys message is not an incomplete merge. The swarm is level after the poll, and what it has
+     * lost is re-stored.
+     */
+    @Test
+    fun `a rejected keys message in a poll leaves the swarm level and recovery running`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        rejectedKeys += "junk"
+        pollAnswers[Namespaces.keys] = { listOf(message("junk")) }
+
+        assertTrue(poll().isSuccess)
+
+        assertTrue(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        assertEquals(listOf(Namespaces.info), stores.map { it.first })
+    }
+
+    /**
+     * Any other failure of the merge still fails the poll: no config cursor is saved, the swarm is not level,
+     * and nothing is re-stored.
+     */
+    @Test
+    fun `a merge failure other than a rejected keys message still fails the poll`() = runBlocking {
+        report = ConfigExpiryReport.Checked(setOf("info-1"))
+        mergeFailure = IllegalStateException("libsession: could not merge")
+        pollAnswers[Namespaces.keys] = { listOf(message("keys-2")) }
+        pollAnswers[Namespaces.info] = { listOf(message("info-2")) }
+
+        assertTrue(poll().isFailure)
+
+        assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        assertEquals(emptyList(), stores)
+        assertEquals(emptyList(), synchronized(cursorWrites) { cursorWrites.toList() })
+    }
+
     // --- No timer held by a clock that moved backwards ---
 
     /** A hash re-stored and barred is re-stored again once the clock has moved back past the bar. */
@@ -917,19 +1013,29 @@ class GroupPollerRecoveryTest {
         every { configFactory.getGroupAuth(groupId) } returns mockk<SwarmAuth>(relaxed = true).also {
             every { it.accountId } returns groupId
         }
-        every { configFactory.mergeGroupConfigMessages(groupId, any(), any(), any()) } answers {
+        every { configFactory.mergeGroupConfigMessages(groupId, any(), any(), any(), any()) } answers {
             val keysIn = secondArg<List<ConfigMessage>>()
-            // It loads in order and stops at the first message libsession rejects, as the real merge does.
+            val onKeysMessageRejected = arg<((KeysMessageRejectedException) -> Unit)?>(4)
+            // It loads in order, as the real merge does. A message libsession rejects stops the merge, unless
+            // the caller asked for it to be skipped.
+            var rejected = 0
             for (message in keysIn) {
                 if (message.hash in rejectedKeys) {
-                    throw KeysMessageRejectedException(message.hash, RuntimeException("libsession: rejected"))
+                    val e = KeysMessageRejectedException(message.hash, RuntimeException("libsession: rejected"))
+                    if (onKeysMessageRejected == null) throw e
+                    onKeysMessageRejected(e)
+                    rejected++
+                    continue
                 }
                 if (message.hash !in unretained) retained[message.hash] = message.data
             }
+            mergeFailure?.let { throw it }
             // A newer info message supersedes the current one, so its hash becomes the active one.
             thirdArg<List<ConfigMessage>>().lastOrNull()?.let { infoHashes = listOf(it.hash) }
+            synchronized(membersMerged) { membersMerged += arg<List<ConfigMessage>>(3).map { it.hash } }
             val given = keysIn.size + thirdArg<List<ConfigMessage>>().size + arg<List<ConfigMessage>>(3).size
-            if (mergeDropsOne) given - 1 else given
+            val takenIn = given - rejected
+            if (mergeDropsOne) takenIn - 1 else takenIn
         }
 
         val userGroups = mockk<ReadableUserGroupsConfig>()

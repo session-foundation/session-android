@@ -436,13 +436,14 @@ class ConfigFactory @Inject constructor(
         groupId: AccountId,
         keys: List<ConfigMessage>,
         info: List<ConfigMessage>,
-        members: List<ConfigMessage>
+        members: List<ConfigMessage>,
+        onKeysMessageRejected: ((KeysMessageRejectedException) -> Unit)?,
     ): Int {
         var mergedCount = 0
 
         val changed = doWithMutableGroupConfigs(groupId, fromMerge = true) { configs ->
             // Keys must be loaded first as they are used to decrypt the other config messages.
-            val keysLoad = configs.groupKeys.loadKeyMessages(keys)
+            val keysLoad = configs.groupKeys.loadKeyMessages(keys, onKeysMessageRejected)
 
             val infoMerged = if (info.isEmpty()) {
                 emptyList()
@@ -711,20 +712,34 @@ internal class KeysLoad(val takenIn: Int, val gaveUsAKey: Boolean)
  *
  * `loadKey` returning false does not mean the message was rejected. It means the message was valid but
  * held no key for this device: every supplemental, for an admin, and every supplemental addressed to
- * someone else, for a member. libsession has retained it by then, since it is part of the generation. A
- * message that is actually rejected throws [KeysMessageRejectedException], which aborts the merge and
- * reaches the caller. So every load that returns was taken in, and counting only the `true` ones would
- * read each supplemental as a failed merge.
+ * someone else, for a member. libsession has retained it by then, since it is part of the generation. So
+ * every load that returns was taken in, and counting only the `true` ones would read each supplemental as
+ * a failed merge.
+ *
+ * A message that is actually rejected makes `loadKey` throw, and libsession changes nothing before it
+ * does. The rejection becomes a [KeysMessageRejectedException]. When [onRejected] is given, the exception
+ * is passed to it, the message is not counted as taken in, and the messages after it are still loaded.
+ * Otherwise the load stops and the exception reaches the caller.
+ *
+ * Only a plain [RuntimeException] is read as a rejection, because that is the one class the wrapper raises
+ * for an exception from libsession. A subclass comes from the Kotlin side of the call, says nothing about
+ * the message, and is rethrown as it is.
  */
-internal fun MutableGroupKeysConfig.loadKeyMessages(messages: List<ConfigMessage>): KeysLoad {
+internal fun MutableGroupKeysConfig.loadKeyMessages(
+    messages: List<ConfigMessage>,
+    onRejected: ((KeysMessageRejectedException) -> Unit)? = null,
+): KeysLoad {
     // Every message is loaded before looking at the results, so one that gives us a key cannot stop the
     // rest from being loaded.
-    val gaveUsAKey = messages.map { message ->
-        // The wrapper raises every libsession exception as a RuntimeException.
+    val gaveUsAKey = messages.mapNotNull { message ->
         try {
             loadKey(message.data, message.hash, message.timestamp)
         } catch (e: RuntimeException) {
-            throw KeysMessageRejectedException(message.hash, e)
+            if (e.javaClass != RuntimeException::class.java) throw e
+            val rejected = KeysMessageRejectedException(message.hash, e)
+            if (onRejected == null) throw rejected
+            onRejected(rejected)
+            null
         }
     }
     return KeysLoad(takenIn = gaveUsAKey.size, gaveUsAKey = gaveUsAKey.any { it })

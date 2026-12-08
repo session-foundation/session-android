@@ -99,7 +99,7 @@ class GroupConfigMergeTest {
      */
     @Test
     fun `a poll that fetched nothing leaves the swarm level without merging`() {
-        val count = mergeGroupConfigs(emptyList(), emptyList(), emptyList()) { _, _, _ ->
+        val count = mergeGroupConfigs(emptyList(), emptyList(), emptyList()) { _, _, _, _ ->
             fail("nothing was fetched, so there is nothing to merge")
         }
 
@@ -107,10 +107,30 @@ class GroupConfigMergeTest {
         assertTrue(recovery.localStateIsLevelWithSwarm(swarm))
     }
 
+    /**
+     * A poll whose keys include one libsession rejects leaves the swarm level. The rejected message is
+     * accounted for rather than missed: it never becomes an active hash, and loading it again would fail the
+     * same way.
+     */
+    @Test
+    fun `a poll with a keys message libsession rejects leaves the swarm level`() {
+        val junk = ConfigMessage("junk-1", "junk".toByteArray(), 5L)
+        every { keys.loadKey(junk.data, junk.hash, junk.timestamp) } throws
+                RuntimeException("libsession: C++ exception: Key message has no nonce")
+
+        val count = merge(keys = listOf(full, junk, supplemental))
+
+        assertEquals(5, count.given)
+        assertEquals(4, count.merged)
+        assertEquals(1, count.rejected)
+        record(count)
+        assertTrue(recovery.localStateIsLevelWithSwarm(swarm))
+    }
+
     /** The poll's merge, with the keys loaded through [loadKeyMessages]. */
     private fun merge(keys: List<ConfigMessage>, infoTakenIn: Int = 1) =
-        mergeGroupConfigs(keys, listOf(info), listOf(members)) { k, _, _ ->
-            this.keys.loadKeyMessages(k).takenIn + infoTakenIn + 1
+        mergeGroupConfigs(keys, listOf(info), listOf(members)) { k, _, _, onKeysMessageRejected ->
+            this.keys.loadKeyMessages(k, onKeysMessageRejected).takenIn + infoTakenIn + 1
         }
 
     private fun record(count: ConfigMergeCount) = recovery.recordConfigMerge(
