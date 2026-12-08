@@ -3,12 +3,14 @@ package org.thoughtcrime.securesms.groups
 import network.loki.messenger.libsession_util.util.MultiEncrypt
 import org.session.libsession.database.StorageProtocol
 import org.session.libsession.messaging.groups.GroupManagerV2
+import org.session.libsession.network.SnodeClock
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.withGroupConfigs
 import org.session.libsession.utilities.withUserConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.IdPrefix
 import org.session.libsignal.utilities.Log
+import org.thoughtcrime.securesms.api.error.UnhandledStatusCodeException
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Provider
@@ -17,13 +19,48 @@ class GroupRevokedMessageHandler @Inject constructor(
     private val configFactoryProtocol: ConfigFactoryProtocol,
     private val storage: StorageProtocol,
     private val groupManagerV2: Provider<GroupManagerV2>,
+    private val clock: SnodeClock,
 ) {
     class RevokedMessage(val data: ByteArray, val serverTimestampMs: Long)
 
+    /**
+     * Whether we can still read the group, going by the config fetch made alongside the kick.
+     *
+     * Removing a member revokes their access, and the swarm then refuses them every namespace except
+     * the revoked one, so a member who holds no keys can still tell a real kick from an old one.
+     */
+    enum class GroupAccess {
+        Granted,
+        Revoked,
+
+        /** No fetch was made with the kick (push), or it failed for a reason that says nothing about access. */
+        Unknown;
+
+        companion object {
+            /** [errors] holds one entry per config fetch: null for a fetch that succeeded. */
+            fun fromConfigFetchErrors(errors: List<Throwable?>): GroupAccess = when {
+                errors.any { it != null && it.isUnauthorised() } -> Revoked
+                errors.all { it == null } -> Granted
+                else -> Unknown
+            }
+
+            private fun Throwable.isUnauthorised(): Boolean =
+                generateSequence(this) { it.cause }
+                    .any { it is UnhandledStatusCodeException && it.code == 401 }
+        }
+    }
+
+    /**
+     * Returns true if a kick was held for want of an answer from [access]. The caller must then fetch
+     * these messages again rather than move past them.
+     */
     suspend fun handleRevokeMessage(
         groupId: AccountId,
         messages: List<RevokedMessage>,
-    ) {
+        access: GroupAccess,
+    ): Boolean {
+        var held = false
+
         messages.forEach { message ->
             val decoded = configFactoryProtocol.decryptForUser(
                 message.data,
@@ -58,17 +95,37 @@ class GroupRevokedMessageHandler @Inject constructor(
                 if (keyCount == 0) {
                     // With no keys our generation reads as 0, which every kick passes, including one
                     // from a membership that a later invitation replaced: kicks stay in the swarm for
-                    // their full TTL and are fetched again after a re-join. Judge the kick by when it
-                    // was stored instead. Waiting for keys would not do, because a member who is
-                    // still revoked never receives any.
-                    val joinedAtMs = configFactoryProtocol.withUserConfigs {
-                        it.userGroups.getClosedGroup(groupId.hexString)?.joinedAtSecs
-                    }?.let { TimeUnit.SECONDS.toMillis(it) } ?: 0L
+                    // their full TTL and are fetched again after a re-join. Waiting for keys would not
+                    // do, because a member who is still revoked never receives any. Whether the swarm
+                    // still lets us read the group answers it instead.
+                    if (access != GroupAccess.Revoked) {
+                        val joinedAtMs = configFactoryProtocol.withUserConfigs {
+                            it.userGroups.getClosedGroup(groupId.hexString)?.joinedAtSecs
+                        }?.let { TimeUnit.SECONDS.toMillis(it) } ?: 0L
 
-                    // A zero joinedAt means we can't tell, and a kick we wrongly drop leaves the
-                    // member stuck in a group they can no longer read.
-                    if (joinedAtMs > 0 && message.serverTimestampMs < joinedAtMs) {
-                        Log.w(TAG, "Ignoring kicked message stored before we joined the group")
+                        when {
+                            // A kick stored before the invitation we joined on can only be from an
+                            // earlier membership, so it needs no answer about access.
+                            joinedAtMs > 0 && message.serverTimestampMs < joinedAtMs ->
+                                Log.w(TAG, "Ignoring kicked message stored before we joined the group")
+
+                            access == GroupAccess.Unknown -> {
+                                Log.w(TAG, "Holding kicked message until a poll can tell whether we still have access")
+                                held = true
+                            }
+
+                            // The node that let us read may not have the revocation yet: an admin can
+                            // store the kick before revoking, and a revocation takes time to reach every
+                            // node in the swarm. Asking again only makes sense while that could still
+                            // be the case.
+                            clock.currentTimeMillis() - message.serverTimestampMs < REVOCATION_GRACE_MS -> {
+                                Log.w(TAG, "Holding recent kicked message: the revocation may not have reached the node we polled")
+                                held = true
+                            }
+
+                            else ->
+                                Log.w(TAG, "Ignoring kicked message: we hold no keys but can still read the group")
+                        }
                         return@forEach
                     }
                 } else if (messageGeneration < currentKeysGeneration) {
@@ -78,9 +135,13 @@ class GroupRevokedMessageHandler @Inject constructor(
                 groupManagerV2.get().handleKicked(groupId)
             }
         }
+
+        return held
     }
 
     companion object {
         private const val TAG = "GroupRevokedMessageHandler"
+
+        private val REVOCATION_GRACE_MS = TimeUnit.MINUTES.toMillis(5)
     }
 }

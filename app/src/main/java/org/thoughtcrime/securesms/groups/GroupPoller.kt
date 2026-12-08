@@ -223,8 +223,10 @@ class GroupPoller @AssistedInject constructor(
 
                     // Revoke message must be handled regardless, and at the end
                     val revokedMessages = receiveRevokeMessage.await()
-                    handleRevoked(revokedMessages)
-                    saveLastMessageHash(snode, revokedMessages, namespaces.revokedMessages, cursorEpoch)
+                    val kickHeld = handleRevoked(revokedMessages, groupAccess(groupConfigRetrieval))
+                    if (!kickHeld) {
+                        saveLastMessageHash(snode, revokedMessages, namespaces.revokedMessages, cursorEpoch)
+                    }
 
                     // Propagate any prior exceptions
                     result.getOrThrow()
@@ -279,9 +281,26 @@ class GroupPoller @AssistedInject constructor(
         }
     }
 
-    private suspend fun handleRevoked(messages: List<RetrieveMessageResponse.Message>) {
-        groupRevokedMessageHandler.handleRevokeMessage(groupId, messages.map { GroupRevokedMessageHandler.RevokedMessage(it.data, it.timestamp.toEpochMilli()) })
-    }
+    private suspend fun handleRevoked(
+        messages: List<RetrieveMessageResponse.Message>,
+        access: GroupRevokedMessageHandler.GroupAccess,
+    ): Boolean = groupRevokedMessageHandler.handleRevokeMessage(
+        groupId,
+        messages.map { GroupRevokedMessageHandler.RevokedMessage(it.data, it.timestamp.toEpochMilli()) },
+        access,
+    )
+
+    private suspend fun groupAccess(configFetches: List<Deferred<*>>): GroupRevokedMessageHandler.GroupAccess =
+        GroupRevokedMessageHandler.GroupAccess.fromConfigFetchErrors(configFetches.map { fetch ->
+            try {
+                fetch.await()
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e
+            }
+        })
 
     private fun handleGroupConfigMessages(
         keysResponse: List<RetrieveMessageResponse.Message>,
