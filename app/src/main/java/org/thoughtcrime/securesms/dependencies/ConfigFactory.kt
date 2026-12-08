@@ -81,6 +81,14 @@ class ConfigFactory @Inject constructor(
     private val _configUpdateNotifications = MutableSharedFlow<ConfigUpdateNotification>()
     override val configUpdateNotifications get() = _configUpdateNotifications
 
+    /**
+     * Brings the database in line with a group's configs after a merge has changed them. Replaceable so an
+     * instrumented test can run the real merge, since the database sync needs most of the app to build.
+     */
+    internal var syncGroupConfigsToDatabase: (AccountId) -> Unit = { groupId ->
+        configToDatabaseSync.get().syncGroupConfigs(groupId)
+    }
+
     private fun requiresCurrentUserAccountId() = loginStateRepository.requireLocalAccountId()
 
     private fun requiresCurrentUserED25519SecKey(): ByteArray =
@@ -466,7 +474,7 @@ class ConfigFactory @Inject constructor(
         }
 
         if (changed) {
-            configToDatabaseSync.get().syncGroupConfigs(groupId)
+            syncGroupConfigsToDatabase(groupId)
         }
 
         return mergedCount
