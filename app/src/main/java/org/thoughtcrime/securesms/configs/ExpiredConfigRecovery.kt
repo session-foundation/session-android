@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import org.session.libsession.network.SnodeClock
 import org.session.libsession.network.snode.SwarmDirectory
+import org.session.libsession.snode.model.StoreMessageResponse
 import org.session.libsession.snode.SnodeMessage
 import org.session.libsession.snode.SwarmAuth
 import org.session.libsignal.utilities.AccountId
@@ -637,7 +638,9 @@ class ExpiredConfigRecovery @Inject constructor(
         val succeeded = MutableList(restores.size) { true }
 
         val stores = restores.flatMapIndexed { index, restore ->
-            restore.push.messages.map { message -> Op.Store(index, restore.namespace, message.data) }
+            restore.push.messages.mapIndexed { position, message ->
+                Op.Store(index, restore.namespace, message.data, restore.keysHashes?.get(position))
+            }
         }
 
         // Sequential chunks, concurrent within a chunk. Awaiting a chunk fully means its batch has already
@@ -648,7 +651,17 @@ class ExpiredConfigRecovery @Inject constructor(
         // What counts as *stored* is every part of the config — tracked per restore below — not which
         // transport the parts travel in. Skipping an over-sized config instead would make anything past
         // ~1.5MB permanently unrecoverable, which is the largest-accounts population the feature is for.
-        runChunked(auth, stores) { op, failure ->
+        runChunked(
+            auth = auth,
+            ops = stores,
+            onSuccess = { op, response ->
+                // This runs for each message, whether or not the rest of its restore landed, because the
+                // message is on the swarm under the returned hash either way.
+                if (op.keysHash != null) {
+                    followReturnedKeysHash(auth.accountId, op.keysHash, (response as? StoreMessageResponse)?.hash)
+                }
+            },
+        ) { op, failure ->
             // One chunk failing must not bar another restore's hashes, so failures are recorded against
             // the owning restore rather than the round.
             succeeded[op.restoreIndex] = false
@@ -698,10 +711,40 @@ class ExpiredConfigRecovery @Inject constructor(
         return succeeded
     }
 
-    /** Runs [ops] in chunks no larger than the server's sub-request limit, reporting each failure. */
+    /**
+     * A node that stores a re-stored keys message answers with the hash it holds the message under, and
+     * this passes that hash to libsession.
+     *
+     * The node normally returns the hash the message was stored under before, and then libsession changes
+     * nothing. If it returns a different one, the returned hash takes the old one's place along with its
+     * bytes. Otherwise the old hash would stay active while missing from the swarm, and every expiry check
+     * would re-store the same bytes again.
+     *
+     * The hash comes from the one node the message was stored to. The store response is read for that node's
+     * hash only, so there is never a choice between nodes to make.
+     *
+     * It never throws. The message is already stored, and a failure here only costs a redundant re-store
+     * later.
+     */
+    private fun followReturnedKeysHash(groupId: AccountId, storedHash: String, returnedHash: String?) {
+        if (returnedHash.isNullOrEmpty()) return
+        try {
+            val changed = configFactory.withMutableGroupConfigs(groupId) { configs ->
+                configs.groupKeys.replaceMessageHash(storedHash, returnedHash)
+            }
+            if (changed) {
+                Log.i(TAG, "Keys message $storedHash for $groupId was stored as $returnedHash")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not record the returned hash of keys message $storedHash for $groupId", e)
+        }
+    }
+
+    /** Runs [ops] in chunks no larger than the server's sub-request limit, reporting each outcome. */
     private suspend fun <T : Op> runChunked(
         auth: SwarmAuth,
         ops: List<T>,
+        onSuccess: (T, Any?) -> Unit = { _, _ -> },
         onFailure: (T, Throwable) -> Unit,
     ) {
         for (chunk in ops.chunked(MAX_BATCH_SUB_REQUESTS)) {
@@ -710,7 +753,11 @@ class ExpiredConfigRecovery @Inject constructor(
             }
 
             outcomes.forEachIndexed { position, outcome ->
-                val failure = outcome.exceptionOrNull() ?: return@forEachIndexed
+                val failure = outcome.exceptionOrNull()
+                if (failure == null) {
+                    onSuccess(chunk[position], outcome.getOrNull())
+                    return@forEachIndexed
+                }
                 if (failure is CancellationException) throw failure
 
                 onFailure(chunk[position], failure)
@@ -718,7 +765,8 @@ class ExpiredConfigRecovery @Inject constructor(
         }
     }
 
-    private suspend fun execute(auth: SwarmAuth, op: Op) {
+    /** @return the store or delete response. */
+    private suspend fun execute(auth: SwarmAuth, op: Op): Any =
         retryWithUniformInterval {
             when (op) {
                 is Op.Store -> swarmApiExecutor.execute(
@@ -753,13 +801,18 @@ class ExpiredConfigRecovery @Inject constructor(
                 )
             }
         }
-    }
 
     /** One sub-request, tagged with the restore it belongs to so a failure can be attributed. */
     private sealed interface Op {
         val restoreIndex: Int
 
-        class Store(override val restoreIndex: Int, val namespace: Int, val data: ByteArray) : Op
+        /** [keysHash] is the hash a keys message was stored under before, and null for any other config. */
+        class Store(
+            override val restoreIndex: Int,
+            val namespace: Int,
+            val data: ByteArray,
+            val keysHash: String?,
+        ) : Op
         class Delete(override val restoreIndex: Int, val hashes: List<String>) : Op
     }
 

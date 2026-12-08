@@ -38,6 +38,13 @@ class PendingRestore(
      */
     val isGroupKeys: Boolean = false,
 
+    /**
+     * For a keys restore, this holds the hash each message in [push] was stored under before, in the same
+     * order. A store answers with the hash the swarm now holds the message under, and libsession has to be
+     * told if that differs. It is null for any other config, which follows its own hashes through its push.
+     */
+    val keysHashes: List<String>? = null,
+
     namespace: () -> Int,
 ) {
     /**
@@ -239,15 +246,17 @@ class ConfigRestoreSource @Inject constructor(
 
         Log.d(TAG, "Restoring all ${retained.size} retained keys message(s) for $label")
 
+        val messages = retained.entries.toList()
         return PendingRestore(
             label = label,
             push = ConfigPush(
-                messages = retained.values.map { Bytes(it) },
+                messages = messages.map { Bytes(it.value) },
                 seqNo = 0L,
                 obsoleteHashes = emptyList(),
             ),
             claimedHashes = retained.keys,
             isGroupKeys = true,
+            keysHashes = messages.map { it.key },
             namespace = { groupNamespaces.keys },
         )
     }

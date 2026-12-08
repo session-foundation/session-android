@@ -91,6 +91,10 @@ class GroupPollerRecoveryTest {
     // The group's config state.
     private var keysHashes = listOf("keys-1")
     private val retained = mutableMapOf("keys-1" to "keys-one".toByteArray())
+    /** This maps a keys message's earlier hash to the hash a node returns when the message is re-stored. */
+    private val storedAs = mutableMapOf<String, String>()
+    /** This records each (stored, returned) pair libsession was given for a re-stored keys message. */
+    private val replacements = mutableListOf<Pair<String, String>>()
     private var keysCount = 1
     private var infoHashes = listOf("info-1")
     private var membersHashes = listOf("members-1")
@@ -468,6 +472,39 @@ class GroupPollerRecoveryTest {
     }
 
     /**
+     * A node that stores a re-stored keys message under a different hash has libsession follow the message
+     * there, so the next check looks for the hash the swarm holds rather than re-storing the same bytes. A
+     * message that comes back under its own hash changes nothing.
+     */
+    @Test
+    fun `a re-stored keys message that comes back under a new hash is followed to it`() = runBlocking {
+        keysHashes = listOf("keys-1", "keys-2")
+        retained["keys-2"] = "keys-two".toByteArray()
+        storedAs["keys-1"] = "keys-1b"
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(2, stores.size)
+        assertEquals(setOf("keys-1" to "keys-1b", "keys-2" to "keys-2"), replacements.toSet())
+        assertEquals(setOf("keys-1b", "keys-2"), keysHashes.toSet())
+        assertEquals("keys-one", retained["keys-1b"]?.decodeToString())
+    }
+
+    /** A store that comes back with no hash leaves the keys message's hash as it was. */
+    @Test
+    fun `a re-stored keys message that comes back with no hash is left as it was`() = runBlocking {
+        storedAs["keys-1"] = ""
+        report = ConfigExpiryReport.Checked(setOf("keys-1"))
+
+        assertTrue(poll().isSuccess)
+
+        assertEquals(listOf(Namespaces.keys), stores.map { it.first })
+        assertEquals(emptyList(), replacements)
+        assertEquals(listOf("keys-1"), keysHashes)
+    }
+
+    /**
      * The backfill keeps working with the force rekey replaced by a no-op, across each of its cases: it
      * captures bytes, it bars a second attempt after a failed one, it does not fire when the bytes are
      * held, and what it captures is re-stored. The rekey entry is still called by the poll, and does
@@ -786,6 +823,16 @@ class GroupPollerRecoveryTest {
         every { keys.activeHashes() } answers { keysHashes }
         every { keys.activeKeyMessages() } answers { retained.toMap() }
         every { keys.size() } answers { keysCount }
+        // The fake does what libsession does: the returned hash takes the stored one's place, with the bytes.
+        every { keys.replaceMessageHash(any(), any()) } answers {
+            val stored = firstArg<String>()
+            val returned = secondArg<String>()
+            synchronized(replacements) { replacements += stored to returned }
+            if (returned.isEmpty() || returned == stored || stored !in keysHashes) return@answers false
+            keysHashes = keysHashes.map { if (it == stored) returned else it }.distinct()
+            retained.remove(stored)?.let { retained[returned] = it }
+            true
+        }
         val info = mockk<MutableGroupInfoConfig>(relaxed = true)
         every { info.activeHashes() } answers { infoHashes }
         every { info.needsPush() } returns false
@@ -881,8 +928,17 @@ class GroupPollerRecoveryTest {
                     // Not retryable, so a failing store fails at once rather than after the retry wrapper's
                     // real-time delays.
                     if (storesFail) throw NonRetryableException("store 500")
-                    synchronized(stores) { stores += synchronized(stored) { stored.getValue(api) } }
-                    StoreMessageResponse(hash = "stored", timestamp = Instant.EPOCH)
+                    val (namespace, data) = synchronized(stored) { stored.getValue(api) }
+                    synchronized(stores) { stores += namespace to data }
+                    // A keys message comes back under the hash it was stored under before, unless a test says
+                    // otherwise.
+                    val keysHash = retained.entries.firstOrNull { Base64.encodeBytes(it.value) == data }?.key
+                    val hash = if (namespace == Namespaces.keys && keysHash != null) {
+                        storedAs[keysHash] ?: keysHash
+                    } else {
+                        "stored"
+                    }
+                    StoreMessageResponse(hash = hash, timestamp = Instant.EPOCH)
                 }
                 is DeleteMessageApi -> {
                     synchronized(deletes) { deletes += synchronized(deleted) { deleted.getValue(api) } }
