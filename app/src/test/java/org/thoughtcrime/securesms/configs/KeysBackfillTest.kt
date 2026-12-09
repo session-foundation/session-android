@@ -4,6 +4,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
@@ -64,6 +65,12 @@ class KeysBackfillTest {
     private val held = mutableMapOf<String, ByteArray>()
     /** These are the active hashes whose bytes libsession's retention rules drop, so loading them keeps nothing. */
     private var unretained = setOf<String>()
+    /**
+     * This maps a keys message to the unretained hashes that loading it takes off the list. libsession lists
+     * a hash whose generation is above the newest key this device holds, and stops listing it once a message
+     * carrying a key for that generation loads.
+     */
+    private val releases = mutableMapOf<String, Set<String>>()
     /** These are the keys messages libsession rejects when they are loaded. */
     private val rejected = mutableSetOf<String>()
 
@@ -114,6 +121,7 @@ class KeysBackfillTest {
                 if (message.hash in rejected) {
                     throw KeysMessageRejectedException(message.hash, RuntimeException("libsession: rejected"))
                 }
+                unretained = unretained - releases[message.hash].orEmpty()
                 if (message.hash !in unretained) held[message.hash] = message.data
             }
             keys.size
@@ -349,6 +357,49 @@ class KeysBackfillTest {
 
         coVerify(exactly = 0) { swarmApiExecutor.send(any(), any()) }
         assertEquals(emptySet(), KeysBackfillGiveUp(prefs).givenUp(groupId.hexString))
+    }
+
+    /**
+     * A hash libsession lists because its generation is above the newest key this device holds leaves the
+     * list once an ordinary poll loads that key. The poll's cursor is past the message by then, so the
+     * backfill is the only way its bytes come back, and it only asks for them if each attempt reads the list
+     * again.
+     */
+    @Test
+    fun `a hash that leaves the unretained list once its key loads is fetched by the next backfill`() = runTest {
+        givenKeys(activeHashes = listOf("keys-1", "supplemental-2"), heldBytes = mapOf("keys-1" to bytes()))
+        unretained = setOf("supplemental-2")
+        releases["keys-2"] = setOf("supplemental-2")
+        swarmHolds = listOf(message("keys-1"), message("supplemental-2"), message("keys-2"))
+
+        repeat(2) {
+            assertEquals(KeysBackfill.NotAttempted, attempt())
+            now += BAR_MS
+        }
+        coVerify(exactly = 0) { swarmApiExecutor.send(any(), any()) }
+        assertEquals(emptySet(), KeysBackfillGiveUp(prefs).givenUp(groupId.hexString))
+
+        // An ordinary poll loads the rekey that gives this device the supplemental's generation.
+        activeHashes = activeHashes + "keys-2"
+        configFactory.mergeGroupConfigMessages(
+            groupId,
+            listOf(ConfigMessage("keys-2", bytes(), now)),
+            emptyList(),
+            emptyList(),
+        )
+
+        assertEquals(KeysBackfill.Captured, attempt())
+        assertTrue("supplemental-2" in held)
+        verify(exactly = 1) { retrieveFactory.create(GROUP_KEYS_NAMESPACE, any(), "", null) }
+        // The bytes are taken in through the factory's merge, which saves the group's dump when they change it.
+        verify {
+            configFactory.mergeGroupConfigMessages(
+                groupId,
+                match { keys -> keys.map { it.hash } == listOf("supplemental-2") },
+                emptyList(),
+                emptyList(),
+            )
+        }
     }
 
     /**
