@@ -100,7 +100,7 @@ data class MemberInvite(val id: AccountId, val shareHistory: Boolean)
  *
  * The exception is a rekey still waiting to come back from the swarm, such as the one that follows removing
  * a member. Its key is not yet one this device holds, so the supplemental leaves it out, and a member
- * re-invited with history before it comes back would have nothing to read the group with. A rekey here
+ * re-invited with history before it comes back could not read what is sent with that key. A rekey here
  * gives that member the newest key. It has the same generation as the pending one, so if that one has
  * already reached the swarm the two collide once both are loaded, and libsession then asks for the rekey
  * that settles it.
