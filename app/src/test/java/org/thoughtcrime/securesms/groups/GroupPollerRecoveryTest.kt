@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.groups
 
 import org.thoughtcrime.securesms.configs.KeysBackfillGiveUp
+import org.thoughtcrime.securesms.configs.PendingConfigRefetchStore
 import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -1019,6 +1020,26 @@ class GroupPollerRecoveryTest {
             assertTrue(recovery.localStateIsLevelWithSwarm(groupId.hexString))
         }
 
+    /**
+     * A restart leaves the cursors past the message that failed. The pending re-fetch is kept in preferences,
+     * so the first poll after the restart still fetches the config from the start, and only then is level.
+     */
+    @Test
+    fun `after a restart the next poll still fetches the config from the start`() = runBlocking {
+        pollAnswers[Namespaces.members] = { listOf(message("members-2")) }
+        mergeDropsOne = true
+        assertTrue(poll().isSuccess)
+        assertEquals(emptyList<Set<Int>>(), cursors.resets)
+
+        recovery = recovery()
+        poller = poller(recovery)
+        mergeDropsOne = false
+        assertTrue(poll().isSuccess)
+
+        assertEquals(listOf(setOf(Namespaces.keys, Namespaces.info, Namespaces.members)), cursors.resets)
+        assertTrue(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+    }
+
     // --- Kicks ---
 
     /**
@@ -1329,6 +1350,7 @@ class GroupPollerRecoveryTest {
             configFactory = configFactory,
             swarmDirectory = swarmDirectory,
             keysBackfillGiveUp = KeysBackfillGiveUp(prefs),
+            pendingConfigRefetchStore = PendingConfigRefetchStore(prefs),
         ).also { it.keysNamespace = { Namespaces.keys } }
     }
 

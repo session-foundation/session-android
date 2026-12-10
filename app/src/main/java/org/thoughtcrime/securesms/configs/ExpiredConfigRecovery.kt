@@ -14,6 +14,7 @@ import org.session.libsession.snode.SnodeMessage
 import org.session.libsession.snode.SwarmAuth
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.Base64
+import org.session.libsignal.utilities.IdPrefix
 import org.session.libsignal.utilities.Log
 import org.session.libsignal.utilities.Snode
 import org.session.libsignal.utilities.retryWithUniformInterval
@@ -227,6 +228,7 @@ class ExpiredConfigRecovery @Inject constructor(
     private val configFactory: ConfigFactoryProtocol,
     private val swarmDirectory: SwarmDirectory,
     private val keysBackfillGiveUp: KeysBackfillGiveUp,
+    private val pendingConfigRefetchStore: PendingConfigRefetchStore,
 ) {
     /**
      * Swarms our local state is known to be level with — i.e. there is nothing on the swarm we
@@ -291,12 +293,24 @@ class ExpiredConfigRecovery @Inject constructor(
      * then the swarm stays withdrawn, so this device makes no recovery and no rekey for it. A poll asks
      * [refetchConfigFromStartIsDue] whether to make that fetch.
      *
-     * This is held in memory only, so a restart forgets a withdrawal whose re-fetch has not yet succeeded.
+     * Each entry is also kept in [pendingConfigRefetchStore], so a restart, which leaves the cursors where
+     * they were, does not forget it. A swarm loaded from there is due its re-fetch on its next poll, and its
+     * count of failed re-fetches carries on. A group no longer polled is dropped as it is loaded.
      */
-    private val pendingConfigRefetches = ConcurrentHashMap<String, ConfigRefetch>()
+    private val pendingConfigRefetches: ConcurrentHashMap<String, ConfigRefetch> by lazy {
+        pendingConfigRefetchStore.retainSwarms { !it.startsWith(IdPrefix.GROUP.value) || isPolledGroup(it) }
+        ConcurrentHashMap(
+            pendingConfigRefetchStore.load().mapValues { (_, failed) ->
+                ConfigRefetch(failedAt = null, failedRefetches = failed)
+            }
+        )
+    }
 
-    /** When a swarm's merge last failed, and how many fetches from the start have failed since. */
-    private class ConfigRefetch(val failedAt: Long, val failedRefetches: Int) {
+    /**
+     * When a swarm's merge last failed, and how many fetches from the start have failed since. No time means
+     * the entry was loaded after a restart and its re-fetch is due at once.
+     */
+    private class ConfigRefetch(val failedAt: Long?, val failedRefetches: Int) {
         /** The first re-fetch waits for nothing. After that the wait doubles with each failed one, capped. */
         val waitMs: Long
             get() = if (failedRefetches == 0) 0 else minOf(
@@ -314,7 +328,8 @@ class ExpiredConfigRecovery @Inject constructor(
      */
     fun refetchConfigFromStartIsDue(swarmPubKeyHex: String): Boolean {
         val refetch = pendingConfigRefetches[swarmPubKeyHex] ?: return false
-        return hasLapsed(refetch.failedAt, refetch.waitMs, clock.currentTimeMillis())
+        val failedAt = refetch.failedAt ?: return true
+        return hasLapsed(failedAt, refetch.waitMs, clock.currentTimeMillis())
     }
 
     /**
@@ -428,6 +443,7 @@ class ExpiredConfigRecovery @Inject constructor(
             if (!refetchedFromStart) return
             Log.i(TAG, "Fetched the config messages from the start and took them all in; level again")
             pendingConfigRefetches.remove(swarmPubKeyHex)
+            pendingConfigRefetchStore.remove(swarmPubKeyHex)
         }
 
         Log.d(
@@ -455,6 +471,7 @@ class ExpiredConfigRecovery @Inject constructor(
             failedAt = if (refetchedFromStart || earlier == null) clock.currentTimeMillis() else earlier.failedAt,
             failedRefetches = failedRefetches,
         )
+        pendingConfigRefetchStore.save(swarmPubKeyHex, failedRefetches)
         Log.w(TAG, "A poll didn't take in everything it fetched; fetching the config messages again " +
                 "($failedRefetches failed re-fetches so far)")
     }
@@ -1057,7 +1074,7 @@ class ExpiredConfigRecovery @Inject constructor(
         configFactory.getGroup(AccountId(swarmPubKeyHex))?.let { !it.kicked && !it.destroyed } == true
     } catch (e: Exception) {
         // Keeping a record only stops a fetch, so an unanswerable question keeps it.
-        Log.w(TAG, "Could not look up group $swarmPubKeyHex; keeping its keys backfill record", e)
+        Log.w(TAG, "Could not look up group $swarmPubKeyHex; keeping its record", e)
         true
     }
 

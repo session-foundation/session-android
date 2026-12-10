@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.groups
 
 import org.thoughtcrime.securesms.configs.KeysBackfillGiveUp
+import org.thoughtcrime.securesms.configs.PendingConfigRefetchStore
 import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.coEvery
 import io.mockk.every
@@ -145,6 +146,7 @@ class GroupPollerCursorResetTest {
                 configFactory = configFactory,
                 swarmDirectory = mockk(relaxed = true),
                 keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
+                pendingConfigRefetchStore = PendingConfigRefetchStore(InMemoryPreferenceStorage()),
             ),
             configTtlExtensionThrottle = ConfigTtlExtensionThrottle(),
             networkConnectivity = networkConnectivity,

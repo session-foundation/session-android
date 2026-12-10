@@ -5,6 +5,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import org.session.libsession.utilities.UserConfigs
+import org.session.libsession.utilities.ConfigFactoryProtocol
 import io.mockk.verify
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,19 +96,25 @@ class ExpiredConfigRecoveryTest {
 
         givenRestorable(claimedHashes = setOf(h2), messageCount = 1)
 
-        recovery = ExpiredConfigRecovery(
-            restoreSource = restoreSource,
-            clock = clock,
-            appVisibilityManager = appVisibilityManager,
-            swarmApiExecutor = swarmApiExecutor,
-            storeMessageApiFactory = mockk<StoreMessageApi.Factory>(relaxed = true),
-            deleteMessageApiFactory = deleteMessageApiFactory,
-            retrieveMessageFactory = mockk(relaxed = true),
-            configFactory = mockk(relaxed = true),
-            swarmDirectory = mockk(relaxed = true),
-            keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
-        )
+        recovery = newRecovery()
     }
+
+    /** What a restart keeps: only the preferences, shared by every recovery this builds. */
+    private val prefs = InMemoryPreferenceStorage()
+
+    private fun newRecovery(configFactory: ConfigFactoryProtocol = mockk(relaxed = true)) = ExpiredConfigRecovery(
+        restoreSource = restoreSource,
+        clock = clock,
+        appVisibilityManager = appVisibilityManager,
+        swarmApiExecutor = swarmApiExecutor,
+        storeMessageApiFactory = mockk<StoreMessageApi.Factory>(relaxed = true),
+        deleteMessageApiFactory = deleteMessageApiFactory,
+        retrieveMessageFactory = mockk(relaxed = true),
+        configFactory = configFactory,
+        swarmDirectory = mockk(relaxed = true),
+        keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
+        pendingConfigRefetchStore = PendingConfigRefetchStore(prefs),
+    )
 
     @Test
     fun `a missing hash on a merged swarm is put back`() = runTest {
@@ -293,6 +301,57 @@ class ExpiredConfigRecoveryTest {
 
         assertTrue(recovery.localStateIsLevelWithSwarm(swarm))
         assertFalse(recovery.refetchConfigFromStartIsDue(swarm))
+    }
+
+    /**
+     * A restart leaves the cursors past the message that failed, so it must not forget the withdrawal. After
+     * one, an ordinary clean poll still does not make the swarm level, the re-fetch is due at once, and the
+     * count of failed re-fetches carries on: one more failure waits twice the first wait.
+     */
+    @Test
+    fun `a restart keeps the swarm withdrawn and its re-fetch due`() {
+        val swarm = userId.hexString
+        fun ExpiredConfigRecovery.merge(tookEverythingIn: Boolean, refetchedFromStart: Boolean) = recordConfigMerge(
+            swarmPubKeyHex = swarm,
+            pollToken = beginPoll(swarm),
+            tookEverythingIn = tookEverythingIn,
+            refetchedFromStart = refetchedFromStart,
+            mergedConfigMessagesForDiagnosticsOnly = true,
+        )
+        recovery.merge(tookEverythingIn = false, refetchedFromStart = false)
+        recovery.merge(tookEverythingIn = false, refetchedFromStart = true)
+
+        val restarted = newRecovery()
+        restarted.merge(tookEverythingIn = true, refetchedFromStart = false)
+        assertFalse(restarted.localStateIsLevelWithSwarm(swarm))
+        assertTrue(restarted.refetchConfigFromStartIsDue(swarm))
+
+        restarted.merge(tookEverythingIn = false, refetchedFromStart = true)
+        now += 2.minutes.inWholeMilliseconds - 1
+        assertFalse(restarted.refetchConfigFromStartIsDue(swarm))
+        now += 1
+        assertTrue(restarted.refetchConfigFromStartIsDue(swarm))
+
+        restarted.merge(tookEverythingIn = true, refetchedFromStart = true)
+        assertTrue(restarted.localStateIsLevelWithSwarm(swarm))
+        assertFalse(newRecovery().refetchConfigFromStartIsDue(swarm))
+    }
+
+    /** A group this device no longer holds keeps no pending re-fetch past a restart; the user's swarm does. */
+    @Test
+    fun `a pending re-fetch for a group no longer held is dropped after a restart`() {
+        recovery.markMergeIncompleteForSwarm(groupId.hexString)
+        recovery.markMergeIncompleteForSwarm(userId.hexString)
+
+        val userConfigs = mockk<UserConfigs>(relaxed = true)
+        every { userConfigs.userGroups.getClosedGroup(any()) } returns null
+        val noGroups = mockk<ConfigFactoryProtocol>(relaxed = true)
+        every { noGroups.dangerouslyAccessUserConfigs() } returns (userConfigs to {})
+        val restarted = newRecovery(configFactory = noGroups)
+
+        assertFalse(restarted.refetchConfigFromStartIsDue(groupId.hexString))
+        assertTrue(restarted.refetchConfigFromStartIsDue(userId.hexString))
+        assertEquals(setOf(userId.hexString), PendingConfigRefetchStore(prefs).load().keys)
     }
 
     /**
@@ -959,6 +1018,7 @@ class ExpiredConfigRecoveryTest {
             configFactory = mockk(relaxed = true),
             swarmDirectory = mockk(relaxed = true),
             keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
+            pendingConfigRefetchStore = PendingConfigRefetchStore(InMemoryPreferenceStorage()),
         )
         coEvery { swarmApiExecutor.send(any(), any()) } answers {
             val request = secondArg<SwarmApiRequest<*>>()

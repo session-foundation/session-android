@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.groups
 
 import org.thoughtcrime.securesms.configs.KeysBackfillGiveUp
+import org.thoughtcrime.securesms.configs.PendingConfigRefetchStore
 import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.every
 import io.mockk.mockk
@@ -61,6 +62,7 @@ class GroupConfigMergeTest {
             configFactory = mockk(relaxed = true),
             swarmDirectory = mockk(relaxed = true),
             keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
+            pendingConfigRefetchStore = PendingConfigRefetchStore(InMemoryPreferenceStorage()),
         )
     }
 

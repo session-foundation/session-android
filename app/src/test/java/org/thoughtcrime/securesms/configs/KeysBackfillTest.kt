@@ -163,6 +163,7 @@ class KeysBackfillTest {
             configFactory = configFactory,
             swarmDirectory = swarmDirectory,
             keysBackfillGiveUp = KeysBackfillGiveUp(prefs),
+            pendingConfigRefetchStore = PendingConfigRefetchStore(prefs),
         ).also {
             // Hardcoded rather than read from libsession's native Namespace, which unit tests cannot load.
             it.keysNamespace = { GROUP_KEYS_NAMESPACE }
