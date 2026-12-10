@@ -143,6 +143,7 @@ class GroupPollerRecoveryTest {
     private val configFactory = mockk<ConfigFactoryProtocol>(relaxed = true)
     private val swarmApiExecutor = mockk<SwarmApiExecutor>()
     private val receivedMessageProcessor = mockk<ReceivedMessageProcessor>(relaxed = true)
+    private val revokedMessageHandler = mockk<GroupRevokedMessageHandler>(relaxed = true)
     private lateinit var recovery: ExpiredConfigRecovery
     private lateinit var poller: GroupPoller
 
@@ -956,6 +957,23 @@ class GroupPollerRecoveryTest {
         verify(exactly = 1) { groupConfigs.rekey() }
     }
 
+    // --- Kicks ---
+
+    /**
+     * A kick the poll fetches reaches the handler with the time the swarm stored it, which the handler
+     * compares with when we last joined.
+     */
+    @Test
+    fun `a kick fetched by the poll reaches the handler with its swarm timestamp`() = runBlocking {
+        pollAnswers[Namespaces.revokedMessages] = { listOf(message("kick-1")) }
+
+        assertTrue(poll().isSuccess)
+
+        coVerify(exactly = 1) {
+            revokedMessageHandler.handleRevokeMessage(groupId, match { it.single().swarmTimestampMs == 1L })
+        }
+    }
+
     // --- No timer held by a clock that moved backwards ---
 
     /** A hash re-stored and barred is re-stored again once the clock has moved back past the bar. */
@@ -1259,7 +1277,7 @@ class GroupPollerRecoveryTest {
             configFactoryProtocol = configFactory,
             lokiApiDatabase = cursors,
             clock = mockk(relaxed = true),
-            groupRevokedMessageHandler = mockk(relaxed = true),
+            groupRevokedMessageHandler = revokedMessageHandler,
             receivedMessageHashDatabase = mockk(relaxed = true),
             messageParser = mockk(relaxed = true),
             receivedMessageProcessor = receivedMessageProcessor,

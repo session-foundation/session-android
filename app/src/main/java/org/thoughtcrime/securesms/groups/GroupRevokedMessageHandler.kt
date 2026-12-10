@@ -4,6 +4,7 @@ import network.loki.messenger.libsession_util.util.MultiEncrypt
 import org.session.libsession.database.StorageProtocol
 import org.session.libsession.messaging.groups.GroupManagerV2
 import org.session.libsession.utilities.ConfigFactoryProtocol
+import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.withGroupConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.IdPrefix
@@ -16,13 +17,16 @@ class GroupRevokedMessageHandler @Inject constructor(
     private val storage: StorageProtocol,
     private val groupManagerV2: Provider<GroupManagerV2>,
 ) {
+    /** A message from the group's revoked namespace, with the time the swarm stored it if known. */
+    class RevokedMessage(val data: ByteArray, val swarmTimestampMs: Long?)
+
     suspend fun handleRevokeMessage(
         groupId: AccountId,
-        rawMessages: List<ByteArray>,
+        messages: List<RevokedMessage>,
     ) {
-        rawMessages.forEach { data ->
+        messages.forEach { message ->
             val decoded = configFactoryProtocol.decryptForUser(
-                data,
+                message.data,
                 MultiEncrypt.KICKED_DOMAIN,
                 groupId,
             )
@@ -50,6 +54,11 @@ class GroupRevokedMessageHandler @Inject constructor(
                 Log.d(TAG, "Received kicked message, for us? ${isForMe}, message key generation = $messageGeneration, our key generation = $currentKeysGeneration")
 
                 if (isForMe && messageGeneration >= currentKeysGeneration) {
+                    val joinedAtSecs = configFactoryProtocol.getGroup(groupId)?.joinedAtSecs
+                    if (kickPredatesJoining(message.swarmTimestampMs, joinedAtSecs)) {
+                        Log.d(TAG, "Ignoring a kicked message stored before we last joined the group")
+                        return@forEach
+                    }
                     groupManagerV2.get().handleKicked(groupId)
                 }
             }
@@ -60,3 +69,18 @@ class GroupRevokedMessageHandler @Inject constructor(
         private const val TAG = "GroupRevokedMessageHandler"
     }
 }
+
+/**
+ * Whether a kick was stored on the swarm before this device last joined the group, and so belongs to an
+ * earlier membership.
+ *
+ * The generation check alone does not settle this. A member removed and then re-invited by an admin whose
+ * rekey was still pending rejoins holding the generation the old kick was stamped with, and would be removed
+ * again by it. Only admins can write to the revoked namespace, so the time the swarm stored the kick can be
+ * trusted. A kick sent after joining still applies, and so does any kick when either time is unknown:
+ * leaving a removed member in the group is worse than acting on an old kick.
+ */
+internal fun kickPredatesJoining(kickSwarmTimestampMs: Long?, joinedAtSecs: Long?): Boolean =
+    kickSwarmTimestampMs != null && kickSwarmTimestampMs > 0 &&
+            joinedAtSecs != null && joinedAtSecs > 0 &&
+            kickSwarmTimestampMs < joinedAtSecs * 1000
