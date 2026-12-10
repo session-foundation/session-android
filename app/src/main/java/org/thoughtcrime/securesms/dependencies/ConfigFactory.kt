@@ -209,10 +209,12 @@ class ConfigFactory @Inject constructor(
         val (lock, configs) = ensureGroupConfigsInitialized(groupId)
         lock.writeLock().lock()
         return configs to {
+            // A change is reported only when the configs hold something new. libsession asking for a rekey
+            // is not one: the rekey itself is a change, and the uploader that a report wakes opens the
+            // configs for writing, so reporting the request would wake it again for as long as it stands.
             val changed = configs.groupInfo.dirty() ||
                     configs.groupMembers.dirty() ||
-                    configs.groupKeys.needsDump() ||
-                    configs.groupKeys.needsRekey()
+                    configs.groupKeys.needsDump()
 
             val dumped = if (configs.groupInfo.needsDump() || configs.groupMembers.needsDump() ||
                 configs.groupKeys.needsDump()) {
@@ -727,8 +729,7 @@ internal class KeysLoad(val takenIn: Int, val gaveUsAKey: Boolean)
  * in everything the swarm holds, info and members included. When it does not, nothing is done, and libsession
  * asks again on a later poll.
  *
- * The configs are only opened for writing when there is a rekey to make. Releasing them reports a change
- * whenever libsession asks, so opening them on every poll would have the uploader push again each time.
+ * The configs are only opened for writing when there is a rekey to make.
  */
 internal fun ConfigFactoryProtocol.rekeyIfAskedWhenLevel(groupId: AccountId, levelWithSwarm: Boolean): Boolean {
     if (!levelWithSwarm || getGroup(groupId)?.adminKey == null) return false

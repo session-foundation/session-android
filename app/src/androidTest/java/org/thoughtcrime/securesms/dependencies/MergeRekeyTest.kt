@@ -224,6 +224,30 @@ class MergeRekeyTest {
     }
 
     /**
+     * libsession asks for a rekey that this device has not made, as after a poll that was not level. The
+     * uploader opens the configs for writing to look for something to push and finds nothing; that reports
+     * no change, so it is not woken again for as long as the request stands.
+     */
+    @Test
+    fun aRekeyAskedForButNotMadeIsNotReportedAsAChange() {
+        start(asAdmin = true)
+        val (full, supplementals) = OtherAdminDevice().supplementalsOutweighingTheirRekey()
+        poll(full, *supplementals.toTypedArray(), levelWithSwarm = false)
+        factory.withGroupConfigs(groupId) { assertTrue(it.groupKeys.needsRekey()) }
+        assertNull(pendingKeysMessage())
+        Thread.sleep(SETTLE_MS)
+        val updatesBefore = updateCount()
+
+        factory.withMutableGroupConfigs(groupId) { configs ->
+            configs.groupMembers.needsPush()
+            configs.groupInfo.needsPush()
+            configs.groupKeys.pendingConfig()
+        }
+
+        settleThenAssertUpdates(updatesBefore)
+    }
+
+    /**
      * An admin removes a member, which rekeys, and re-invites them with history before that rekey has come
      * back. The supplemental carries only the keys the admin holds, so the invite rekeys as well, and the
      * member can read what the admin sends with the newest key.
