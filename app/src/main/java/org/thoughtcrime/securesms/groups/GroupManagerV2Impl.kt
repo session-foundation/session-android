@@ -823,7 +823,10 @@ class GroupManagerV2Impl @Inject constructor(
         configFactory.withMutableUserConfigs { configs ->
             configs.userGroups.set(group.copy(
                 invited = false,
-                joinedAtSecs = TimeUnit.MILLISECONDS.toSeconds(clock.currentTimeMillis())
+                // The invite's own time, written when it arrived. An invite stored before that was done
+                // has none, and takes the time of approval.
+                joinedAtSecs = group.joinedAtSecs.takeIf { it > 0 }
+                    ?: TimeUnit.MILLISECONDS.toSeconds(clock.currentTimeMillis())
             ))
         }
 
@@ -1008,10 +1011,12 @@ class GroupManagerV2Impl @Inject constructor(
             invited = !shouldAutoApprove,
             name = groupName,
             destroyed = false,
-            // A group approved at once is polled from this write, so it carries the join time now. A kick
-            // from an earlier membership that the poll fetches is then known to be older than the join, as
-            // it would be once approveGroupInvite records the join time.
-            joinedAtSecs = if (shouldAutoApprove) TimeUnit.MILLISECONDS.toSeconds(clock.currentTimeMillis()) else 0L,
+            // The join time is when the invite was sent, as on the other clients. For an invite that is the
+            // time its admin signature covers; a promotion is not signed that way, and its sent time is used.
+            // A kick sent after the invite applies even when it arrives before this device handles the
+            // invite, and one from an earlier membership does not. A group approved at once is polled from
+            // this write, so the time is written here rather than only on approval.
+            joinedAtSecs = TimeUnit.MILLISECONDS.toSeconds(inviteMessageTimestamp),
             kicked = false,
         )
 

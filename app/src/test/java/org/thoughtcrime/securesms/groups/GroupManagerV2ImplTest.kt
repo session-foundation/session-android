@@ -165,7 +165,7 @@ class GroupManagerV2ImplTest {
             inviter = inviter,
             inviterName = "Inviter",
             inviteMessageHash = "synthetic-hash",
-            inviteMessageTimestamp = 1_700_000_500_000L,
+            inviteMessageTimestamp = INVITE_SENT_MS,
         )
     }
 
@@ -232,26 +232,67 @@ class GroupManagerV2ImplTest {
 
     /**
      * A member who was kicked is invited again by someone they have approved, so the invitation is accepted
-     * at once and the group is polled from its first write. That write already carries the join time, so a
-     * kick from the earlier membership that the first poll fetches is never compared with a missing one.
+     * at once and the group is polled from its first write. That write and the approval's both carry the
+     * time the invite was signed, not the time this device handled it.
      */
     @Test
-    fun `a re-invite accepted at once is written with its join time`() = runTest {
+    fun `a re-invite accepted at once is written with the time the invite was signed`() = runTest {
         val manager = manager(
             scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
             existingGroup = joinedGroup.copy(kicked = true),
             inviterApproved = true,
         )
 
-        // Approval goes on to wait for the first poll, which these mocks do not provide; only the
-        // group's first write is checked.
+        // Approval goes on to wait for the first poll, which these mocks do not provide; the group's
+        // writes before that are checked.
         runCatching { manager.deliverInvitation() }
 
+        val written = writtenGroups()
+        assertThat(written).hasSize(2)
+        assertThat(written.map { it.invited }).containsExactly(false, false)
+        assertThat(written.map { it.joinedAtSecs }).containsExactly(INVITE_SENT_MS / 1000, INVITE_SENT_MS / 1000)
+    }
+
+    /** An invite that waits for the user to approve it is written with the time it was signed too. */
+    @Test
+    fun `an invite awaiting approval is written with the time it was signed`() = runTest {
+        val manager = manager(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            existingGroup = joinedGroup.copy(kicked = true),
+        )
+
+        manager.deliverInvitation()
+
+        val written = writtenGroups().single()
+        assertThat(written.invited).isTrue()
+        assertThat(written.joinedAtSecs).isEqualTo(INVITE_SENT_MS / 1000)
+    }
+
+    /**
+     * An admin re-invites a member and then kicks them again before the member's device has handled the
+     * invite. That kick was stored after the invite was signed, so it applies once the invite is handled.
+     */
+    @Test
+    fun `a kick stored after the invite was signed but before it was handled applies`() = runTest {
+        val manager = manager(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            existingGroup = joinedGroup.copy(kicked = true),
+            inviterApproved = true,
+        )
+        val kickStoredMs = INVITE_SENT_MS + 60_000
+        check(kickStoredMs < NOW_MS)
+
+        runCatching { manager.deliverInvitation() }
+
+        for (group in writtenGroups()) {
+            assertThat(kickPredatesJoining(kickStoredMs, group.joinedAtSecs)).isFalse()
+        }
+    }
+
+    private fun writtenGroups(): List<GroupInfo.ClosedGroupInfo> {
         val written = argumentCaptor<GroupInfo>()
         verify(mutableUserGroups, atLeastOnce()).set(written.capture())
-        val first = written.firstValue as GroupInfo.ClosedGroupInfo
-        assertThat(first.invited).isFalse()
-        assertThat(first.joinedAtSecs).isEqualTo(NOW_MS / 1000)
+        return written.allValues.map { it as GroupInfo.ClosedGroupInfo }
     }
 
     /**
@@ -339,6 +380,7 @@ class GroupManagerV2ImplTest {
         /** Hardcoded rather than read from libsession's native namespace, which unit tests cannot load. */
         const val GROUP_KEYS_NAMESPACE = 12
         const val NOW_MS = 1_700_001_000_000L
+        const val INVITE_SENT_MS = 1_700_000_500_000L
         const val MEMBERS_STORED = "members config stored"
         const val BATCH_SENT = "batch with the supplemental sent"
     }
