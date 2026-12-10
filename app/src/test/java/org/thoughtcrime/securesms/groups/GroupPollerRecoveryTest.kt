@@ -8,6 +8,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
@@ -108,6 +109,10 @@ class GroupPollerRecoveryTest {
     /** Thrown by the merge after the keys are loaded, as a failure to merge the info messages would be. */
     private var mergeFailure: Exception? = null
     private val membersMerged = mutableListOf<String>()
+    /** This is whether libsession asks for a rekey, read each time it is asked. */
+    private var needsRekey: () -> Boolean = { false }
+    /** This is the keys message of a rekey this device made that has not come back yet. */
+    private var pendingKeys: ByteArray? = null
     private var admin = true
     private var destroyed = false
     /** Kicked, but only after the poll's own check of the group: kicked while the poll is in flight. */
@@ -871,6 +876,86 @@ class GroupPollerRecoveryTest {
         assertEquals(emptyList(), synchronized(cursorWrites) { cursorWrites.toList() })
     }
 
+    // --- A rekey libsession asks for ---
+
+    /**
+     * An admin that libsession asks to rekey does so at the end of the poll, after the poll's members merge,
+     * so the new key goes to the members the poll brought.
+     */
+    @Test
+    fun `an admin asked to rekey does so after the poll's members merge`() = runBlocking {
+        needsRekey = { true }
+        pollAnswers[Namespaces.members] = { listOf(message("members-2")) }
+
+        assertTrue(poll().isSuccess)
+
+        verifyOrder {
+            configFactory.mergeGroupConfigMessages(
+                groupId,
+                any(),
+                any(),
+                match { members -> members.map { it.hash } == listOf("members-2") },
+                any(),
+            )
+            groupConfigs.rekey()
+        }
+        verify(exactly = 1) { groupConfigs.rekey() }
+    }
+
+    /**
+     * A keys message the backfill brings in can be the one that makes libsession ask. The same poll rekeys,
+     * since it asks only once the backfill has run.
+     */
+    @Test
+    fun `a rekey that a backfilled keys message asks for is made by the same poll`() = runBlocking {
+        retained.clear()
+        backfillAnswers[nodeA] = { listOf(message("keys-1", "keys-one")) }
+        needsRekey = { "keys-1" in retained }
+
+        assertTrue(poll().isSuccess)
+
+        assertTrue(backfillFetches() > 0)
+        verify(exactly = 1) { groupConfigs.rekey() }
+    }
+
+    /**
+     * A poll that did not take in everything it fetched is not level, so it does not rekey however much
+     * libsession asks.
+     */
+    @Test
+    fun `a poll that is not level does not rekey when asked`() = runBlocking {
+        needsRekey = { true }
+        mergeDropsOne = true
+        pollAnswers[Namespaces.members] = { listOf(message("members-2")) }
+
+        assertTrue(poll().isSuccess)
+
+        assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        verify(exactly = 0) { groupConfigs.rekey() }
+    }
+
+    /** A member is not asked by libsession, and does not rekey even if it were. */
+    @Test
+    fun `a member does not rekey when asked`() = runBlocking {
+        admin = false
+        needsRekey = { true }
+
+        assertTrue(poll().isSuccess)
+
+        verify(exactly = 0) { groupConfigs.rekey() }
+    }
+
+    /** Once a rekey is pending, later polls do not make another while libsession still asks. */
+    @Test
+    fun `a pending rekey is not made again by the next poll`() = runBlocking {
+        needsRekey = { true }
+
+        assertTrue(poll().isSuccess)
+        assertTrue(poll().isSuccess)
+
+        verify(exactly = 1) { groupConfigs.rekey() }
+    }
+
     // --- No timer held by a clock that moved backwards ---
 
     /** A hash re-stored and barred is re-stored again once the clock has moved back past the bar. */
@@ -983,6 +1068,8 @@ class GroupPollerRecoveryTest {
         every { keys.activeKeyMessages() } answers { retained.toMap() }
         every { keys.unretainedHashes() } answers { unretained.toList() }
         every { keys.size() } answers { keysCount }
+        every { keys.needsRekey() } answers { needsRekey() }
+        every { keys.pendingConfig() } answers { pendingKeys }
         // The fake does what libsession does: the returned hash takes the stored one's place, with the bytes.
         every { keys.replaceMessageHash(any(), any()) } answers {
             val stored = firstArg<String>()
@@ -1005,6 +1092,7 @@ class GroupPollerRecoveryTest {
         every { members.needsPush() } returns false
         every { members.push() } returns ConfigPush(listOf(Bytes("members-bytes".toByteArray())), 7L, emptyList())
         val configs = groupConfigs
+        every { configs.rekey() } answers { pendingKeys = "pending-rekey".toByteArray() }
         every { configs.groupKeys } returns keys
         every { configs.groupInfo } returns info
         every { configs.groupMembers } returns members

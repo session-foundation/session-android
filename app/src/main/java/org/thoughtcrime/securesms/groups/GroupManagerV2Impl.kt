@@ -96,7 +96,7 @@ data class MemberInvite(val id: AccountId, val shareHistory: Boolean)
  * A member invited with history gets every current key from the supplemental. A new key is only issued
  * when a member is invited without history, who must not be able to read what came before. Issuing a
  * supplemental does not call for a rekey of its own: once enough of them build up, libsession asks for one
- * after a merge.
+ * after a poll.
  */
 internal fun MutableGroupConfigs.issueKeysForInvites(invites: List<MemberInvite>): ByteArray? {
     val withHistory = invites.filter { it.shareHistory }.map { it.id.hexString }

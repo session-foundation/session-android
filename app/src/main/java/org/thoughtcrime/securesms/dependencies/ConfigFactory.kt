@@ -13,6 +13,7 @@ import network.loki.messenger.libsession_util.GroupInfoConfig
 import network.loki.messenger.libsession_util.GroupKeysConfig
 import network.loki.messenger.libsession_util.GroupMembersConfig
 import network.loki.messenger.libsession_util.MutableGroupKeysConfig
+import network.loki.messenger.libsession_util.ReadableGroupKeysConfig
 import network.loki.messenger.libsession_util.UserGroupsConfig
 import network.loki.messenger.libsession_util.UserProfile
 import network.loki.messenger.libsession_util.util.ConfigPush
@@ -34,6 +35,7 @@ import org.session.libsession.utilities.UserConfigType
 import org.session.libsession.utilities.UserConfigs
 import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.withGroupConfigs
+import org.session.libsession.utilities.withMutableGroupConfigs
 import org.session.libsession.utilities.withMutableUserConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.Log
@@ -465,15 +467,11 @@ class ConfigFactory @Inject constructor(
                 configs.groupMembers.merge(members.map { it.hash to it.data }.toTypedArray())
             }
 
-            // Rekeying after the info and members merge means the new key goes to the members as merged.
-            // The notification that follows a change is what has the uploader push the new keys message.
-            val rekeyed = configs.rekeyIfAsked(isAdmin = configs.groupKeys.admin())
-
             configs.dumpIfNeeded(clock)
 
             mergedCount = keysLoad.takenIn + infoMerged.size + membersMerged.size
 
-            val changed = keysLoad.gaveUsAKey || infoMerged.isNotEmpty() || membersMerged.isNotEmpty() || rekeyed
+            val changed = keysLoad.gaveUsAKey || infoMerged.isNotEmpty() || membersMerged.isNotEmpty()
             changed to changed
         }
 
@@ -720,21 +718,45 @@ private class GroupConfigsImpl(
 internal class KeysLoad(val takenIn: Int, val gaveUsAKey: Boolean)
 
 /**
- * Rekeys the group if libsession asks for it after a merge, and returns whether it did.
+ * Rekeys [groupId] if libsession asks for it and this device is level with the group's swarm, and returns
+ * whether it did.
+ *
+ * A rekey gives the new key to the members as this device sees them. The member whose invite made
+ * libsession ask may not be among them yet, because the supplemental and the member add are separate
+ * messages and can arrive in different polls. So [levelWithSwarm] has to say that the poll asking has taken
+ * in everything the swarm holds, info and members included. When it does not, nothing is done, and libsession
+ * asks again on a later poll.
+ *
+ * The configs are only opened for writing when there is a rekey to make. Releasing them reports a change
+ * whenever libsession asks, so opening them on every poll would have the uploader push again each time.
+ */
+internal fun ConfigFactoryProtocol.rekeyIfAskedWhenLevel(groupId: AccountId, levelWithSwarm: Boolean): Boolean {
+    if (!levelWithSwarm || getGroup(groupId)?.adminKey == null) return false
+    if (!withGroupConfigs(groupId) { it.groupKeys.asksForRekey() }) return false
+    return withMutableGroupConfigs(groupId) { it.rekeyIfAsked(isAdmin = true) }
+}
+
+/**
+ * Rekeys the group if libsession asks for it, and returns whether it did.
  *
  * libsession asks an admin to rekey when two keys share the newest generation, and when the supplementals
  * issued against the newest generation have come to outweigh its full rekey message. Only an admin can
  * rekey, so a member never does, whatever it is told.
- *
- * Nothing is done while a rekey is already waiting to come back from the swarm. libsession stops asking
- * for the size case by itself in that state, but it keeps asking for the shared generation until the new
- * message is loaded, and a second rekey before then would only replace the first.
  */
 internal fun MutableGroupConfigs.rekeyIfAsked(isAdmin: Boolean): Boolean {
-    if (!isAdmin || groupKeys.pendingConfig() != null || !groupKeys.needsRekey()) return false
+    if (!isAdmin || !groupKeys.asksForRekey()) return false
     rekey()
     return true
 }
+
+/**
+ * Whether libsession asks for a rekey that this device has not already made.
+ *
+ * It is false while a rekey this device made is waiting to come back from the swarm. libsession stops
+ * asking for the size case by itself in that state, but it keeps asking for the shared generation until
+ * the new message is loaded, and a second rekey before then would only replace the first.
+ */
+internal fun ReadableGroupKeysConfig.asksForRekey(): Boolean = pendingConfig() == null && needsRekey()
 
 /**
  * Loads [messages] into this keys config, in order.

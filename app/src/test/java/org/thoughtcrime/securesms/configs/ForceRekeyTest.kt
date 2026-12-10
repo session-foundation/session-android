@@ -41,7 +41,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The force-rekey of last resort, and what refuses it.
+ * The force-rekey of last resort, and what refuses it. The rekey libsession asks for is here too, since it
+ * takes the same level check.
  *
  * Every guard here produces the same visible result as doing nothing, so each test asserts on whether a
  * rekey was issued rather than on an absence of errors. A rekey is the one irreversible, every-member
@@ -570,6 +571,66 @@ class ForceRekeyTest {
      * The rekey runs inside the poll, and anything that escapes it is rethrown when the poll finishes, which
      * fails a poll whose merge and re-stores had already succeeded.
      */
+    /** An admin that libsession asks to rekey does so after a poll that left it level. */
+    @Test
+    fun `an admin asked to rekey does so after a level poll`() {
+        givenGroup(admin = true)
+        givenAskedToRekey()
+
+        assertTrue(forceRekey.rekeyIfAsked(groupId, completedPoll()))
+
+        verify(exactly = 1) { configs.rekey() }
+    }
+
+    /**
+     * The rekey libsession asks for takes the level mark of the poll that is asking, as the forced rekey
+     * does. A poll that has marked nothing, or an earlier poll's token, is refused while the mark is still
+     * present.
+     */
+    @Test
+    fun `a rekey libsession asks for needs the asking poll's level mark`() {
+        givenGroup(admin = true)
+        givenAskedToRekey()
+
+        assertFalse(forceRekey.rekeyIfAsked(groupId, forceRekey.beginPoll(groupId.hexString)))
+
+        val levelPoll = completedPoll()
+        val laterPoll = forceRekey.beginPoll(groupId.hexString)
+        assertTrue(forceRekey.localStateIsLevelWithSwarm(groupId.hexString))
+        assertFalse(forceRekey.rekeyIfAsked(groupId, levelPoll))
+        assertFalse(forceRekey.rekeyIfAsked(groupId, laterPoll))
+        verify(exactly = 0) { configs.rekey() }
+
+        assertTrue(forceRekey.rekeyIfAsked(groupId, completedPoll()))
+        verify(exactly = 1) { configs.rekey() }
+    }
+
+    /** Nothing is done without libsession asking, or while a rekey it asked for is still pending. */
+    @Test
+    fun `no rekey unless libsession asks and none is pending`() {
+        givenGroup(admin = true)
+        every { configs.groupKeys.pendingConfig() } returns null
+        every { configs.groupKeys.needsRekey() } returns false
+        assertFalse(forceRekey.rekeyIfAsked(groupId, completedPoll()))
+
+        every { configs.groupKeys.needsRekey() } returns true
+        every { configs.groupKeys.pendingConfig() } returns "pending".toByteArray()
+        assertFalse(forceRekey.rekeyIfAsked(groupId, completedPoll()))
+
+        verify(exactly = 0) { configs.rekey() }
+    }
+
+    /** A member does not rekey, even if libsession were to ask. */
+    @Test
+    fun `a member asked to rekey does not`() {
+        givenGroup(admin = false)
+        givenAskedToRekey()
+
+        assertFalse(forceRekey.rekeyIfAsked(groupId, completedPoll()))
+
+        verify(exactly = 0) { configs.rekey() }
+    }
+
     @Test
     fun `a rekey that throws does not escape`() {
         givenGroup(admin = true)
@@ -648,6 +709,11 @@ class ForceRekeyTest {
             mergedConfigMessagesForDiagnosticsOnly = true,
         )
         return token
+    }
+
+    private fun givenAskedToRekey() {
+        every { configs.groupKeys.needsRekey() } returns true
+        every { configs.groupKeys.pendingConfig() } returns null
     }
 
     private fun authFor(swarm: AccountId): SwarmAuth = mockk<SwarmAuth>().also {

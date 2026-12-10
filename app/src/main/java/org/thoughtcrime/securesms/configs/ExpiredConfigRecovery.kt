@@ -32,6 +32,7 @@ import org.thoughtcrime.securesms.api.snode.StoreMessageApi
 import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
 import org.thoughtcrime.securesms.api.swarm.SwarmApiRequest
 import org.thoughtcrime.securesms.api.swarm.execute
+import org.thoughtcrime.securesms.dependencies.rekeyIfAskedWhenLevel
 import org.thoughtcrime.securesms.util.AppVisibilityManager
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -1173,5 +1174,26 @@ class ExpiredConfigRecovery @Inject constructor(
         Log.w(TAG, "Force-rekeying $groupId: its keys are gone from the swarm and nobody here holds the bytes")
         configFactory.withMutableGroupConfigs(groupId) { configs -> configs.rekey() }
         return true
+    }
+
+    /**
+     * Rekeys [groupId] if libsession asks for it, once the poll [pollToken] names has left this device
+     * level with the swarm, and returns whether it did.
+     *
+     * The check is the forced rekey's, for the same reason: a rekey gives the new key to this device's view
+     * of the members, and a member added on the swarm but not yet merged here would be left out. A poll
+     * that is not level leaves the rekey to a later one, which libsession asks again.
+     *
+     * The poll calls this after its own merges and the backfill's, so a rekey that a backfilled keys message
+     * asks for is made here too, and nowhere else.
+     */
+    fun rekeyIfAsked(groupId: AccountId, pollToken: PollToken): Boolean = try {
+        configFactory.rekeyIfAskedWhenLevel(
+            groupId = groupId,
+            levelWithSwarm = localStateIsLevelWithSwarmAsOf(groupId.hexString, pollToken),
+        )
+    } catch (e: Exception) {
+        Log.e(TAG, "Rekey of $groupId that libsession asked for failed", e)
+        false
     }
 }

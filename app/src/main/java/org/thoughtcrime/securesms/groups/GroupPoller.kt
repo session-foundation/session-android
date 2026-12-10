@@ -382,6 +382,10 @@ class GroupPoller @AssistedInject constructor(
                             pollToken = pollToken,
                         )
 
+                        // After the forced rekey, so that a rekey it made is pending and is not made twice.
+                        // Like it, this needs the level mark that recordConfigMerge set for this poll.
+                        expiredConfigRecovery.rekeyIfAsked(groupId = groupId, pollToken = pollToken)
+
                     }
 
                     // Revoke message must be handled regardless, and at the end

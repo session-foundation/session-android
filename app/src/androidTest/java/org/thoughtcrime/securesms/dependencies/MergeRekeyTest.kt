@@ -46,13 +46,17 @@ import java.io.File
 
 /**
  * This runs the real [ConfigFactory.mergeGroupConfigMessages] on an admin's supplementals until libsession
- * asks for a rekey, and checks that the merge issues it.
+ * asks for a rekey, then the rekey a poll makes at its end, [rekeyIfAskedWhenLevel], on the same factory.
  *
  * libsession asks an admin to rekey once enough supplementals against the newest generation outweigh its
- * full rekey message. The merge must then rekey, and report a change, since the change notification is
- * what has the uploader push the new keys message. libsession stops asking while that rekey is pending,
- * and once it comes back the supplementals belong to an older generation, so the merge rekeys only once.
- * A member is never asked.
+ * full rekey message. The poll must then rekey, and report a change, since the change notification is what
+ * has the uploader push the new keys message. libsession stops asking while that rekey is pending, and once
+ * it comes back the supplementals belong to an older generation, so the poll rekeys only once. A member is
+ * never asked.
+ *
+ * The rekey has to reach the member whose invite made libsession ask. A poll that brings that member's add
+ * with the supplemental merges both before it rekeys, and a poll that is not level with the swarm does not
+ * rekey at all, so the member is not left out when the add comes in a later poll.
  *
  * The factory runs on the app's own database and clock, with a generated account whose login state is
  * kept in preferences of its own. The rows it writes to the config table are deleted afterwards.
@@ -66,6 +70,7 @@ class MergeRekeyTest {
 
     private val group = ED25519.generate(null)
     private val otherAdmin = ED25519.generate(null)
+    private val newMember = ED25519.generate(null)
     private val groupId = AccountId(IdPrefix.GROUP, group.pubKey.data)
     private val now = System.currentTimeMillis()
 
@@ -138,34 +143,34 @@ class MergeRekeyTest {
     @Test
     fun anAdminRekeysOnceWhenItsSupplementalsOutweighTheRekey() {
         start(asAdmin = true)
-        val (full, supplementals) = supplementalsOutweighingTheirRekey()
+        val (full, supplementals) = OtherAdminDevice().supplementalsOutweighingTheirRekey()
         assertEquals(-1, generation())
 
-        merge(full)
+        poll(full)
         awaitUpdates(1)
         assertEquals(0, generation())
 
-        // Short of the threshold, a merge changes nothing that needs pushing and does not rekey.
-        merge(*supplementals.dropLast(1).toTypedArray())
+        // Short of the threshold, a poll changes nothing that needs pushing and does not rekey.
+        poll(*supplementals.dropLast(1).toTypedArray())
         assertNull(pendingKeysMessage())
         settleThenAssertUpdates(1)
 
-        // The supplemental that crosses it makes the merge rekey and report the change.
-        merge(supplementals.last())
+        // The supplemental that crosses it makes the poll rekey and report the change.
+        poll(supplementals.last())
         val pending = pendingKeysMessage()
         assertNotNull(pending)
         awaitUpdates(2)
 
-        // A merge before the new message comes back does not rekey again.
-        merge(supplementals.first())
+        // A poll before the new message comes back does not rekey again.
+        poll(supplementals.first())
         assertArrayEquals(pending, pendingKeysMessage())
         settleThenAssertUpdates(2)
 
         // The new message comes back, as the uploader loads it once its store lands, and starts a new
-        // generation. The supplementals then count for the old one, so the next merge does not rekey.
+        // generation. The supplementals then count for the old one, so the next poll does not rekey.
         factory.withMutableGroupConfigs(groupId) { it.groupKeys.loadKey(pending!!, REKEY_HASH, now + 100_000) }
         assertEquals(1, generation())
-        merge(supplementals.first())
+        poll(supplementals.first())
         assertNull(pendingKeysMessage())
         factory.withGroupConfigs(groupId) { assertFalse(it.groupKeys.needsRekey()) }
     }
@@ -173,51 +178,155 @@ class MergeRekeyTest {
     @Test
     fun aMemberNeverRekeys() {
         start(asAdmin = false)
-        val (full, supplementals) = supplementalsOutweighingTheirRekey(alsoFor = account.accountId.hexString)
+        val (full, supplementals) = OtherAdminDevice(alsoFor = account.accountId.hexString)
+            .supplementalsOutweighingTheirRekey()
 
-        merge(full, *supplementals.toTypedArray())
+        poll(full, *supplementals.toTypedArray())
 
         assertEquals(0, generation())
         assertNull(pendingKeysMessage())
         factory.withGroupConfigs(groupId) { assertFalse(it.groupKeys.needsRekey()) }
     }
 
+    @Test
+    fun aRekeyReachesTheMemberAddedInTheSamePollAsTheSupplementalThatAskedForIt() {
+        start(asAdmin = true)
+        val otherDevice = OtherAdminDevice()
+        val (full, supplementals) = otherDevice.supplementalsOutweighingTheirRekey(lastFor = newMemberId)
+        poll(full, *supplementals.dropLast(1).toTypedArray())
+        assertNull(pendingKeysMessage())
+
+        // One poll brings the new member's supplemental, which crosses the threshold, and their add.
+        poll(keys = listOf(supplementals.last()), members = listOf(otherDevice.membersMessageAdding(newMemberId)))
+
+        assertNewMemberCanReadTheRekey()
+    }
+
+    @Test
+    fun aPollThatIsNotLevelLeavesTheRekeyToOneThatHasTheNewMember() {
+        start(asAdmin = true)
+        val otherDevice = OtherAdminDevice()
+        val (full, supplementals) = otherDevice.supplementalsOutweighingTheirRekey(lastFor = newMemberId)
+        poll(full, *supplementals.dropLast(1).toTypedArray())
+
+        // The supplemental arrives without the add, on a poll that did not take in all the swarm holds.
+        poll(supplementals.last(), levelWithSwarm = false)
+        assertNull(pendingKeysMessage())
+        factory.withGroupConfigs(groupId) { assertTrue(it.groupKeys.needsRekey()) }
+
+        // A later poll brings the add, is level, and rekeys.
+        poll(keys = emptyList(), members = listOf(otherDevice.membersMessageAdding(newMemberId)))
+
+        assertNewMemberCanReadTheRekey()
+    }
+
     /**
-     * Another admin device of the group rekeys, then issues a supplemental for each of a run of new members,
-     * until there are enough of them and they hold more bytes than the rekey. The test account is one of
-     * the members the rekey is for when [alsoFor] names it.
+     * The admin has a rekey pending, and the new member finds a key for themselves in it and can read what
+     * the admin sends with it.
      */
-    private fun supplementalsOutweighingTheirRekey(alsoFor: String? = null): Pair<ConfigMessage, List<ConfigMessage>> {
-        val info = GroupInfoConfig(group.pubKey.data, group.secretKey.data, null)
-        val members = GroupMembersConfig(group.pubKey.data, group.secretKey.data, null)
-        for (sessionId in listOfNotNull(sessionId(otherAdmin.pubKey.data), alsoFor)) {
-            members.set(members.getOrConstruct(sessionId))
-        }
-        val keys = GroupKeysConfig(
-            userSecretKey = otherAdmin.secretKey.data,
+    private fun assertNewMemberCanReadTheRekey() {
+        val pending = pendingKeysMessage()
+        assertNotNull(pending)
+
+        val memberInfo = GroupInfoConfig(group.pubKey.data, null, null)
+        val memberMembers = GroupMembersConfig(group.pubKey.data, null, null)
+        val memberKeys = GroupKeysConfig(
+            userSecretKey = newMember.secretKey.data,
             groupPublicKey = group.pubKey.data,
-            groupAdminKey = group.secretKey.data,
+            groupAdminKey = null,
             initialDump = null,
-            info = info,
-            members = members,
+            info = memberInfo,
+            members = memberMembers,
         )
-        val full = keys.rekey(info.pointer, members.pointer)
-        check(keys.loadKey(full, FULL_HASH, now))
+        assertTrue(memberKeys.loadKey(pending!!, REKEY_HASH, now + 100_000))
 
-        val supplementals = mutableListOf<ConfigMessage>()
-        var bytes = 0
-        while (supplementals.size < MIN_SUPPLEMENTALS || bytes <= full.size) {
-            val i = supplementals.size
-            val data = keys.supplementFor(listOf(sessionId(ED25519.generate(null).pubKey.data)))
-            bytes += data.size
-            supplementals += ConfigMessage("supplemental-$i", data, now + 1 + i)
+        val sent = factory.withGroupConfigs(groupId) { it.groupKeys.encrypt(PLAINTEXT) }
+        assertArrayEquals(PLAINTEXT, memberKeys.decrypt(sent)?.first)
+    }
+
+    /**
+     * Another admin device of the group. The test account is one of the members its rekey is for when
+     * [alsoFor] names it.
+     */
+    private inner class OtherAdminDevice(alsoFor: String? = null) {
+        private val info = GroupInfoConfig(group.pubKey.data, group.secretKey.data, null)
+        private val members = GroupMembersConfig(group.pubKey.data, group.secretKey.data, null)
+        private val keys: GroupKeysConfig
+
+        init {
+            for (sessionId in listOfNotNull(sessionId(otherAdmin.pubKey.data), alsoFor)) {
+                members.set(members.getOrConstruct(sessionId))
+            }
+            keys = GroupKeysConfig(
+                userSecretKey = otherAdmin.secretKey.data,
+                groupPublicKey = group.pubKey.data,
+                groupAdminKey = group.secretKey.data,
+                initialDump = null,
+                info = info,
+                members = members,
+            )
         }
-        return ConfigMessage(FULL_HASH, full, now) to supplementals
+
+        /**
+         * This rekeys, then issues a supplemental for each of a run of new members, until there are enough
+         * of them and they hold more bytes than the rekey. The last one is for [lastFor] when it is given,
+         * and is the one that crosses the threshold.
+         */
+        fun supplementalsOutweighingTheirRekey(lastFor: String? = null): Pair<ConfigMessage, List<ConfigMessage>> {
+            val fullMessage = fullRekey()
+            val full = fullMessage.data
+
+            val last = lastFor?.let { keys.supplementFor(listOf(it)) }
+            val supplementals = mutableListOf<ConfigMessage>()
+            fun add(data: ByteArray) {
+                supplementals += ConfigMessage("supplemental-${supplementals.size}", data, now + 1 + supplementals.size)
+            }
+
+            // Every supplemental for one member is the same size, so issuing others until [last] would
+            // cross the threshold leaves them short of it on their own.
+            val count = if (last == null) MIN_SUPPLEMENTALS else MIN_SUPPLEMENTALS - 1
+            var bytes = 0
+            while (supplementals.size < count || bytes + (last?.size ?: 0) <= full.size) {
+                val data = keys.supplementFor(listOf(sessionId(ED25519.generate(null).pubKey.data)))
+                bytes += data.size
+                add(data)
+            }
+            last?.let(::add)
+            return fullMessage to supplementals
+        }
+
+        /** This rekeys, and returns the keys message the rekey stores. */
+        fun fullRekey(): ConfigMessage {
+            val full = keys.rekey(info.pointer, members.pointer)
+            check(keys.loadKey(full, FULL_HASH, now))
+            return ConfigMessage(FULL_HASH, full, now)
+        }
+
+        /** This adds [sessionId] to the members and returns the members message it pushes. */
+        fun membersMessageAdding(sessionId: String): ConfigMessage {
+            members.set(members.getOrConstruct(sessionId))
+            val push = members.push()
+            return ConfigMessage(MEMBERS_HASH, push.messages.single().data, now + 50_000)
+        }
     }
 
-    private fun merge(vararg keys: ConfigMessage) {
-        factory.mergeGroupConfigMessages(groupId, keys.toList(), emptyList(), emptyList())
+    /**
+     * One poll: the real merge of [keys] and [members], then the rekey a poll makes at its end, given
+     * whether the poll left this device level with the swarm.
+     */
+    private fun poll(
+        keys: List<ConfigMessage>,
+        members: List<ConfigMessage> = emptyList(),
+        levelWithSwarm: Boolean = true,
+    ) {
+        factory.mergeGroupConfigMessages(groupId, keys, emptyList(), members)
+        factory.rekeyIfAskedWhenLevel(groupId, levelWithSwarm)
     }
+
+    private fun poll(vararg keys: ConfigMessage, levelWithSwarm: Boolean = true) =
+        poll(keys.toList(), levelWithSwarm = levelWithSwarm)
+
+    private val newMemberId get() = sessionId(newMember.pubKey.data)
 
     private fun generation() = factory.withGroupConfigs(groupId) { it.groupKeys.currentGeneration() }
 
@@ -251,6 +360,8 @@ class MergeRekeyTest {
         const val PREFIX = "merge_rekey_test_"
         const val FULL_HASH = "keys-1"
         const val REKEY_HASH = "keys-2"
+        const val MEMBERS_HASH = "members-1"
+        val PLAINTEXT = "sent with the new key".toByteArray()
         const val GROUP_NAME = "A group"
         /** This mirrors libsession's own minimum, which the wrapper does not expose. */
         const val MIN_SUPPLEMENTALS = 5
