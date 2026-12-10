@@ -134,6 +134,12 @@ class GroupManagerV2Impl @Inject constructor(
     private val dispatcher = Dispatchers.Default
 
     /**
+     * The group keys namespace, read when it is needed and replaceable in tests, because libsession's
+     * [Namespace] is a native class that a JVM unit test cannot load.
+     */
+    internal var groupKeysNamespace: () -> Int = { Namespace.GROUP_KEYS() }
+
+    /**
      * Require admin access to a group, and return the admin key.
      *
      * @throws IllegalArgumentException if the group does not exist or no admin key is found.
@@ -293,6 +299,7 @@ class GroupManagerV2Impl @Inject constructor(
         val groupAuth = OwnedSwarmAuth.ofClosedGroup(group, adminKey)
 
         val batchApis = mutableListOf<SnodeApi<*>>()
+        var supplemental: ByteArray? = null
 
         val subAccountTokens = configFactory.withMutableGroupConfigs(group) { configs ->
             for ((id, shareHistory) in memberInvites) {
@@ -327,20 +334,7 @@ class GroupManagerV2Impl @Inject constructor(
                 configs.groupMembers.set(toSet)
             }
 
-            configs.issueKeysForInvites(memberInvites)?.let { supplemental ->
-                batchApis.add(
-                    storeSnodeMessageApiFactory.create(
-                        namespace = Namespace.GROUP_KEYS(),
-                        message = SnodeMessage(
-                            recipient = group.hexString,
-                            data = Base64.encodeBytes(supplemental),
-                            ttl = SnodeMessage.CONFIG_TTL,
-                            timestamp = clock.currentTimeMillis(),
-                        ),
-                        auth = groupAuth,
-                    )
-                )
-            }
+            supplemental = configs.issueKeysForInvites(memberInvites)
 
             memberInvites.map { configs.groupKeys.getSubAccountToken(it.id.hexString) }
         }
@@ -353,6 +347,28 @@ class GroupManagerV2Impl @Inject constructor(
 
         // Call the API
         try {
+            supplemental?.let { data ->
+                // Another admin device that polls the supplemental may rekey once it has merged it, and the
+                // rekey goes to the members it can see. The members config naming the new members is
+                // stored first, so a device that finds the supplemental on the swarm finds them too.
+                check(configFactory.waitUntilGroupConfigsPushed(group)) {
+                    "The members config was not stored before the supplemental"
+                }
+                batchApis.add(
+                    0,
+                    storeSnodeMessageApiFactory.create(
+                        namespace = groupKeysNamespace(),
+                        message = SnodeMessage(
+                            recipient = group.hexString,
+                            data = Base64.encodeBytes(data),
+                            ttl = SnodeMessage.CONFIG_TTL,
+                            timestamp = clock.currentTimeMillis(),
+                        ),
+                        auth = groupAuth,
+                    ),
+                )
+            }
+
             val response = swarmApiExecutor.execute(SwarmApiRequest(
                 swarmPubKeyHex = group.hexString,
                 api = batchApiFactory.createFromApis(batchApis)

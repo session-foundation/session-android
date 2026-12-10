@@ -2,13 +2,20 @@ package org.thoughtcrime.securesms.groups
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import network.loki.messenger.libsession_util.MutableGroupInfoConfig
+import network.loki.messenger.libsession_util.MutableGroupKeysConfig
+import network.loki.messenger.libsession_util.MutableGroupMembersConfig
 import network.loki.messenger.libsession_util.MutableUserGroupsConfig
 import network.loki.messenger.libsession_util.PRIORITY_VISIBLE
 import network.loki.messenger.libsession_util.ReadableUserGroupsConfig
 import network.loki.messenger.libsession_util.util.Bytes
 import network.loki.messenger.libsession_util.util.GroupInfo
+import network.loki.messenger.libsession_util.util.GroupMember
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,10 +24,17 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import network.loki.messenger.libsession_util.util.KeyPair
 import org.session.libsession.database.StorageProtocol
+import org.session.libsession.messaging.groups.GroupInviteException
 import org.session.libsession.messaging.groups.GroupScope
+import org.session.libsession.messaging.jobs.JobQueue
 import org.session.libsession.messaging.sending_receiving.MessageSender
+import org.thoughtcrime.securesms.api.snode.BatchApi
 import org.thoughtcrime.securesms.api.snode.DeleteMessageApi
+import org.thoughtcrime.securesms.api.snode.SnodeApi
+import org.thoughtcrime.securesms.api.snode.StoreMessageApi
 import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
+import org.session.libsession.utilities.ConfigUpdateNotification
+import org.session.libsession.utilities.MutableGroupConfigs
 import org.session.libsession.utilities.MutableUserConfigs
 import org.session.libsession.utilities.UserConfigs
 import org.session.libsession.messaging.messages.Destination
@@ -58,6 +72,22 @@ class GroupManagerV2ImplTest {
     private lateinit var messageSender: MessageSender
     private lateinit var swarmApiExecutor: SwarmApiExecutor
 
+    // What an invitation stores, and in what order.
+    private val supplementalStore: StoreMessageApi = mock()
+    private val storeSnodeMessageApiFactory: StoreMessageApi.Factory = mock {
+        on { create(any(), any(), any()) } doReturn supplementalStore
+    }
+    private val batched = mutableListOf<SnodeApi<*>>()
+    private val batchApiFactory: BatchApi.Factory = mock {
+        on { createFromApis(any()) } doAnswer {
+            batched += it.getArgument<List<SnodeApi<*>>>(0)
+            mock<BatchApi>()
+        }
+    }
+    private val jobQueue: JobQueue = mock()
+    private val events = mutableListOf<String>()
+    private var membersConfigStored = false
+
     /**
      * [existingGroup] is what the user's own config already holds for this group, or null when the
      * invitation is genuinely the first one.
@@ -70,7 +100,10 @@ class GroupManagerV2ImplTest {
             on { getClosedGroup(groupId.hexString) } doReturn existingGroup
         }
 
-        val userConfigs: UserConfigs = mock { on { userGroups } doReturn readableUserGroups }
+        val userConfigs: UserConfigs = mock {
+            on { userGroups } doReturn readableUserGroups
+            on { contacts } doReturn mock()
+        }
         val mutableUserConfigs: MutableUserConfigs = mock { on { userGroups } doReturn mutableUserGroups }
 
         configFactory = mock {
@@ -116,11 +149,11 @@ class GroupManagerV2ImplTest {
             inviteContactJobFactory = mock(),
             swarmApiExecutor = swarmApiExecutor,
             deleteMessageApiFactory = mock { on { create(any(), any()) } doReturn mock() },
-            storeSnodeMessageApiFactory = mock(),
+            storeSnodeMessageApiFactory = storeSnodeMessageApiFactory,
             unrevokeSubKeyApiFactory = mock(),
-            batchApiFactory = mock(),
-            jobQueue = mock(),
-        )
+            batchApiFactory = batchApiFactory,
+            jobQueue = { jobQueue },
+        ).also { it.groupKeysNamespace = { GROUP_KEYS_NAMESPACE } }
     }
 
     private suspend fun GroupManagerV2Impl.deliverInvitation() {
@@ -194,5 +227,93 @@ class GroupManagerV2ImplTest {
         // An admin's membership is not established by an invite response - they write it themselves.
         verify(messageSender, never()).sendNonDurably(any(), any<Destination>(), any(), any())
         verify(swarmApiExecutor).send(any(), any())
+    }
+
+    /**
+     * An admin invites a member with history. The uploader stores the members config a while after the
+     * invite changes it, and the batch carrying the supplemental goes only after that, so another admin
+     * device that finds the supplemental finds the member too.
+     */
+    @Test
+    fun `an invite with history stores the members config before the supplemental`() = runTest {
+        val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        val manager = manager(scope = scope, existingGroup = administeredGroup)
+        givenGroupConfigs(scope, uploaderStoresMembers = true)
+
+        manager.reinviteMembers(groupId, listOf(MemberInvite(newMember, shareHistory = true)))
+
+        assertThat(batched.first()).isSameInstanceAs(supplementalStore)
+        assertThat(events).containsExactly(MEMBERS_STORED, BATCH_SENT).inOrder()
+    }
+
+    /** If the members config is never stored, the invite fails and the supplemental is not sent. */
+    @Test
+    fun `an invite with history whose members config is not stored sends no supplemental`() = runTest {
+        val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        val manager = manager(scope = scope, existingGroup = administeredGroup)
+        givenGroupConfigs(scope, uploaderStoresMembers = false)
+
+        val failure = runCatching {
+            manager.reinviteMembers(groupId, listOf(MemberInvite(newMember, shareHistory = true)))
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(GroupInviteException::class.java)
+        assertThat(events).isEmpty()
+    }
+
+    private val administeredGroup get() = joinedGroup.copy(adminKey = Bytes(ByteArray(64) { 3 }))
+
+    private val newMember = AccountId("05" + "12".repeat(32))
+
+    /**
+     * The group's configs, and the uploader as the invite sees it: when [uploaderStoresMembers], a second
+     * after each change the members config is stored and the change reported.
+     */
+    private fun givenGroupConfigs(scope: CoroutineScope, uploaderStoresMembers: Boolean) {
+        // A member the configs already hold as having accepted, so the invite writes nothing to them through
+        // libsession's native member, which a unit test cannot load. A failed invite looks them up again to
+        // mark them failed, and finds nothing, for the same reason.
+        val member = mock<GroupMember>()
+        val members: MutableGroupMembersConfig = mock {
+            on { get(newMember.hexString) } doReturnConsecutively listOf(member, null)
+            on { status(member) } doReturn GroupMember.Status.INVITE_ACCEPTED
+            on { needsPush() } doAnswer { !membersConfigStored }
+        }
+        val info: MutableGroupInfoConfig = mock { on { needsPush() } doReturn false }
+        val keys: MutableGroupKeysConfig = mock {
+            on { supplementFor(any()) } doReturn "supplemental".toByteArray()
+            on { getSubAccountToken(any(), any(), any()) } doReturn ByteArray(36)
+        }
+        val groupConfigs: MutableGroupConfigs = mock {
+            on { groupMembers } doReturn members
+            on { groupInfo } doReturn info
+            on { groupKeys } doReturn keys
+        }
+        val notifications = MutableSharedFlow<ConfigUpdateNotification>(extraBufferCapacity = 16)
+        whenever(configFactory.configUpdateNotifications).thenReturn(notifications)
+        whenever(configFactory.dangerouslyAccessGroupConfigs(groupId)).thenReturn(groupConfigs to {})
+        whenever(configFactory.dangerouslyAccessMutableGroupConfigs(groupId)).thenReturn(groupConfigs to {
+            if (uploaderStoresMembers) {
+                scope.launch {
+                    delay(1_000)
+                    membersConfigStored = true
+                    events += MEMBERS_STORED
+                    notifications.emit(ConfigUpdateNotification.GroupConfigsUpdated(groupId, fromMerge = false))
+                }
+            }
+        })
+        swarmApiExecutor.stub {
+            onBlocking { send(any(), any()) } doAnswer {
+                events += BATCH_SENT
+                BatchApi.Response(emptyList())
+            }
+        }
+    }
+
+    private companion object {
+        /** Hardcoded rather than read from libsession's native namespace, which unit tests cannot load. */
+        const val GROUP_KEYS_NAMESPACE = 12
+        const val MEMBERS_STORED = "members config stored"
+        const val BATCH_SENT = "batch with the supplemental sent"
     }
 }
