@@ -43,6 +43,7 @@ import org.session.libsession.network.SnodeClock
 import org.session.libsession.snode.OwnedSwarmAuth
 import org.session.libsession.snode.SnodeMessage
 import org.session.libsession.utilities.Address
+import org.session.libsession.utilities.MutableGroupConfigs
 import org.session.libsession.utilities.StringSubstitutionConstants.GROUP_NAME_KEY
 import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.recipients.Recipient
@@ -87,6 +88,24 @@ import kotlin.time.Duration.Companion.seconds
 private const val TAG = "GroupManagerV2Impl"
 
 data class MemberInvite(val id: AccountId, val shareHistory: Boolean)
+
+/**
+ * Gives the keys to the members in [invites], and returns the supplemental to store if any of them were
+ * invited with history.
+ *
+ * A member invited with history gets every current key from the supplemental. A new key is only issued
+ * when a member is invited without history, who must not be able to read what came before. Issuing a
+ * supplemental does not call for a rekey of its own: once enough of them build up, libsession asks for one
+ * after a merge.
+ */
+internal fun MutableGroupConfigs.issueKeysForInvites(invites: List<MemberInvite>): ByteArray? {
+    val withHistory = invites.filter { it.shareHistory }.map { it.id.hexString }
+    val supplemental = if (withHistory.isEmpty()) null else groupKeys.supplementFor(withHistory)
+    if (invites.any { !it.shareHistory }) {
+        rekey()
+    }
+    return supplemental
+}
 
 @Singleton
 class GroupManagerV2Impl @Inject constructor(
@@ -276,8 +295,6 @@ class GroupManagerV2Impl @Inject constructor(
         val batchApis = mutableListOf<SnodeApi<*>>()
 
         val subAccountTokens = configFactory.withMutableGroupConfigs(group) { configs ->
-            val shareHistoryHexes = mutableListOf<String>()
-
             for ((id, shareHistory) in memberInvites) {
                 val hex = id.hexString
 
@@ -297,8 +314,6 @@ class GroupManagerV2Impl @Inject constructor(
                         member.setSupplement(shareHistory)
                     }
 
-                if (shareHistory) shareHistoryHexes += hex
-
                 // Someone who has already accepted must not be dragged back to "invited": this runs
                 // for a re-invite too, and the member state we hold is the newer truth. InviteContactsJob
                 // writes the send result over this a moment later, and skips the same members for the
@@ -312,14 +327,13 @@ class GroupManagerV2Impl @Inject constructor(
                 configs.groupMembers.set(toSet)
             }
 
-            if (shareHistoryHexes.isNotEmpty()) {
-                val memberKey = configs.groupKeys.supplementFor(shareHistoryHexes)
+            configs.issueKeysForInvites(memberInvites)?.let { supplemental ->
                 batchApis.add(
                     storeSnodeMessageApiFactory.create(
                         namespace = Namespace.GROUP_KEYS(),
                         message = SnodeMessage(
                             recipient = group.hexString,
-                            data = Base64.encodeBytes(memberKey),
+                            data = Base64.encodeBytes(supplemental),
                             ttl = SnodeMessage.CONFIG_TTL,
                             timestamp = clock.currentTimeMillis(),
                         ),
@@ -328,7 +342,6 @@ class GroupManagerV2Impl @Inject constructor(
                 )
             }
 
-            configs.rekey()
             memberInvites.map { configs.groupKeys.getSubAccountToken(it.id.hexString) }
         }
 
