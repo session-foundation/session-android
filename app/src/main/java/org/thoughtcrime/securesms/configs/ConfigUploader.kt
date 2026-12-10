@@ -3,11 +3,14 @@ package org.thoughtcrime.securesms.configs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
@@ -123,23 +126,7 @@ class ConfigUploader @Inject constructor(
             }
 
             launch {
-                merge(
-                    // When the onion request path changes, we need to examine all the groups
-                    // and push the pending configs for them
-                    pathBecomesAvailable().flatMapLatest {
-                        configFactory.withUserConfigs { configs -> configs.userGroups.allClosedGroupInfo() }
-                            .asSequence()
-                            .filter { !it.destroyed && !it.kicked }
-                            .map { AccountId(it.groupAccountId) }
-                            .asFlow()
-                    },
-
-                    // Or, when a group config is updated, we need to push the changes for that group
-                    configFactory.configUpdateNotifications
-                        .filterIsInstance<ConfigUpdateNotification.GroupConfigsUpdated>()
-                        .map { it.groupId }
-                        .debounce(1000L)
-                ).collect { groupId ->
+                groupsToPush().collect { groupId ->
                     try {
                         retryWithUniformInterval {
                             pushGroupConfigsChangesIfNeeded(groupId)
@@ -153,6 +140,31 @@ class ConfigUploader @Inject constructor(
             }
         }
     }
+
+    /**
+     * The groups whose configs should be pushed, each as it becomes due.
+     *
+     * Each group's changes are debounced on their own. A change to one group must not hold back or drop
+     * the push of another that changed just before it: a rekey or a member change waits on that push.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal fun groupsToPush(): Flow<AccountId> = merge(
+        // When the onion request path changes, we need to examine all the groups
+        // and push the pending configs for them
+        pathBecomesAvailable().flatMapLatest {
+            configFactory.withUserConfigs { configs -> configs.userGroups.allClosedGroupInfo() }
+                .asSequence()
+                .filter { !it.destroyed && !it.kicked }
+                .map { AccountId(it.groupAccountId) }
+                .asFlow()
+        },
+
+        // Or, when a group config is updated, we need to push the changes for that group
+        configFactory.configUpdateNotifications
+            .filterIsInstance<ConfigUpdateNotification.GroupConfigsUpdated>()
+            .map { it.groupId }
+            .debouncePerGroup(GROUP_PUSH_DEBOUNCE_MS)
+    )
 
     private suspend fun pushGroupConfigsChangesIfNeeded(groupId: AccountId) {
         // Only admin can push group configs
@@ -396,3 +408,22 @@ class ConfigUploader @Inject constructor(
         )
     }
 }
+
+/**
+ * Emits each group a while after its last change, waiting [timeoutMs] from each change to that group.
+ *
+ * This is a debounce kept per group. A plain debounce over the whole stream emits only the last group of
+ * a burst, so a group that changed just before another would not be emitted until it changed again.
+ */
+internal fun Flow<AccountId>.debouncePerGroup(timeoutMs: Long): Flow<AccountId> = channelFlow {
+    val waiting = HashMap<AccountId, Job>()
+    collect { groupId ->
+        waiting[groupId]?.cancel()
+        waiting[groupId] = launch {
+            delay(timeoutMs)
+            send(groupId)
+        }
+    }
+}
+
+private const val GROUP_PUSH_DEBOUNCE_MS = 1000L
