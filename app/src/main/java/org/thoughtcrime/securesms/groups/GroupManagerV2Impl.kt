@@ -93,15 +93,22 @@ data class MemberInvite(val id: AccountId, val shareHistory: Boolean)
  * Gives the keys to the members in [invites], and returns the supplemental to store if any of them were
  * invited with history.
  *
- * A member invited with history gets every current key from the supplemental. A new key is only issued
+ * A member invited with history gets the keys this device holds from the supplemental. A new key is issued
  * when a member is invited without history, who must not be able to read what came before. Issuing a
- * supplemental does not call for a rekey of its own: once enough of them build up, libsession asks for one
- * after a poll.
+ * supplemental does not otherwise call for a rekey of its own: once enough of them build up, libsession
+ * asks for one after a poll.
+ *
+ * The exception is a rekey still waiting to come back from the swarm, such as the one that follows removing
+ * a member. Its key is not yet one this device holds, so the supplemental leaves it out, and a member
+ * re-invited with history before it comes back would have nothing to read the group with. A rekey here
+ * gives that member the newest key. It has the same generation as the pending one, so if that one has
+ * already reached the swarm the two collide once both are loaded, and libsession then asks for the rekey
+ * that settles it.
  */
 internal fun MutableGroupConfigs.issueKeysForInvites(invites: List<MemberInvite>): ByteArray? {
     val withHistory = invites.filter { it.shareHistory }.map { it.id.hexString }
     val supplemental = if (withHistory.isEmpty()) null else groupKeys.supplementFor(withHistory)
-    if (invites.any { !it.shareHistory }) {
+    if (invites.any { !it.shareHistory } || (supplemental != null && groupKeys.pendingConfig() != null)) {
         rekey()
     }
     return supplemental

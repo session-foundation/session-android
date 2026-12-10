@@ -41,6 +41,8 @@ import org.session.libsignal.utilities.IdPrefix
 import org.thoughtcrime.securesms.auth.LoggedInState
 import org.thoughtcrime.securesms.auth.LoginStateRepository
 import org.thoughtcrime.securesms.database.ConfigDatabase
+import org.thoughtcrime.securesms.groups.MemberInvite
+import org.thoughtcrime.securesms.groups.issueKeysForInvites
 import org.thoughtcrime.securesms.preferences.SharedPreferenceStorage
 import java.io.File
 
@@ -217,6 +219,30 @@ class MergeRekeyTest {
         // A later poll brings the add, is level, and rekeys.
         poll(keys = emptyList(), members = listOf(otherDevice.membersMessageAdding(newMemberId)))
 
+        assertNewMemberCanReadTheRekey()
+    }
+
+    /**
+     * An admin removes a member, which rekeys, and re-invites them with history before that rekey has come
+     * back. The supplemental carries only the keys the admin holds, so the invite rekeys as well, and the
+     * member can read what the admin sends with the newest key.
+     */
+    @Test
+    fun aMemberReinvitedWithHistoryWhileARekeyIsPendingCanReadTheNewKey() {
+        start(asAdmin = true)
+        poll(OtherAdminDevice().fullRekey())
+
+        factory.withMutableGroupConfigs(groupId) { it.rekey() }
+        val removalRekey = pendingKeysMessage()
+        assertNotNull(removalRekey)
+
+        val supplemental = factory.withMutableGroupConfigs(groupId) { configs ->
+            configs.groupMembers.set(configs.groupMembers.getOrConstruct(newMemberId))
+            configs.issueKeysForInvites(listOf(MemberInvite(AccountId(newMemberId), shareHistory = true)))
+        }
+
+        assertNotNull(supplemental)
+        assertFalse(removalRekey!!.contentEquals(pendingKeysMessage()))
         assertNewMemberCanReadTheRekey()
     }
 

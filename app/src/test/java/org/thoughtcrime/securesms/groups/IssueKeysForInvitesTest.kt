@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 
 /**
  * The keys an invitation gives its members: a supplemental for those invited with history, and a new key
- * only when someone is invited without it.
+ * when someone is invited without it, or when a rekey is pending that the supplemental cannot carry.
  */
 class IssueKeysForInvitesTest {
 
@@ -23,6 +23,7 @@ class IssueKeysForInvitesTest {
 
     private val keys = mockk<MutableGroupKeysConfig>().also {
         every { it.supplementFor(any()) } returns supplemental
+        every { it.pendingConfig() } returns null
     }
     private val configs = mockk<MutableGroupConfigs>(relaxUnitFun = true).also {
         every { it.groupKeys } returns keys
@@ -43,6 +44,17 @@ class IssueKeysForInvitesTest {
 
         assertNull(sent)
         verify(exactly = 0) { keys.supplementFor(any()) }
+        verify(exactly = 1) { configs.rekey() }
+    }
+
+    @Test
+    fun `an invite with history while a rekey is pending sends a supplemental and rekeys`() {
+        every { keys.pendingConfig() } returns "pending rekey".toByteArray()
+
+        val sent = configs.issueKeysForInvites(listOf(MemberInvite(withHistory, shareHistory = true)))
+
+        assertContentEquals(supplemental, sent)
+        verify(exactly = 1) { keys.supplementFor(listOf(withHistory.hexString)) }
         verify(exactly = 1) { configs.rekey() }
     }
 
