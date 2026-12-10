@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import network.loki.messenger.libsession_util.MutableGroupKeysConfig
 import network.loki.messenger.libsession_util.Namespace
 import network.loki.messenger.libsession_util.util.ConfigPush
 import org.session.libsession.database.StorageProtocol
@@ -147,6 +148,9 @@ class ConfigUploader @Inject constructor(
      * Each group's changes are debounced on their own. A change to one group must not hold back or drop
      * the push of another that changed just before it: a rekey or a member change waits on that push.
      */
+    /** The namespace group keys messages are stored in. Tests on the JVM set it, as it is read from libsession. */
+    internal var groupKeysNamespace: () -> Int = { Namespace.GROUP_KEYS() }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     internal fun groupsToPush(): Flow<AccountId> = merge(
         // When the onion request path changes, we need to examine all the groups
@@ -236,7 +240,7 @@ class ConfigUploader @Inject constructor(
                 SnodeApiRequest(
                     snode = snode,
                     api = storeMessageApiFactory.create(
-                        namespace = Namespace.GROUP_KEYS(),
+                        namespace = groupKeysNamespace(),
                         message = SnodeMessage(
                             auth.accountId.hexString,
                             Base64.encodeBytes(push),
@@ -272,16 +276,16 @@ class ConfigUploader @Inject constructor(
         val infoPushResult = infoConfigHashTask?.await()
 
         // Confirm the push
+        val storedKeys = keysPush
         groupConfigAccess { configs ->
             memberPushResult?.let { (push, result) -> configs.groupMembers.confirmPushed(push.seqNo, result.hashes.toTypedArray()) }
             infoPushResult?.let { (push, result) -> configs.groupInfo.confirmPushed(push.seqNo, result.hashes.toTypedArray()) }
-            keysPushResult?.let { (hashes, timestamp) ->
-                val pendingConfig = configs.groupKeys.pendingConfig()
-                if (pendingConfig != null) {
-                    for (hash in hashes) {
-                        configs.groupKeys.loadKey(pendingConfig, hash, timestamp.toEpochMilli())
-                    }
-                }
+            if (storedKeys != null && keysPushResult != null) {
+                configs.groupKeys.loadStoredKeysMessage(
+                    stored = storedKeys,
+                    hashes = keysPushResult.hashes,
+                    timestampMs = keysPushResult.timestamp.toEpochMilli(),
+                )
             }
         }
 
@@ -406,6 +410,21 @@ class ConfigUploader @Inject constructor(
             hashes = map { it.hash },
             timestamp = first().timestamp
         )
+    }
+}
+
+/**
+ * Loads the keys message the uploader stored, under each hash the swarm returned for it.
+ *
+ * This is the message that was stored, which need not be the one pending now. A rekey made while the store
+ * was in flight, such as an invite's while an earlier rekey is pending, replaces the pending message. Loading
+ * that one instead would record it under a hash it was never stored at, and it would never be stored, so the
+ * admin would encrypt with a key no member is given. Loaded this way, the newer rekey stays pending and is
+ * pushed after this confirmation, which reports a change to the group.
+ */
+internal fun MutableGroupKeysConfig.loadStoredKeysMessage(stored: ByteArray, hashes: List<String>, timestampMs: Long) {
+    for (hash in hashes) {
+        loadKey(stored, hash, timestampMs)
     }
 }
 

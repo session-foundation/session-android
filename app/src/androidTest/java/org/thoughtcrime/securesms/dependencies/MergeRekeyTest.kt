@@ -39,6 +39,7 @@ import org.session.libsession.utilities.withMutableUserConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.IdPrefix
 import org.thoughtcrime.securesms.auth.LoggedInState
+import org.thoughtcrime.securesms.configs.loadStoredKeysMessage
 import org.thoughtcrime.securesms.auth.LoginStateRepository
 import org.thoughtcrime.securesms.database.ConfigDatabase
 import org.thoughtcrime.securesms.groups.MemberInvite
@@ -244,6 +245,40 @@ class MergeRekeyTest {
         assertNotNull(supplemental)
         assertFalse(removalRekey!!.contentEquals(pendingKeysMessage()))
         assertNewMemberCanReadTheRekey()
+    }
+
+    /**
+     * The uploader stores a pending rekey, and the admin adds a member and rekeys again before the store
+     * comes back, as an invite with history does while a rekey is pending. Loading
+     * the stored message under its hash gives the admin that message's key, leaves the second rekey pending
+     * to be pushed in turn, and reports a change so that the uploader pushes it.
+     */
+    @Test
+    fun aRekeyMadeWhileAnotherIsStoredStaysPendingOnceTheStoredOneIsLoaded() {
+        start(asAdmin = true)
+        poll(OtherAdminDevice().fullRekey())
+
+        factory.withMutableGroupConfigs(groupId) { it.rekey() }
+        val stored = pendingKeysMessage()!!
+        val storedKey = factory.withGroupConfigs(groupId) { it.groupKeys.pendingKey() }!!
+
+        factory.withMutableGroupConfigs(groupId) { configs ->
+            configs.groupMembers.set(configs.groupMembers.getOrConstruct(newMemberId))
+            configs.rekey()
+        }
+        val second = pendingKeysMessage()!!
+        assertFalse(stored.contentEquals(second))
+        // The rekeys' own reports arrive from a coroutine, so they are let in before counting from here.
+        Thread.sleep(SETTLE_MS)
+        val updatesBefore = updateCount()
+
+        factory.withMutableGroupConfigs(groupId) {
+            it.groupKeys.loadStoredKeysMessage(stored, listOf(REKEY_HASH), now + 100_000)
+        }
+
+        assertTrue(factory.withGroupConfigs(groupId) { it.groupKeys.keys() }.any { it.contentEquals(storedKey) })
+        assertArrayEquals(second, pendingKeysMessage())
+        awaitUpdates(updatesBefore + 1)
     }
 
     /**
