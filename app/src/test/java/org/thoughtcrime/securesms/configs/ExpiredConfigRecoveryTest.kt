@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -208,6 +209,7 @@ class ExpiredConfigRecoveryTest {
             swarmPubKeyHex = userId.hexString,
             pollToken = recovery.beginPoll(userId.hexString),
             tookEverythingIn = false,
+            refetchedFromStart = false,
             mergedConfigMessagesForDiagnosticsOnly = true,
         )
 
@@ -218,9 +220,9 @@ class ExpiredConfigRecoveryTest {
     }
 
     /**
-     * The part that matters most and the one a per-poll check misses: the withdrawal has to be sticky for
-     * the session. Like the test above, this pins the store's reaction; the merge decision that triggers
-     * the withdrawal is tested in GroupConfigMergeTest.
+     * The part that matters most and the one a per-poll check misses: the withdrawal has to outlast a clean
+     * poll that did not fetch the config from the start. Like the test above, this pins the store's
+     * reaction; the merge decision that triggers the withdrawal is tested in GroupConfigMergeTest.
      *
      * A message we couldn't merge is never offered again — the dedup table marks a hash as seen before
      * the merge is attempted, and the poller's `lastHash` advances on a successful *fetch* — so the very
@@ -234,6 +236,7 @@ class ExpiredConfigRecoveryTest {
             swarmPubKeyHex = userId.hexString,
             pollToken = recovery.beginPoll(userId.hexString),
             tookEverythingIn = false,
+            refetchedFromStart = false,
             mergedConfigMessagesForDiagnosticsOnly = true,
         )
 
@@ -243,6 +246,53 @@ class ExpiredConfigRecoveryTest {
 
         assertStoreCount(0)
         assertRecoveryStillReachable()
+    }
+
+    /**
+     * After a failed merge the next poll fetches the config from the start. Each such fetch that fails
+     * again doubles the wait before the next, up to a cap, and the retries do not stop at the cap.
+     */
+    @Test
+    fun `fetches from the start that keep failing wait a doubling delay, capped`() {
+        val swarm = userId.hexString
+        fun failedMerge(refetchedFromStart: Boolean) = recovery.recordConfigMerge(
+            swarmPubKeyHex = swarm,
+            pollToken = recovery.beginPoll(swarm),
+            tookEverythingIn = false,
+            refetchedFromStart = refetchedFromStart,
+            mergedConfigMessagesForDiagnosticsOnly = true,
+        )
+
+        assertFalse(recovery.refetchConfigFromStartIsDue(swarm))
+        failedMerge(refetchedFromStart = false)
+        assertTrue(recovery.refetchConfigFromStartIsDue(swarm))
+
+        val waits = generateSequence(1.minutes.inWholeMilliseconds) { minOf(it * 2, 60.minutes.inWholeMilliseconds) }
+        for (wait in waits.take(9)) {
+            failedMerge(refetchedFromStart = true)
+            now += wait - 1
+            assertFalse(recovery.refetchConfigFromStartIsDue(swarm))
+            now += 1
+            assertTrue(recovery.refetchConfigFromStartIsDue(swarm))
+        }
+    }
+
+    /** A fetch from the start that takes everything in ends the re-fetching and makes the swarm level. */
+    @Test
+    fun `a fetch from the start that takes everything in makes the swarm level`() {
+        val swarm = userId.hexString
+        recovery.markMergeIncompleteForSwarm(swarm)
+
+        recovery.recordConfigMerge(
+            swarmPubKeyHex = swarm,
+            pollToken = recovery.beginPoll(swarm),
+            tookEverythingIn = true,
+            refetchedFromStart = true,
+            mergedConfigMessagesForDiagnosticsOnly = true,
+        )
+
+        assertTrue(recovery.localStateIsLevelWithSwarm(swarm))
+        assertFalse(recovery.refetchConfigFromStartIsDue(swarm))
     }
 
     /**

@@ -5,6 +5,8 @@ import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import org.thoughtcrime.securesms.database.ReceivedMessageHashDatabase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -67,6 +69,10 @@ class UserPollerRecoveryTest {
     private val answers = mutableMapOf<Int, List<RetrieveMessageResponse.Message>>()
     private var mergeTakesIn: (Int) -> Int = { it }
     private val stores = mutableListOf<Int>()
+    /** Each retrieve the poll made, as its namespace and the cursor it fetched from. */
+    private val fetches = mutableListOf<Pair<Int, String?>>()
+    private val cursors = Cursors()
+    private val seenHashes = mockk<ReceivedMessageHashDatabase>(relaxed = true)
 
     private val configFactory = mockk<ConfigFactoryProtocol>(relaxed = true)
     private val swarmApiExecutor = mockk<SwarmApiExecutor>()
@@ -85,6 +91,7 @@ class UserPollerRecoveryTest {
         val retrieves = HashMap<RetrieveMessageApi, Int>()
         val retrieveFactory = mockk<RetrieveMessageApi.Factory>()
         every { retrieveFactory.create(any(), any(), any(), any()) } answers {
+            synchronized(fetches) { fetches += firstArg<Int>() to thirdArg<String?>() }
             mockk<RetrieveMessageApi>().also { synchronized(retrieves) { retrieves[it] = firstArg() } }
         }
         val storeFactory = mockk<StoreMessageApi.Factory>()
@@ -152,11 +159,11 @@ class UserPollerRecoveryTest {
         poller = Poller(
             configFactory = configFactory,
             storage = storage,
-            lokiApiDatabase = Cursors(),
+            lokiApiDatabase = cursors,
             prefs = prefs,
             networkConnectivity = offline,
             snodeClock = clock,
-            receivedMessageHashDatabase = mockk(relaxed = true),
+            receivedMessageHashDatabase = seenHashes,
             processor = mockk(relaxed = true),
             messageParser = mockk(relaxed = true),
             retrieveMessageFactory = retrieveFactory,
@@ -213,15 +220,48 @@ class UserPollerRecoveryTest {
         assertEquals(emptyList(), stores)
     }
 
+    /**
+     * A poll whose merge failed withdraws the user's swarm. The next poll resets the cursors and the seen
+     * hashes of the config namespaces only, so it fetches every config message again and takes them in,
+     * while the chat namespace keeps its place. It is level again.
+     */
+    @Test
+    fun `after a failed merge the next user poll fetches the config from the start and is level`() = runBlocking {
+        val configNamespaces = UserConfigType.entries.map(Namespaces::of)
+        answers[Namespaces.of(UserConfigType.CONTACTS)] = listOf(message("c-2"), message("c-3"))
+        answers[Namespaces.messages] = listOf(message("m-1"))
+        mergeTakesIn = { it - 1 }
+        poll()
+        assertFalse(recovery.localStateIsLevelWithSwarm(userId.hexString))
+        assertEquals(emptyList(), cursors.resets)
+
+        mergeTakesIn = { it }
+        synchronized(fetches) { fetches.clear() }
+        poll()
+
+        assertEquals(listOf(configNamespaces.toSet()), cursors.resets)
+        verify(exactly = 1) {
+            seenHashes.removeAllByPublicKeyAndNamespaces(userId.hexString, *configNamespaces.toIntArray())
+        }
+        assertEquals(listOf<String?>(null), fetches.filter { it.first in configNamespaces }.map { it.second }.distinct())
+        assertEquals(listOf<String?>("m-1"), fetches.filter { it.first == Namespaces.messages }.map { it.second })
+        assertTrue(recovery.localStateIsLevelWithSwarm(userId.hexString))
+    }
+
     private suspend fun poll() = withTimeout(10_000) { poller.manualPollOnce() }
 
-    /** Cursor writes, guarded by the production [LastMessageHashResets]; nothing here resets them. */
+    /** The user's cursors per namespace, guarded by the production [LastMessageHashResets]. */
     private class Cursors(
         rest: LokiAPIDatabaseProtocol = mockk(relaxed = true),
     ) : LokiAPIDatabaseProtocol by rest {
         private val guard = LastMessageHashResets()
+        private val cursors = HashMap<Int, String>()
 
-        override fun getLastMessageHashValue(snode: Snode, publicKey: String, namespace: Int): String? = null
+        /** Each reset of some of the user's namespaces, as the namespaces it reset. */
+        val resets = mutableListOf<Set<Int>>()
+
+        override fun getLastMessageHashValue(snode: Snode, publicKey: String, namespace: Int): String? =
+            synchronized(cursors) { cursors[namespace] }
 
         override fun lastMessageHashEpoch(): LastMessageHashEpoch = guard.epoch()
 
@@ -231,7 +271,15 @@ class UserPollerRecoveryTest {
             newValue: String,
             namespace: Int,
             since: LastMessageHashEpoch,
-        ): Boolean = guard.writeUnlessResetSince(publicKey, since) {}
+        ): Boolean = guard.writeUnlessResetSince(publicKey, since) {
+            synchronized(cursors) { cursors[namespace] = newValue }
+        }
+
+        override fun clearLastMessageHashesInNamespaces(publicKey: String, vararg namespaces: Int) =
+            guard.reset(publicKey) {
+                synchronized(cursors) { namespaces.forEach(cursors::remove) }
+                resets += namespaces.toSet()
+            }
     }
 
     /**

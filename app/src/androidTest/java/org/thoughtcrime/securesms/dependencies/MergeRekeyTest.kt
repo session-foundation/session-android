@@ -224,6 +224,40 @@ class MergeRekeyTest {
     }
 
     /**
+     * After a merge fails, a poll fetches the config from the start and hands the merge every message it has
+     * already merged. Each counts as taken in, keys included, so that poll can be level, and merging them
+     * again changes nothing.
+     */
+    @Test
+    fun configMessagesMergedAgainAreAllTakenInAndChangeNothing() {
+        start(asAdmin = true)
+        val otherDevice = OtherAdminDevice()
+        val (full, supplementals) = otherDevice.supplementalsOutweighingTheirRekey()
+        val keys = listOf(full) + supplementals.take(2)
+        val info = listOf(otherDevice.infoMessageRenaming(GROUP_NAME))
+        val members = listOf(otherDevice.membersMessageAdding(newMemberId))
+        val given = keys.size + info.size + members.size
+
+        fun state() = factory.withGroupConfigs(groupId) { configs ->
+            listOf(
+                configs.groupKeys.currentGeneration(),
+                configs.groupKeys.activeHashes().sorted(),
+                configs.groupKeys.keys().map { it.toList() },
+                configs.groupInfo.getName(),
+                configs.groupInfo.activeHashes().sorted(),
+                configs.groupMembers.all().map { it.accountId() }.sorted(),
+                configs.groupMembers.activeHashes().sorted(),
+            )
+        }
+
+        assertEquals(given, factory.mergeGroupConfigMessages(groupId, keys, info, members))
+        val merged = state()
+
+        assertEquals(given, factory.mergeGroupConfigMessages(groupId, keys, info, members))
+        assertEquals(merged, state())
+    }
+
+    /**
      * libsession asks for a rekey that this device has not made, as after a poll that was not level. The
      * uploader opens the configs for writing to look for something to push and finds nothing; that reports
      * no change, so it is not woken again for as long as the request stands.
@@ -387,6 +421,13 @@ class MergeRekeyTest {
             return ConfigMessage(FULL_HASH, full, now)
         }
 
+        /** This renames the group and returns the info message it pushes. */
+        fun infoMessageRenaming(name: String): ConfigMessage {
+            info.setName(name)
+            val push = info.push()
+            return ConfigMessage(INFO_HASH, push.messages.single().data, now + 40_000)
+        }
+
         /** This adds [sessionId] to the members and returns the members message it pushes. */
         fun membersMessageAdding(sessionId: String): ConfigMessage {
             members.set(members.getOrConstruct(sessionId))
@@ -445,6 +486,7 @@ class MergeRekeyTest {
         const val PREFIX = "merge_rekey_test_"
         const val FULL_HASH = "keys-1"
         const val REKEY_HASH = "keys-2"
+        const val INFO_HASH = "info-1"
         const val MEMBERS_HASH = "members-1"
         val PLAINTEXT = "sent with the new key".toByteArray()
         const val GROUP_NAME = "A group"

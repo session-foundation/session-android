@@ -34,7 +34,6 @@ import org.thoughtcrime.securesms.api.swarm.SwarmApiRequest
 import org.thoughtcrime.securesms.api.swarm.execute
 import org.thoughtcrime.securesms.dependencies.rekeyIfAskedWhenLevel
 import org.thoughtcrime.securesms.util.AppVisibilityManager
-import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -93,6 +92,19 @@ private val RECOVERY_RETRY_BACKOFF_MS = 60.seconds.inWholeMilliseconds
 
 /** Upper bound on the *interval* — deliberately not a bound on attempts. See above. */
 private val RECOVERY_RETRY_BACKOFF_CEILING_MS = 30.minutes.inWholeMilliseconds
+
+/**
+ * The wait before fetching a swarm's config messages from the start again, after such a fetch also failed
+ * to merge. It doubles with each one that fails, up to [CONFIG_REFETCH_RETRY_CEILING_MS]. The first re-fetch
+ * after a failed merge waits for nothing but the next poll.
+ *
+ * Most failures pass: an info or members message encrypted with a key not loaded yet merges once the key is.
+ * One that never merges stops being fetched once it expires or is replaced, so the retries end.
+ */
+private val CONFIG_REFETCH_RETRY_MS = 1.minutes.inWholeMilliseconds
+
+/** Upper bound on the wait between re-fetches, not on how many are made. */
+private val CONFIG_REFETCH_RETRY_CEILING_MS = 60.minutes.inWholeMilliseconds
 
 /**
  * How long a successfully re-stored hash stays barred from being re-stored again.
@@ -267,20 +279,43 @@ class ExpiredConfigRecovery @Inject constructor(
         PollToken(nextPollToken.incrementAndGet()).also { currentPollTokens[swarmPubKeyHex] = it }
 
     /**
-     * Swarms where a poll this session failed to take in everything it fetched.
+     * Swarms where a poll failed to take in everything it fetched, and that wait for a poll to fetch their
+     * config messages again from the start.
      *
-     * Sticky for the session, and that is the point. A config message we couldn't merge is not
-     * offered to us again: the dedup table marks a hash as seen before the merge is attempted, and the
-     * poller's `lastHash` advances on a successful *fetch*, so the swarm won't return it on the next
-     * poll either. So the very next poll looks completely clean while local state is still missing what
-     * that message carried — and without this, it would mark the swarm level and authorise a re-store.
+     * A config message we couldn't merge is not offered to us again: the dedup table marks a hash as seen
+     * before the merge is attempted, and the poller's `lastHash` advances on a successful *fetch*, so the
+     * swarm won't return it on the next poll either. So the very next poll looks completely clean while
+     * local state is still missing what that message carried, and it must not mark the swarm level.
      *
-     * Recording it once and refusing for the rest of the session is the cheap, correct answer: recovery
-     * is a best-effort repair, so deferring it to the next app start costs almost nothing, whereas
-     * acting on a view we know to be incomplete is the thing the guard exists to prevent.
+     * Only a poll that fetched the swarm's config messages from the start and merged them all may. Until
+     * then the swarm stays withdrawn, so this device makes no recovery and no rekey for it. A poll asks
+     * [refetchConfigFromStartIsDue] whether to make that fetch.
+     *
+     * This is held in memory only, so a restart forgets a withdrawal whose re-fetch has not yet succeeded.
      */
-    private val swarmsWithIncompleteMerge =
-        Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private val pendingConfigRefetches = ConcurrentHashMap<String, ConfigRefetch>()
+
+    /** When a swarm's merge last failed, and how many fetches from the start have failed since. */
+    private class ConfigRefetch(val failedAt: Long, val failedRefetches: Int) {
+        /** The first re-fetch waits for nothing. After that the wait doubles with each failed one, capped. */
+        val waitMs: Long
+            get() = if (failedRefetches == 0) 0 else minOf(
+                CONFIG_REFETCH_RETRY_CEILING_MS,
+                CONFIG_REFETCH_RETRY_MS shl (failedRefetches - 1).coerceAtMost(20),
+            )
+    }
+
+    /**
+     * Whether a poll of [swarmPubKeyHex] that is starting should fetch the swarm's config messages from
+     * the start, because an earlier merge failed and the wait since has passed.
+     *
+     * A poll that is told yes resets the cursors of the swarm's config namespaces, and of nothing else, so
+     * no chat message is fetched twice. It then tells [recordConfigMerge] that it fetched from the start.
+     */
+    fun refetchConfigFromStartIsDue(swarmPubKeyHex: String): Boolean {
+        val refetch = pendingConfigRefetches[swarmPubKeyHex] ?: return false
+        return hasLapsed(refetch.failedAt, refetch.waitMs, clock.currentTimeMillis())
+    }
 
     /**
      * Hashes claimed by a recovery round, so that a hash reported missing again, by a concurrent poll or
@@ -357,17 +392,26 @@ class ExpiredConfigRecovery @Inject constructor(
     /**
      * Records the outcome of a poll's config merge: level with [swarmPubKeyHex] if it took in everything it
      * fetched, withdrawn from recovery if it did not. The one place a poller decides between the two.
+     *
+     * @param refetchedFromStart whether this poll fetched the swarm's config messages from the start, as
+     *  [refetchConfigFromStartIsDue] asked it to. Only such a poll can make a withdrawn swarm level again.
      */
     fun recordConfigMerge(
         swarmPubKeyHex: String,
         pollToken: PollToken,
         tookEverythingIn: Boolean,
+        refetchedFromStart: Boolean,
         mergedConfigMessagesForDiagnosticsOnly: Boolean,
     ) {
         if (tookEverythingIn) {
-            markLocalStateLevelWithSwarm(swarmPubKeyHex, pollToken, mergedConfigMessagesForDiagnosticsOnly)
+            markLocalStateLevelWithSwarm(
+                swarmPubKeyHex = swarmPubKeyHex,
+                pollToken = pollToken,
+                mergedConfigMessagesForDiagnosticsOnly = mergedConfigMessagesForDiagnosticsOnly,
+                refetchedFromStart = refetchedFromStart,
+            )
         } else {
-            markMergeIncompleteForSwarm(swarmPubKeyHex)
+            markMergeIncompleteForSwarm(swarmPubKeyHex, refetchedFromStart = refetchedFromStart)
         }
     }
 
@@ -375,11 +419,15 @@ class ExpiredConfigRecovery @Inject constructor(
         swarmPubKeyHex: String,
         pollToken: PollToken,
         mergedConfigMessagesForDiagnosticsOnly: Boolean,
+        refetchedFromStart: Boolean = false,
     ) {
-        // An earlier poll this session already lost something we can never be offered again, so a clean
-        // poll now doesn't mean what it looks like it means. See [swarmsWithIncompleteMerge].
-        if (swarmPubKeyHex in swarmsWithIncompleteMerge) {
-            return
+        // An earlier poll lost something it will not be offered again, so only a poll that fetched the
+        // config messages from the start and took them all in shows we are level. See
+        // [pendingConfigRefetches].
+        if (pendingConfigRefetches.containsKey(swarmPubKeyHex)) {
+            if (!refetchedFromStart) return
+            Log.i(TAG, "Fetched the config messages from the start and took them all in; level again")
+            pendingConfigRefetches.remove(swarmPubKeyHex)
         }
 
         Log.d(
@@ -394,13 +442,21 @@ class ExpiredConfigRecovery @Inject constructor(
      * Records that a poll of [swarmPubKeyHex] did not take in everything it fetched — a merge that
      * threw, or one that skipped a message it couldn't parse and returned normally.
      *
-     * This is not merely the absence of [markLocalStateLevelWithSwarm]: it withdraws the swarm for the rest
-     * of the session, because the message we missed will not come back. See [swarmsWithIncompleteMerge].
+     * This is not merely the absence of [markLocalStateLevelWithSwarm]: it withdraws the swarm until a poll
+     * fetches its config messages from the start and takes them all in, because the message we missed will
+     * not come back otherwise. See [pendingConfigRefetches]. A failed fetch from the start lengthens the wait
+     * before the next one; a failure on an ordinary poll leaves the wait as it was.
      */
-    fun markMergeIncompleteForSwarm(swarmPubKeyHex: String) {
-        Log.w(TAG, "A poll didn't take in everything it fetched; no recovery this session")
-        swarmsWithIncompleteMerge.add(swarmPubKeyHex)
+    fun markMergeIncompleteForSwarm(swarmPubKeyHex: String, refetchedFromStart: Boolean = false) {
         swarmsLevelWithLocalState.remove(swarmPubKeyHex)
+        val earlier = pendingConfigRefetches[swarmPubKeyHex]
+        val failedRefetches = (earlier?.failedRefetches ?: 0) + if (refetchedFromStart) 1 else 0
+        pendingConfigRefetches[swarmPubKeyHex] = ConfigRefetch(
+            failedAt = if (refetchedFromStart || earlier == null) clock.currentTimeMillis() else earlier.failedAt,
+            failedRefetches = failedRefetches,
+        )
+        Log.w(TAG, "A poll didn't take in everything it fetched; fetching the config messages again " +
+                "($failedRefetches failed re-fetches so far)")
     }
 
     /**

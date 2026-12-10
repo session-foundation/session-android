@@ -957,6 +957,68 @@ class GroupPollerRecoveryTest {
         verify(exactly = 1) { groupConfigs.rekey() }
     }
 
+    // --- Fetching the config again after a failed merge ---
+
+    /**
+     * A poll whose merge failed withdraws the swarm. The next poll resets the cursors of the keys, info and
+     * members namespaces, and of no other, so it fetches the config from the start and no chat message twice.
+     * It takes everything in and is level again, so the rekey libsession asks for is made.
+     */
+    @Test
+    fun `after a failed merge the next poll fetches the config from the start and is level`() = runBlocking {
+        pollAnswers[Namespaces.members] = { listOf(message("members-2")) }
+        mergeDropsOne = true
+        assertTrue(poll().isSuccess)
+        assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        assertEquals(emptyList<Set<Int>>(), cursors.resets)
+
+        mergeDropsOne = false
+        needsRekey = { true }
+        synchronized(retrieves) { retrieves.clear() }
+        assertTrue(poll().isSuccess)
+
+        assertEquals(listOf(setOf(Namespaces.keys, Namespaces.info, Namespaces.members)), cursors.resets)
+        val keysCursors = synchronized(retrieves) {
+            retrieves.values.filter { it.first == Namespaces.keys }.mapTo(mutableSetOf()) { it.second }
+        }
+        assertEquals(setOf<String?>(""), keysCursors)
+        assertTrue(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        verify(exactly = 1) { groupConfigs.rekey() }
+    }
+
+    /**
+     * A fetch from the start whose merge fails again is retried only after a wait. A poll in that wait is an
+     * ordinary one: it fetches nothing new and comes back empty, and the swarm stays withdrawn, as it does
+     * while time passes with no poll. The next poll after the wait fetches from the start again and, taking
+     * everything in, is level.
+     */
+    @Test
+    fun `a failed fetch from the start is retried after a wait, and nothing else makes the swarm level`() =
+        runBlocking {
+            pollAnswers[Namespaces.members] = { listOf(message("members-2")) }
+            mergeDropsOne = true
+            assertTrue(poll().isSuccess)
+            assertTrue(poll().isSuccess)
+            assertEquals(1, cursors.resets.size)
+
+            mergeDropsOne = false
+            pollAnswers[Namespaces.members] = { emptyList() }
+            assertTrue(poll().isSuccess)
+            assertEquals(1, cursors.resets.size)
+            assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+
+            now += 1.minutes.inWholeMilliseconds - 1
+            assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+            assertTrue(poll().isSuccess)
+            assertEquals(1, cursors.resets.size)
+            assertFalse(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+
+            now += 1
+            assertTrue(poll().isSuccess)
+            assertEquals(2, cursors.resets.size)
+            assertTrue(recovery.localStateIsLevelWithSwarm(groupId.hexString))
+        }
+
     // --- Kicks ---
 
     /**
@@ -1053,8 +1115,15 @@ class GroupPollerRecoveryTest {
     ) : LokiAPIDatabaseProtocol by rest {
         private val guard = LastMessageHashResets()
 
+        /** Each reset of some of this group's namespaces, as the namespaces it reset. */
+        val resets = mutableListOf<Set<Int>>()
+
         override fun getLastMessageHashValue(snode: Snode, publicKey: String, namespace: Int): String? =
-            if (publicKey == groupId.hexString && namespace == Namespaces.keys) "keys-cursor" else null
+            if (publicKey == groupId.hexString && namespace == Namespaces.keys && resets.isEmpty()) "keys-cursor"
+            else null
+
+        override fun clearLastMessageHashesInNamespaces(publicKey: String, vararg namespaces: Int) =
+            guard.reset(publicKey) { if (publicKey == groupId.hexString) resets += namespaces.toSet() }
 
         override fun lastMessageHashEpoch(): LastMessageHashEpoch = guard.epoch()
 

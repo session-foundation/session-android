@@ -137,6 +137,7 @@ class GroupConfigMergeTest {
         swarmPubKeyHex = swarm,
         pollToken = recovery.beginPoll(swarm),
         tookEverythingIn = count.tookEverythingIn,
+        refetchedFromStart = false,
         mergedConfigMessagesForDiagnosticsOnly = count.given > 0,
     )
 }

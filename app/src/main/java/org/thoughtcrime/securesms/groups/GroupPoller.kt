@@ -106,6 +106,19 @@ class GroupPoller @AssistedInject constructor(
         // swarm's current poll, so carrying a token past its poll cannot get back in — see [PollToken].
         val pollToken = expiredConfigRecovery.beginPoll(groupId.hexString)
 
+        // After a merge that failed, a later poll fetches the config namespaces from the start, so the
+        // message that failed is offered again. The chat namespaces keep their place. Done before the cursor
+        // epoch is taken, so this poll still saves its own cursors.
+        val refetchingConfig = expiredConfigRecovery.refetchConfigFromStartIsDue(groupId.hexString)
+        if (refetchingConfig) {
+            lokiApiDatabase.clearLastMessageHashesInNamespaces(
+                groupId.hexString,
+                namespaces.keys,
+                namespaces.info,
+                namespaces.members,
+            )
+        }
+
         // Before any cursor is read, so a reset made while this poll is in flight keeps it from writing
         // its position back.
         val cursorEpoch = lokiApiDatabase.lastMessageHashEpoch()
@@ -347,6 +360,7 @@ class GroupPoller @AssistedInject constructor(
                             swarmPubKeyHex = groupId.hexString,
                             pollToken = pollToken,
                             tookEverythingIn = tookEverythingIn,
+                            refetchedFromStart = refetchingConfig,
                             mergedConfigMessagesForDiagnosticsOnly = keysMessage.isNotEmpty() ||
                                     infoMessage.isNotEmpty() ||
                                     membersMessage.isNotEmpty(),

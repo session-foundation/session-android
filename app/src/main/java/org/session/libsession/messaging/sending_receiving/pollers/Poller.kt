@@ -204,11 +204,23 @@ class Poller @Inject constructor(
     }
 
     private suspend fun poll(snode: Snode) = supervisorScope {
+        val userAuth = requireNotNull(storage.userAuth)
+
+        // After a merge that failed, a later poll fetches the config namespaces from the start, so the
+        // message that failed is offered again. Their seen hashes go too, or every message fetched again
+        // would be skipped as already seen. The chat namespace keeps its place and its seen hashes, so no
+        // message is processed twice. Done before the cursor epoch is taken, so this poll still saves its
+        // own cursors.
+        val refetchingConfig = expiredConfigRecovery.refetchConfigFromStartIsDue(userAuth.accountId.hexString)
+        if (refetchingConfig) {
+            val configNamespaces = UserConfigType.entries.map(namespaces::of).toIntArray()
+            lokiApiDatabase.clearLastMessageHashesInNamespaces(userPublicKey, *configNamespaces)
+            receivedMessageHashDatabase.removeAllByPublicKeyAndNamespaces(userPublicKey, *configNamespaces)
+        }
+
         // Before any cursor is read, so a reset made while this poll is in flight keeps it from writing
         // its position back.
         val cursorEpoch = lokiApiDatabase.lastMessageHashEpoch()
-
-        val userAuth = requireNotNull(storage.userAuth)
 
         // At the top of the poll, not at the mark below — see GroupPoller.doPollOnce for why the minting
         // site is the part that matters.
@@ -377,6 +389,7 @@ class Poller @Inject constructor(
             swarmPubKeyHex = userAuth.accountId.hexString,
             pollToken = pollToken,
             tookEverythingIn = tookEverythingIn,
+            refetchedFromStart = refetchingConfig,
             mergedConfigMessagesForDiagnosticsOnly = mergedAnyConfig,
         )
 
