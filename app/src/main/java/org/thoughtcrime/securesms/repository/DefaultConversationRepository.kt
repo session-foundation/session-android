@@ -71,6 +71,8 @@ import org.thoughtcrime.securesms.database.model.MessageId
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.database.model.ThreadRecord
 import org.thoughtcrime.securesms.dependencies.ConfigFactory
+import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.countSentMessageForRecoveryBanner
+import org.thoughtcrime.securesms.preferences.PreferenceStorage
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.util.castAwayType
 import org.thoughtcrime.securesms.util.get
@@ -107,6 +109,7 @@ class DefaultConversationRepository @Inject constructor(
     private val unbanUserApiFactory: UnbanUserApi.Factory,
     private val deleteUserMessageApiFactory: DeleteUserMessagesApi.Factory,
     private val json: Json,
+    private val prefStorage: PreferenceStorage,
 ) : ConversationRepository {
 
     // HomeViewModel starts collecting this (through observeConversationList) on the main thread as
@@ -287,6 +290,7 @@ class DefaultConversationRepository @Inject constructor(
                 proFeatures = message.proFeatures
             )!!
 
+            prefStorage.countSentMessageForRecoveryBanner(contact)
             message.id = MessageId(
                 smsDb.insertMessageOutbox(
                     contactThreadId,

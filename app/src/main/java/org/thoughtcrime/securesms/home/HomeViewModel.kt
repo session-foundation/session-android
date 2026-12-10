@@ -53,6 +53,7 @@ import org.thoughtcrime.securesms.notifications.NotificationPreferences.PUSH_ENA
 import org.thoughtcrime.securesms.groups.OpenGroupManager
 import org.thoughtcrime.securesms.links.LinkType
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER
+import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.RECOVERY_BANNER_SENT_COUNT
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_VIEWED_SEED
 import org.thoughtcrime.securesms.preferences.AppPreferences
 import org.thoughtcrime.securesms.preferences.PreferenceStorage
@@ -677,7 +678,9 @@ class HomeViewModel @Inject constructor(
     private fun shouldShowRecoveryPasswordBanner(): Boolean {
         if (prefStorage[HAS_VIEWED_SEED]) return false
         if (prefStorage[HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER]) return true
-        if (!mmsSmsDatabase.hasSentAtLeast(RECOVERY_BANNER_SENT_MESSAGES)) return false
+        // The two counts are not added together, so that no message is counted twice.
+        if (prefStorage[RECOVERY_BANNER_SENT_COUNT] < RECOVERY_BANNER_SENT_MESSAGES &&
+            !mmsSmsDatabase.hasSentAtLeast(RECOVERY_BANNER_SENT_MESSAGES)) return false
 
         prefStorage[HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER] = true
         return true
