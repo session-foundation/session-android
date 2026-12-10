@@ -465,11 +465,15 @@ class ConfigFactory @Inject constructor(
                 configs.groupMembers.merge(members.map { it.hash to it.data }.toTypedArray())
             }
 
+            // Rekeying after the info and members merge means the new key goes to the members as merged.
+            // The notification that follows a change is what has the uploader push the new keys message.
+            val rekeyed = configs.rekeyIfAsked(isAdmin = configs.groupKeys.admin())
+
             configs.dumpIfNeeded(clock)
 
             mergedCount = keysLoad.takenIn + infoMerged.size + membersMerged.size
 
-            val changed = keysLoad.gaveUsAKey || infoMerged.isNotEmpty() || membersMerged.isNotEmpty()
+            val changed = keysLoad.gaveUsAKey || infoMerged.isNotEmpty() || membersMerged.isNotEmpty() || rekeyed
             changed to changed
         }
 
@@ -714,6 +718,23 @@ private class GroupConfigsImpl(
     }
 }
 internal class KeysLoad(val takenIn: Int, val gaveUsAKey: Boolean)
+
+/**
+ * Rekeys the group if libsession asks for it after a merge, and returns whether it did.
+ *
+ * libsession asks an admin to rekey when two keys share the newest generation, and when the supplementals
+ * issued against the newest generation have come to outweigh its full rekey message. Only an admin can
+ * rekey, so a member never does, whatever it is told.
+ *
+ * Nothing is done while a rekey is already waiting to come back from the swarm. libsession stops asking
+ * for the size case by itself in that state, but it keeps asking for the shared generation until the new
+ * message is loaded, and a second rekey before then would only replace the first.
+ */
+internal fun MutableGroupConfigs.rekeyIfAsked(isAdmin: Boolean): Boolean {
+    if (!isAdmin || groupKeys.pendingConfig() != null || !groupKeys.needsRekey()) return false
+    rekey()
+    return true
+}
 
 /**
  * Loads [messages] into this keys config, in order.
