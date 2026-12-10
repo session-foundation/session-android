@@ -129,9 +129,9 @@ class PushReceiver @Inject constructor(
                                 groupRevokedMessageHandler.handleRevokeMessage(
                                     groupId,
                                     listOf(
-                                        GroupRevokedMessageHandler.RevokedMessage(
+                                        GroupRevokedMessageHandler.RevokedMessage.fromPush(
                                             pushData.data,
-                                            pushData.metadata.timestampMs,
+                                            pushData.metadata,
                                         )
                                     ),
                                 )

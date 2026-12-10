@@ -3,6 +3,8 @@ package org.thoughtcrime.securesms.groups
 import network.loki.messenger.libsession_util.util.MultiEncrypt
 import org.session.libsession.database.StorageProtocol
 import org.session.libsession.messaging.groups.GroupManagerV2
+import org.session.libsession.messaging.sending_receiving.notifications.PushNotificationMetadata
+import org.session.libsession.snode.model.RetrieveMessageResponse
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.withGroupConfigs
@@ -18,7 +20,22 @@ class GroupRevokedMessageHandler @Inject constructor(
     private val groupManagerV2: Provider<GroupManagerV2>,
 ) {
     /** A message from the group's revoked namespace, with the time the swarm stored it if known. */
-    class RevokedMessage(val data: ByteArray, val swarmTimestampMs: Long?)
+    class RevokedMessage(val data: ByteArray, val swarmTimestampMs: Long?) {
+        companion object {
+            /**
+             * A message a poll fetched. Reading its timestamp throws when the swarm sent none; an unknown
+             * time is kept as null, which still lets a kick apply.
+             */
+            fun fromPoll(message: RetrieveMessageResponse.Message) = RevokedMessage(
+                data = message.data,
+                swarmTimestampMs = runCatching { message.timestamp.toEpochMilli() }.getOrNull(),
+            )
+
+            /** A message delivered by push, with the time the swarm stored it from the push's metadata. */
+            fun fromPush(data: ByteArray, metadata: PushNotificationMetadata) =
+                RevokedMessage(data = data, swarmTimestampMs = metadata.timestampMs)
+        }
+    }
 
     suspend fun handleRevokeMessage(
         groupId: AccountId,

@@ -169,8 +169,13 @@ class GroupManagerV2ImplTest {
         )
     }
 
+    /**
+     * A second invitation for a group we are in changes nothing but the join time, which becomes the time
+     * the invitation was signed. A kick the admin stored before re-inviting us can arrive after it, and only
+     * that join time lets it be ignored.
+     */
     @Test
-    fun `a second invitation leaves a joined group untouched`() = runTest {
+    fun `a second invitation for a joined group records only its time as the join time`() = runTest {
         val manager = manager(
             scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
             existingGroup = joinedGroup,
@@ -178,8 +183,11 @@ class GroupManagerV2ImplTest {
 
         manager.deliverInvitation()
 
-        verify(configFactory, never()).dangerouslyAccessMutableUserConfigs()
-        verify(mutableUserGroups, never()).set(any())
+        assertThat(writtenGroups()).containsExactly(joinedGroup.copy(joinedAtSecs = INVITE_SENT_MS / 1000))
+        val kickBeforeReinviteMs = INVITE_SENT_MS - 60_000
+        check(kickBeforeReinviteMs > joinedGroup.joinedAtSecs * 1000)
+        assertThat(kickPredatesJoining(kickBeforeReinviteMs, writtenGroups().single().joinedAtSecs)).isTrue()
+        assertThat(kickPredatesJoining(INVITE_SENT_MS + 1_000, writtenGroups().single().joinedAtSecs)).isFalse()
     }
 
     @Test
@@ -207,9 +215,7 @@ class GroupManagerV2ImplTest {
 
         manager.deliverInvitation()
 
-        // Our membership is untouched...
-        verify(configFactory, never()).dangerouslyAccessMutableUserConfigs()
-        // ...and the invite response goes out anyway: it is sent once on approval with its failure
+        // The invite response goes out: it is sent once on approval with its failure
         // swallowed, so a re-invite is the admin's only way to recover a lost one.
         verify(messageSender).sendNonDurably(any(), any<Destination.ClosedGroup>(), eq(false), eq(false))
         // The invitation is dropped from our swarm, as approving one does.

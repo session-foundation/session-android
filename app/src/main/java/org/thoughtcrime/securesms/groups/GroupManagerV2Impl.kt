@@ -987,15 +987,21 @@ class GroupManagerV2Impl @Inject constructor(
         val existing = configFactory.getGroup(groupId)
         if (existing != null && !existing.invited && !existing.kicked && !existing.destroyed) {
             // Rebuilding ClosedGroupInfo for a group we are already in would put us back to
-            // "invited" and throw away joinedAtSecs. Kicked or destroyed deliberately fall through:
+            // "invited". Kicked or destroyed deliberately fall through:
             // a fresh invitation is how we get back in, and that does need the rebuild.
             //
             // The invitation still has to be answered, though. Our invite response is sent once and
             // its failure is swallowed, and the admin marks us accepted only on receiving it, so an
             // admin whose copy was lost sees us as invited forever and re-inviting is the only
             // repair they have. Answering without rebuilding keeps both halves.
+            //
+            // The invite's time is still recorded as the join time. An admin that re-invites us may have
+            // removed us first, and that kick can arrive after the re-invite, by poll or by push. Only a
+            // join time from this invite lets it be told apart from a kick sent after the re-invite.
             Log.d(TAG, "Already in this group - answering the invitation without rebuilding it")
-            acknowledgeInvitation(existing, inviteMessageHash)
+            val rejoined = existing.copy(joinedAtSecs = TimeUnit.MILLISECONDS.toSeconds(inviteMessageTimestamp))
+            configFactory.withMutableUserConfigs { it.userGroups.set(rejoined) }
+            acknowledgeInvitation(rejoined, inviteMessageHash)
             return
         }
 

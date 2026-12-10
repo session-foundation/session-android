@@ -447,16 +447,9 @@ class GroupPoller @AssistedInject constructor(
     }
 
     private suspend fun handleRevoked(messages: List<RetrieveMessageResponse.Message>) {
-        // Reading a message's timestamp throws when the swarm sent none. An unknown time is passed on as null,
-        // which still lets a kick apply.
         groupRevokedMessageHandler.handleRevokeMessage(
             groupId,
-            messages.map { message ->
-                GroupRevokedMessageHandler.RevokedMessage(
-                    data = message.data,
-                    swarmTimestampMs = runCatching { message.timestamp.toEpochMilli() }.getOrNull(),
-                )
-            },
+            messages.map(GroupRevokedMessageHandler.RevokedMessage::fromPoll),
         )
     }
 

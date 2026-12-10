@@ -10,6 +10,8 @@ import network.loki.messenger.libsession_util.util.GroupInfo
 import org.junit.Rule
 import org.junit.Test
 import org.session.libsession.database.StorageProtocol
+import org.session.libsession.messaging.sending_receiving.notifications.PushNotificationMetadata
+import org.session.libsession.snode.model.RetrieveMessageResponse
 import org.session.libsession.messaging.groups.GroupManagerV2
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.MutableGroupConfigs
@@ -17,6 +19,7 @@ import org.session.libsession.utilities.UserConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.IdPrefix
 import org.thoughtcrime.securesms.util.MockLoggingRule
+import java.time.Instant
 
 /**
  * Which kicks a member acts on: one for them at a generation they hold or newer, stored on the swarm after
@@ -81,6 +84,43 @@ class GroupRevokedMessageHandlerTest {
         coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
     }
 
+    /**
+     * A member still in the group is removed and re-invited, and their device records the re-invite's
+     * time as the join time. The removal's kick arrives after that, by poll or by push. It was stored
+     * after the first join but before the re-invite, so it is ignored either way; a kick stored after the
+     * re-invite still applies.
+     */
+    @Test
+    fun `a kick from before a re-invite is ignored by poll and by push, and a later one applies`() = runTest {
+        joinedAtSecs = REINVITED_AT_SECS
+        val beforeReinviteMs = REINVITED_AT_SECS * 1000 - 60_000
+        check(beforeReinviteMs > JOINED_AT_SECS * 1000)
+
+        handler.handleRevokeMessage(groupId, listOf(fromPoll(beforeReinviteMs), fromPush(beforeReinviteMs)))
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+
+        handler.handleRevokeMessage(groupId, listOf(fromPush(REINVITED_AT_SECS * 1000 + 1)))
+        coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
+    }
+
+    private fun fromPoll(swarmTimestampMs: Long) = GroupRevokedMessageHandler.RevokedMessage.fromPoll(
+        mockk<RetrieveMessageResponse.Message>().also {
+            every { it.data } returns kickData
+            every { it.timestamp } returns Instant.ofEpochMilli(swarmTimestampMs)
+        }
+    )
+
+    private fun fromPush(swarmTimestampMs: Long) = GroupRevokedMessageHandler.RevokedMessage.fromPush(
+        kickData,
+        PushNotificationMetadata(
+            account = groupId.hexString,
+            msg_hash = "kick",
+            namespace = REVOKED_NAMESPACE,
+            timestampMs = swarmTimestampMs,
+            data_len = kickData.size,
+        ),
+    )
+
     private suspend fun kick(swarmTimestampMs: Long?) {
         handler.handleRevokeMessage(groupId, listOf(GroupRevokedMessageHandler.RevokedMessage(kickData, swarmTimestampMs)))
     }
@@ -100,5 +140,7 @@ class GroupRevokedMessageHandlerTest {
     private companion object {
         const val GENERATION = 3
         const val JOINED_AT_SECS = 1_700_000_000L
+        const val REINVITED_AT_SECS = JOINED_AT_SECS + 86_400
+        const val REVOKED_NAMESPACE = -11
     }
 }
