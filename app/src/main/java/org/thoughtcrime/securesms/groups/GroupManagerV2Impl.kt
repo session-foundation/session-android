@@ -1008,7 +1008,10 @@ class GroupManagerV2Impl @Inject constructor(
             invited = !shouldAutoApprove,
             name = groupName,
             destroyed = false,
-            joinedAtSecs = 0L,
+            // A group approved at once is polled from this write, so it carries the join time now. A kick
+            // from an earlier membership that the poll fetches is then known to be older than the join, as
+            // it would be once approveGroupInvite records the join time.
+            joinedAtSecs = if (shouldAutoApprove) TimeUnit.MILLISECONDS.toSeconds(clock.currentTimeMillis()) else 0L,
             kicked = false,
         )
 

@@ -95,6 +95,7 @@ class GroupManagerV2ImplTest {
     private fun manager(
         scope: CoroutineScope,
         existingGroup: GroupInfo.ClosedGroupInfo?,
+        inviterApproved: Boolean = false,
     ): GroupManagerV2Impl {
         val readableUserGroups: ReadableUserGroupsConfig = mock {
             on { getClosedGroup(groupId.hexString) } doReturn existingGroup
@@ -111,9 +112,9 @@ class GroupManagerV2ImplTest {
             on { dangerouslyAccessMutableUserConfigs() } doReturn (mutableUserConfigs to {})
         }
 
-        val notApproved: Recipient = mock { on { approved } doReturn false }
+        val inviterRecipient: Recipient = mock { on { approved } doReturn inviterApproved }
         val recipientRepository: RecipientRepository = mock {
-            onBlocking { getRecipient(any()) } doReturn notApproved
+            onBlocking { getRecipient(any()) } doReturn inviterRecipient
         }
 
         messageSender = mock()
@@ -137,7 +138,7 @@ class GroupManagerV2ImplTest {
             mmsSmsDatabase = mock(),
             lokiDatabase = mock(),
             application = mock(),
-            clock = mock(),
+            clock = mock { on { currentTimeMillis() } doReturn NOW_MS },
             messageDataProvider = mock(),
             lokiAPIDatabase = mock(),
             receivedMessageHashDatabase = mock(),
@@ -230,6 +231,30 @@ class GroupManagerV2ImplTest {
     }
 
     /**
+     * A member who was kicked is invited again by someone they have approved, so the invitation is accepted
+     * at once and the group is polled from its first write. That write already carries the join time, so a
+     * kick from the earlier membership that the first poll fetches is never compared with a missing one.
+     */
+    @Test
+    fun `a re-invite accepted at once is written with its join time`() = runTest {
+        val manager = manager(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            existingGroup = joinedGroup.copy(kicked = true),
+            inviterApproved = true,
+        )
+
+        // Approval goes on to wait for the first poll, which these mocks do not provide; only the
+        // group's first write is checked.
+        runCatching { manager.deliverInvitation() }
+
+        val written = argumentCaptor<GroupInfo>()
+        verify(mutableUserGroups, atLeastOnce()).set(written.capture())
+        val first = written.firstValue as GroupInfo.ClosedGroupInfo
+        assertThat(first.invited).isFalse()
+        assertThat(first.joinedAtSecs).isEqualTo(NOW_MS / 1000)
+    }
+
+    /**
      * An admin invites a member with history. The uploader stores the members config a while after the
      * invite changes it, and the batch carrying the supplemental goes only after that, so another admin
      * device that finds the supplemental finds the member too.
@@ -313,6 +338,7 @@ class GroupManagerV2ImplTest {
     private companion object {
         /** Hardcoded rather than read from libsession's native namespace, which unit tests cannot load. */
         const val GROUP_KEYS_NAMESPACE = 12
+        const val NOW_MS = 1_700_001_000_000L
         const val MEMBERS_STORED = "members config stored"
         const val BATCH_SENT = "batch with the supplemental sent"
     }
