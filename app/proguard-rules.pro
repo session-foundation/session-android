@@ -1,4 +1,25 @@
--dontobfuscate
+########## OBFUSCATION ALLOWLIST ##########
+# Only the packages excluded below are renamed. Every other class keeps its own name and its
+# members' names, exactly as under -dontobfuscate, because names in this app are reached in ways
+# R8 cannot see:
+#   * native code finds classes and members by name: libsession_util (including kotlin.Pair and
+#     kotlin.Triple), sqlcipher, conscrypt and WebRTC;
+#   * Kryo writes the class name of every polymorphic field into persisted jobs. A renamed class,
+#     Kotlin's collection types included, cannot be read back by a later build, because each
+#     build picks different names;
+#   * protobuf, Jackson, kotlinx.serialization and Firebase reach code reflectively.
+# A package can join the allowlist only when nothing outside its own consumer rules reaches it by
+# name: no JNI, no reflection from this app or another library, no class name persisted to disk.
+# The libraries listed ship consumer rules for their own reflective entry points (XML-inflated
+# views and behaviours, WorkManager's persisted worker names, Glide's generated module), and R8
+# applies those as before.
+# allowshrinking and allowoptimization still let R8 remove and optimise the classes this keeps,
+# but a class whose name is kept cannot be merged into another, so fewer classes are merged than
+# under -dontobfuscate. Widening the allowlist recovers that.
+# Flavours that ship outside Play add proguard-dontobfuscate.pro and rename nothing.
+# Coil stays out: it finds its decoders through ServiceLoader, so a renaming fault would stop
+# images decoding without any crash to report it.
+-keep,allowshrinking,allowoptimization class !androidx.**,!com.google.android.material.**,!okhttp3.**,!okio.**,!com.bumptech.glide.**,** { *; }
 
 ########## BASELINE / ATTRIBUTES ##########
 # Core attrs (serialization/DI/reflective access often rely on these)

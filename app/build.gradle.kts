@@ -323,6 +323,7 @@ android {
             buildConfigField("boolean", "PLAY_STORE_DISABLED", "true")
         }
 
+        nonPlayVariants.forEach { getByName(it).proguardFile("proguard-dontobfuscate.pro") }
     }
 
     testOptions {
