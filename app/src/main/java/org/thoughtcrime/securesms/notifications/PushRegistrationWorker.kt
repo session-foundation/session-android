@@ -1,11 +1,14 @@
 package org.thoughtcrime.securesms.notifications
 
 import android.content.Context
+import android.os.Build
+import androidx.annotation.VisibleForTesting
 import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.Operation
 import androidx.work.OutOfQuotaPolicy
@@ -236,20 +239,11 @@ class PushRegistrationWorker @AssistedInject constructor(
         private val REGULAR_PUSH_NAMESPACES = listOf(Namespace.DEFAULT())
 
         fun enqueue(context: Context, delay: Duration?): Operation {
-            val builder = OneTimeWorkRequestBuilder<PushRegistrationWorker>()
-                .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
-
-            if (delay != null) {
-                builder.setInitialDelay(delay)
-            } else {
-                builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            }
-
             val op = WorkManager.getInstance(context)
                 .enqueueUniqueWork(
                     uniqueWorkName = WORK_NAME,
                     existingWorkPolicy = ExistingWorkPolicy.REPLACE,
-                    request = builder.build()
+                    request = pushRegistrationWorkRequest(delay)
                 )
 
             Log.d(TAG, "Enqueued next worker with delay = $delay")
@@ -257,4 +251,22 @@ class PushRegistrationWorker @AssistedInject constructor(
             return op
         }
     }
+}
+
+@VisibleForTesting
+internal fun pushRegistrationWorkRequest(delay: Duration?): OneTimeWorkRequest {
+    val builder = OneTimeWorkRequestBuilder<PushRegistrationWorker>()
+        .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+
+    if (delay != null) {
+        builder.setInitialDelay(delay)
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // Before Android 12, WorkManager runs expedited work as a foreground service and first asks
+        // the worker for its ForegroundInfo. This worker has none (giving one means showing a
+        // notification on every run), and CoroutineWorker's default throws, so the run would fail
+        // before doWork and never be retried.
+        builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+    }
+
+    return builder.build()
 }
