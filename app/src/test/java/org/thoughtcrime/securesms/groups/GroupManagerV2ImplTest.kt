@@ -2,6 +2,7 @@ package org.thoughtcrime.securesms.groups
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import network.loki.messenger.libsession_util.MutableUserGroupsConfig
@@ -18,6 +19,7 @@ import org.robolectric.annotation.Config
 import network.loki.messenger.libsession_util.util.KeyPair
 import org.session.libsession.database.StorageProtocol
 import org.session.libsession.messaging.groups.GroupScope
+import org.session.libsession.messaging.sending_receiving.pollers.BasePoller
 import org.session.libsession.messaging.sending_receiving.MessageSender
 import org.thoughtcrime.securesms.api.snode.DeleteMessageApi
 import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
@@ -29,6 +31,7 @@ import org.session.libsignal.utilities.AccountId
 import org.thoughtcrime.securesms.database.RecipientRepository
 import org.thoughtcrime.securesms.dependencies.ConfigFactory
 import org.thoughtcrime.securesms.util.MockLoggingRule
+import kotlin.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @Config(minSdk = 36)
@@ -65,6 +68,7 @@ class GroupManagerV2ImplTest {
     private fun manager(
         scope: CoroutineScope,
         existingGroup: GroupInfo.ClosedGroupInfo?,
+        inviterApproved: Boolean = false,
     ): GroupManagerV2Impl {
         val readableUserGroups: ReadableUserGroupsConfig = mock {
             on { getClosedGroup(groupId.hexString) } doReturn existingGroup
@@ -78,9 +82,16 @@ class GroupManagerV2ImplTest {
             on { dangerouslyAccessMutableUserConfigs() } doReturn (mutableUserConfigs to {})
         }
 
-        val notApproved: Recipient = mock { on { approved } doReturn false }
+        val inviterRecipient: Recipient = mock { on { approved } doReturn inviterApproved }
         val recipientRepository: RecipientRepository = mock {
-            onBlocking { getRecipient(any()) } doReturn notApproved
+            onBlocking { getRecipient(any()) } doReturn inviterRecipient
+        }
+
+        // Accepting an invitation waits for a first successful poll of the group.
+        val groupPollerManager: GroupPollerManager = mock {
+            on { watchGroupPollingState(groupId) } doReturn flowOf(
+                BasePoller.PollState.Polled(Instant.fromEpochMilliseconds(0), Result.success(mock<GroupPoller.GroupPollResult>()))
+            )
         }
 
         messageSender = mock()
@@ -110,7 +121,7 @@ class GroupManagerV2ImplTest {
             receivedMessageHashDatabase = mock(),
             configUploader = mock(),
             scope = GroupScope(scope),
-            groupPollerManager = mock(),
+            groupPollerManager = groupPollerManager,
             recipientRepository = recipientRepository,
             messageSender = messageSender,
             inviteContactJobFactory = mock(),
@@ -131,7 +142,7 @@ class GroupManagerV2ImplTest {
             inviter = inviter,
             inviterName = "Inviter",
             inviteMessageHash = "synthetic-hash",
-            inviteMessageTimestamp = 1_700_000_500_000L,
+            inviteMessageTimestamp = INVITE_SENT_AT_MS,
         )
     }
 
@@ -194,5 +205,41 @@ class GroupManagerV2ImplTest {
         // An admin's membership is not established by an invite response - they write it themselves.
         verify(messageSender, never()).sendNonDurably(any(), any<Destination>(), any(), any())
         verify(swarmApiExecutor).send(any(), any())
+    }
+
+    @Test
+    fun `an invitation records when it was sent as our join time`() = runTest {
+        val manager = manager(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            existingGroup = null,
+        )
+
+        manager.deliverInvitation()
+
+        val written = argumentCaptor<GroupInfo>()
+        verify(mutableUserGroups).set(written.capture())
+        assertThat((written.firstValue as GroupInfo.ClosedGroupInfo).joinedAtSecs)
+            .isEqualTo(INVITE_SENT_AT_MS / 1000)
+    }
+
+    @Test
+    fun `accepting an invitation keeps its sent time as our join time`() = runTest {
+        val manager = manager(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            existingGroup = joinedGroup.copy(kicked = true),
+            inviterApproved = true,
+        )
+
+        manager.deliverInvitation()
+
+        val written = argumentCaptor<GroupInfo>()
+        verify(mutableUserGroups, times(2)).set(written.capture())
+        val accepted = written.lastValue as GroupInfo.ClosedGroupInfo
+        assertThat(accepted.invited).isFalse()
+        assertThat(accepted.joinedAtSecs).isEqualTo(INVITE_SENT_AT_MS / 1000)
+    }
+
+    private companion object {
+        const val INVITE_SENT_AT_MS = 1_700_000_500_000L
     }
 }

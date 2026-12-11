@@ -126,7 +126,10 @@ class PushReceiver @Inject constructor(
 
                         Namespace.REVOKED_GROUP_MESSAGES() -> {
                             scope.launch {
-                                groupRevokedMessageHandler.handleRevokeMessage(groupId, listOf(pushData.data))
+                                groupRevokedMessageHandler.handleRevokeMessage(
+                                    groupId,
+                                    listOf(GroupRevokedMessageHandler.RevokedMessage(pushData.data, pushData.metadata.timestampMs)),
+                                )
                             }
                         }
 
