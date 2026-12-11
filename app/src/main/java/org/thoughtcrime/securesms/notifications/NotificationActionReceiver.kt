@@ -27,6 +27,8 @@ import org.thoughtcrime.securesms.database.ThreadDatabase
 import org.thoughtcrime.securesms.database.getOrCreateThreadIdFor
 import org.thoughtcrime.securesms.database.model.MessageId
 import org.thoughtcrime.securesms.dependencies.ManagerScope
+import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.countSentMessageForRecoveryBanner
+import org.thoughtcrime.securesms.preferences.PreferenceStorage
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import javax.inject.Inject
 import kotlin.math.max
@@ -63,6 +65,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
     @Inject
     lateinit var reactionDatabase: ReactionDatabase
+
+    @Inject
+    lateinit var prefStorage: PreferenceStorage
 
     @Inject
     @ManagerScope
@@ -112,6 +117,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
         proStatusManager.addProFeatures(message)
         message.applyExpiryMode(threadRecipient)
 
+        prefStorage.countSentMessageForRecoveryBanner(threadAddress)
         message.id = MessageId(
             smsDatabase.insertMessageOutbox(
                 threadDatabase.getOrCreateThreadIdFor(threadAddress),

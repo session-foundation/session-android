@@ -83,7 +83,16 @@ interface ConfigFactoryProtocol {
      */
     fun dangerouslyAccessMutableGroupConfigs(groupId: AccountId): Pair<MutableGroupConfigs, () -> Unit>
 
-    fun mergeUserConfigs(userConfigType: UserConfigType, messages: List<ConfigMessage>)
+    /**
+     * Merges [messages] into the given config.
+     *
+     * @return how many of [messages] were actually taken in. This is deliberately a count rather than a
+     *  success flag: merging is tolerant of partial failure — a message that fails to parse or verify is
+     *  skipped and the rest are merged — so "no exception" says nothing about how much was incorporated.
+     *  Anything whose correctness depends on local state being level with the swarm must compare this
+     *  against `messages.size` rather than treating a normal return as proof.
+     */
+    fun mergeUserConfigs(userConfigType: UserConfigType, messages: List<ConfigMessage>): Int
 
     /**
      * Create a new group config instance. Note this does not save the group configs to the database.
@@ -104,6 +113,12 @@ interface ConfigFactoryProtocol {
     fun getConfigTimestamp(userConfigType: UserConfigType, publicKey: String): Long
 
     fun getGroupAuth(groupId: AccountId): SwarmAuth?
+
+    /**
+     * Builds a group's auth from its credentials, for when they no longer come from its
+     * user-groups entry. Null if neither credential is present.
+     */
+    fun createGroupAuth(groupId: AccountId, adminKey: ByteArray?, authData: ByteArray?): SwarmAuth?
     fun removeGroup(groupId: AccountId)
     fun removeContactOrBlindedContact(address: Address.WithAccountId)
 
@@ -111,12 +126,23 @@ interface ConfigFactoryProtocol {
                        domain: String,
                        closedGroupSessionId: AccountId): ByteArray?
 
+    /**
+     * Merges the given group config messages.
+     *
+     * A keys message libsession rejects stops the merge with a [KeysMessageRejectedException], unless
+     * [onKeysMessageRejected] is given. In that case the rejection is passed to it, that one message is
+     * skipped, and the other keys messages and the info and members messages are merged as usual.
+     *
+     * @return how many messages across all three namespaces were actually taken in — see
+     *  [mergeUserConfigs] for why this is a count and not a flag. A skipped keys message is not counted.
+     */
     fun mergeGroupConfigMessages(
         groupId: AccountId,
         keys: List<ConfigMessage>,
         info: List<ConfigMessage>,
-        members: List<ConfigMessage>
-    )
+        members: List<ConfigMessage>,
+        onKeysMessageRejected: ((KeysMessageRejectedException) -> Unit)? = null,
+    ): Int
 
     fun confirmUserConfigsPushed(
         contacts: Pair<ConfigPush, ConfigPushResult>? = null,
@@ -142,16 +168,32 @@ class ConfigMessage(
     val timestamp: Long
 )
 
+/**
+ * [ConfigFactoryProtocol.mergeGroupConfigMessages] raises this when libsession rejects the keys message
+ * [hash]. Any member can store a message to a group's keys namespace, so a rejected one says nothing about
+ * this device's own state. libsession decides on the message's bytes, so loading it again fails the same
+ * way. Unless the caller asked for rejected messages to be skipped, the merge stops at it, and the messages
+ * after it are not loaded.
+ */
+class KeysMessageRejectedException(val hash: String, cause: Throwable) :
+    RuntimeException("libsession rejected keys message $hash", cause)
+
 data class ConfigPushResult(
     val hashes: List<String>,
     val timestamp: Instant
 )
 
-enum class UserConfigType(val namespace: Int) {
-    CONTACTS(Namespace.CONTACTS()),
-    USER_PROFILE(Namespace.USER_PROFILE()),
-    CONVO_INFO_VOLATILE(Namespace.CONVO_INFO_VOLATILE()),
-    USER_GROUPS(Namespace.USER_GROUPS()),
+enum class UserConfigType(namespace: () -> Int) {
+    CONTACTS({ Namespace.CONTACTS() }),
+    USER_PROFILE({ Namespace.USER_PROFILE() }),
+    CONVO_INFO_VOLATILE({ Namespace.CONVO_INFO_VOLATILE() }),
+    USER_GROUPS({ Namespace.USER_GROUPS() });
+
+    /**
+     * Resolved on first use rather than when the enum is loaded, so code that only names a type does not
+     * load libsession's native library, which no JVM unit test can do.
+     */
+    val namespace: Int by lazy(namespace)
 }
 
 inline fun <T> ConfigFactoryProtocol.withUserConfigs(cb: (UserConfigs) -> T): T {

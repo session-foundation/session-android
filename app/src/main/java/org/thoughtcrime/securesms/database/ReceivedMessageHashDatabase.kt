@@ -41,6 +41,18 @@ class ReceivedMessageHashDatabase @Inject constructor(
         """, json.encodeToString(namespaces))
     }
 
+    fun removeAllByPublicKeyAndNamespaces(publicKey: String, vararg namespaces: Int) {
+        synchronized(cache) {
+            cache.evictAll()
+        }
+
+        //language=roomsql
+        writableDatabase.rawExecSQL("""
+            DELETE FROM received_messages
+            WHERE swarm_pub_key = ? AND namespace IN (SELECT value FROM json_each(?))
+        """, publicKey, json.encodeToString(namespaces))
+    }
+
     fun removeAllByPublicKey(publicKey: String) {
         synchronized(cache) {
             cache.evictAll()

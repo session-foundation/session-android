@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Resources
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.net.Uri
@@ -49,9 +50,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.core.graphics.applyCanvas
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
@@ -200,6 +203,8 @@ import org.thoughtcrime.securesms.mms.MmsException
 import org.thoughtcrime.securesms.mms.SlideDeck
 import org.thoughtcrime.securesms.mms.VideoSlide
 import org.thoughtcrime.securesms.permissions.Permissions
+import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.countSentMessageForRecoveryBanner
+import org.thoughtcrime.securesms.preferences.PreferenceStorage
 import org.thoughtcrime.securesms.preferences.PrivacySettingsActivity
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.reactions.ReactionsDialogFragment
@@ -217,7 +222,6 @@ import org.thoughtcrime.securesms.util.MediaUtil
 import org.thoughtcrime.securesms.util.PaddedImageSpan
 import org.thoughtcrime.securesms.util.SaveAttachmentTask
 import org.thoughtcrime.securesms.util.adapter.runWhenLaidOut
-import org.thoughtcrime.securesms.util.drawToBitmap
 import org.thoughtcrime.securesms.util.fadeIn
 import org.thoughtcrime.securesms.util.fadeOut
 import org.thoughtcrime.securesms.util.isFullyScrolled
@@ -275,6 +279,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
     @Inject lateinit var proStatusManager: ProStatusManager
     @Inject lateinit var snodeClock: SnodeClock
     @Inject lateinit var audioPlaybackManager: AudioPlaybackManager
+    @Inject lateinit var prefStorage: PreferenceStorage
     @Inject @ManagerScope
     lateinit var scope: CoroutineScope
 
@@ -410,7 +415,11 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
                 if (viewModel.recipient.blocked) unblock()
                 else {
                     if (!viewModel.isMessageRequestThread) {
-                        showConversationReaction(message, view)
+                        if (isKeyboardVisible) {
+                            showConversationReactionAfterKeyboardHides(message, view)
+                        } else {
+                            showConversationReaction(message, view)
+                        }
                     } else {
                         selectMessage(message)
                     }
@@ -454,6 +463,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
     private var conversationLoaderBound = false
 
     private var isKeyboardVisible = false
+    private var showReactionWhenKeyboardHidden: (() -> Unit)? = null
 
     private var pendingRecyclerViewScrollState: Parcelable? = null
     private var hasRestoredRecyclerViewScrollState: Boolean = false
@@ -525,6 +535,8 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
     // region Settings
     companion object {
+        private const val KEYBOARD_HIDE_TIMEOUT_MS = 1000L
+
         // Extras
         const val ADDRESS = "address"
         private const val SCROLL_MESSAGE_ID = "scroll_message_id"
@@ -811,6 +823,14 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
             if (keyboardVisible != isKeyboardVisible) {
                 isKeyboardVisible = keyboardVisible
+                if (!keyboardVisible) {
+                    showReactionWhenKeyboardHidden?.let { show ->
+                        showReactionWhenKeyboardHidden = null
+                        // Posted so the overlay isn't shown from inside this layout pass, where it
+                        // would place itself before it has been laid out.
+                        binding.conversationRecyclerView.doOnNextLayout { it.post(show) }
+                    }
+                }
                 if (keyboardVisible) {
                     // when showing the keyboard, we should auto scroll the conversation recyclerview
                     // if we are near the bottom (within 50dp of bottom)
@@ -1873,6 +1893,20 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
         }
     }
 
+    private fun showConversationReactionAfterKeyboardHides(message: MessageRecord, messageView: View) {
+        // The list resizes as the keyboard closes, so take the message's position only once it has.
+        // Its row is found by id because rows above it can come or go meanwhile, and the request is
+        // dropped if the keyboard isn't reported hidden soon after.
+        val requestedAt = SystemClock.uptimeMillis()
+        showReactionWhenKeyboardHidden = show@{
+            if (SystemClock.uptimeMillis() - requestedAt > KEYBOARD_HIDE_TIMEOUT_MS) return@show
+            val position = adapter.getItemPositionForId(message.messageId) ?: return@show
+            binding.conversationRecyclerView.findViewHolderForAdapterPosition(position)
+                ?.itemView?.let { showConversationReaction(message, it) }
+        }
+        ViewUtil.hideKeyboard(this, messageView)
+    }
+
     private fun showConversationReaction(message: MessageRecord, messageView: View) {
         val messageContentView = when(messageView){
             is VisibleMessageView -> messageView.messageContentView
@@ -1880,14 +1914,35 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
             else -> null
         } ?: return Log.w(TAG, "Failed to show reaction because the messageRecord is not of a known type: $messageView")
 
+        val messageTopLeft = intArrayOf(0, 0).also { messageContentView.getLocationInWindow(it) }
+        val listTopLeft = intArrayOf(0, 0).also { binding.conversationRecyclerView.getLocationInWindow(it) }
+        // Only the part of the message inside the list is captured: it's all the overlay shows, and
+        // capturing the whole of a very long message could run out of memory.
+        val visibleBounds = Rect(
+            messageTopLeft[0],
+            messageTopLeft[1],
+            messageTopLeft[0] + messageContentView.width,
+            messageTopLeft[1] + messageContentView.height
+        )
+        if (!visibleBounds.intersect(
+                listTopLeft[0],
+                listTopLeft[1],
+                listTopLeft[0] + binding.conversationRecyclerView.width,
+                listTopLeft[1] + binding.conversationRecyclerView.height
+            )) return
         val messageContentBitmap = try {
-            messageContentView.drawToBitmap()
+            Bitmap.createBitmap(visibleBounds.width(), visibleBounds.height(), Bitmap.Config.ARGB_8888).applyCanvas {
+                translate(
+                    (messageTopLeft[0] - visibleBounds.left - messageContentView.scrollX).toFloat(),
+                    (messageTopLeft[1] - visibleBounds.top - messageContentView.scrollY).toFloat()
+                )
+                messageContentView.draw(this)
+            }
         } catch (e: Exception) {
             Log.e("Loki", "Failed to show emoji picker", e)
             return
         }
         emojiPickerVisible = true
-        ViewUtil.hideKeyboard(this, messageView)
         binding.scrollToBottomButton.isVisible = false
         binding.conversationRecyclerView.suppressLayout(true)
         reactionDelegate.setOnActionSelectedListener(ReactionsToolbarListener(message))
@@ -1902,14 +1957,11 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
             }
 
         })
-        val topLeft = intArrayOf(0, 0).also { messageContentView.getLocationInWindow(it) }
         val selectedConversationModel = SelectedConversationModel(
             messageContentBitmap,
-            topLeft[0].toFloat(),
-            topLeft[1].toFloat(),
-            messageContentView.width,
-            message.isOutgoing,
-            messageContentView
+            visibleBounds.left.toFloat(),
+            visibleBounds.top.toFloat(),
+            message.isOutgoing
         )
         reactionDelegate.show(this, viewModel.recipient,message, selectedConversationModel)
     }
@@ -2479,6 +2531,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
         lifecycleScope.launch(Dispatchers.Default) {
             // Put the message in the database and send it
+            prefStorage.countSentMessageForRecoveryBanner(recipient.address)
             message.id = MessageId(smsDb.insertMessageOutbox(
                 viewModel.threadIdFlow.filterNotNull().first(),
                 outgoingTextMessage,
@@ -2565,6 +2618,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
         lifecycleScope.launch(Dispatchers.Default) {
             runCatching {
                 // Put the message in the database and send it
+                prefStorage.countSentMessageForRecoveryBanner(recipient.address)
                 message.id = MessageId(
                     mmsDb.insertMessageOutbox(
                         outgoingTextMessage,

@@ -6,8 +6,12 @@ import android.os.Parcelable
 import android.se.omapi.Session
 import android.util.SparseArray
 import android.view.View
+import android.widget.Switch
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.children
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
@@ -136,6 +140,24 @@ class AppearanceSettingsActivity: ScreenLockActionBarActivity(), View.OnClickLis
                     qaTag = R.string.qa_preferences_appearance_follow_system
                 )
             }
+            systemSettingsSwitchHolder.setOnClickListener {
+                viewModel.setNewFollowSystemSettings(!viewModel.uiState.value.followSystem)
+            }
+            // The switch is hidden from accessibility services, so the row stands in for it and
+            // TalkBack reads the title, subtitle and on/off state as one setting. TalkBack doesn't
+            // read a Switch node's child text, so the label is set explicitly, and without a state
+            // description it says "checked" as well as "on".
+            ViewCompat.setAccessibilityDelegate(systemSettingsSwitchHolder, object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    val checked = viewModel.uiState.value.followSystem
+                    info.className = Switch::class.java.name
+                    info.text = "${systemSettingsSwitchTitle.text}, ${systemSettingsSwitchSubtitle.text}"
+                    info.isCheckable = true
+                    info.isChecked = checked
+                    info.stateDescription = getString(if (checked) R.string.on else R.string.off)
+                }
+            })
 
             systemSettingsAppIcon.setOnClickListener {
                 startActivity(Intent(this@AppearanceSettingsActivity, AppDisguiseSettingsActivity::class.java))

@@ -39,8 +39,12 @@ class CoilModule {
                 add(keyer)
                 add(fetcherFactory)
 
-                if (Build.VERSION.SDK_INT >= 28) {
-                    // AnimatedImageDecoder also supports Gif and it's faster than GifDecoder
+                // AnimatedImageDecoder also supports Gif and it's faster than GifDecoder.
+                // On Android 10 it gets our images through shared memory, as freeing them can
+                // crash there otherwise (see SharedMemoryAnimatedImageDecoder).
+                if (Build.VERSION.SDK_INT == 29) {
+                    add(SharedMemoryAnimatedImageDecoder.Factory())
+                } else if (Build.VERSION.SDK_INT >= 28) {
                     add(AnimatedImageDecoder.Factory())
                 } else {
                     add(GifDecoder.Factory())
