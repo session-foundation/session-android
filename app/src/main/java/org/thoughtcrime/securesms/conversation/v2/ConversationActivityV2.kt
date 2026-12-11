@@ -203,6 +203,8 @@ import org.thoughtcrime.securesms.mms.MmsException
 import org.thoughtcrime.securesms.mms.SlideDeck
 import org.thoughtcrime.securesms.mms.VideoSlide
 import org.thoughtcrime.securesms.permissions.Permissions
+import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.countSentMessageForRecoveryBanner
+import org.thoughtcrime.securesms.preferences.PreferenceStorage
 import org.thoughtcrime.securesms.preferences.PrivacySettingsActivity
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.reactions.ReactionsDialogFragment
@@ -277,6 +279,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
     @Inject lateinit var proStatusManager: ProStatusManager
     @Inject lateinit var snodeClock: SnodeClock
     @Inject lateinit var audioPlaybackManager: AudioPlaybackManager
+    @Inject lateinit var prefStorage: PreferenceStorage
     @Inject @ManagerScope
     lateinit var scope: CoroutineScope
 
@@ -2528,6 +2531,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
 
         lifecycleScope.launch(Dispatchers.Default) {
             // Put the message in the database and send it
+            prefStorage.countSentMessageForRecoveryBanner(recipient.address)
             message.id = MessageId(smsDb.insertMessageOutbox(
                 viewModel.threadIdFlow.filterNotNull().first(),
                 outgoingTextMessage,
@@ -2614,6 +2618,7 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
         lifecycleScope.launch(Dispatchers.Default) {
             runCatching {
                 // Put the message in the database and send it
+                prefStorage.countSentMessageForRecoveryBanner(recipient.address)
                 message.id = MessageId(
                     mmsDb.insertMessageOutbox(
                         outgoingTextMessage,
