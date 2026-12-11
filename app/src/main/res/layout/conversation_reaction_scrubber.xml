@@ -16,11 +16,15 @@
         android:layout_gravity="left"
         tools:ignore="RtlHardcoded" />
 
+    <!-- Pinned left in every layout direction: x is set before the timestamp's visibility is
+         final, so a start-aligned row would move in RTL when that changes its width. -->
     <LinearLayout
         android:id="@+id/conversation_item"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:layout_gravity="left"
+        android:orientation="horizontal"
+        tools:ignore="RtlHardcoded">
 
          <View
             android:id="@+id/conversation_item_bubble"
