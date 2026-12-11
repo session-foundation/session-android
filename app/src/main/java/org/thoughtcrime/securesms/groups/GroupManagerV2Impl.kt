@@ -819,12 +819,11 @@ class GroupManagerV2Impl @Inject constructor(
             "Our account ID is not available"
         }
 
-        // Clear the invited flag of the group in the config
+        // Clear the invited flag of the group in the config. joinedAtSecs keeps the invitation's
+        // time when there is one; see handleInvitation.
         configFactory.withMutableUserConfigs { configs ->
             configs.userGroups.set(group.copy(
                 invited = false,
-                // The invite's own time, written when it arrived. An invite stored before that was done
-                // has none, and takes the time of approval.
                 joinedAtSecs = group.joinedAtSecs.takeIf { it > 0 }
                     ?: TimeUnit.MILLISECONDS.toSeconds(clock.currentTimeMillis())
             ))
@@ -1017,11 +1016,11 @@ class GroupManagerV2Impl @Inject constructor(
             invited = !shouldAutoApprove,
             name = groupName,
             destroyed = false,
-            // The join time is when the invite was sent, as on the other clients. For an invite that is the
-            // time its admin signature covers; a promotion is not signed that way, and its sent time is used.
-            // A kick sent after the invite applies even when it arrives before this device handles the
-            // invite, and one from an earlier membership does not. A group approved at once is polled from
-            // this write, so the time is written here rather than only on approval.
+            // The time the invitation was sent, not when we accept it, as on the other clients. For an
+            // invite that is the time its admin signature covers; a promotion is not signed that way, and its
+            // sent time is used. Only the invitation separates a kick from an earlier membership (stored
+            // before it) from one made while it was still pending (stored after). A group approved at once is
+            // polled from this write, so the time is written here rather than only on approval.
             joinedAtSecs = TimeUnit.MILLISECONDS.toSeconds(inviteMessageTimestamp),
             kicked = false,
         )

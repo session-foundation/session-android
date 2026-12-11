@@ -128,12 +128,9 @@ class PushReceiver @Inject constructor(
                             scope.launch {
                                 groupRevokedMessageHandler.handleRevokeMessage(
                                     groupId,
-                                    listOf(
-                                        GroupRevokedMessageHandler.RevokedMessage.fromPush(
-                                            pushData.data,
-                                            pushData.metadata,
-                                        )
-                                    ),
+                                    listOf(GroupRevokedMessageHandler.RevokedMessage(pushData.data, pushData.metadata.timestampMs)),
+                                    // A held kick is not lost: the group's poller fetches it from the swarm too.
+                                    GroupRevokedMessageHandler.GroupAccess.Unknown,
                                 )
                             }
                         }

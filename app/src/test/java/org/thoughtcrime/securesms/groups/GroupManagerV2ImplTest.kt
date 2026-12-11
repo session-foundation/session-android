@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -28,6 +29,7 @@ import org.session.libsession.messaging.groups.GroupInviteException
 import org.session.libsession.messaging.groups.GroupScope
 import org.session.libsession.messaging.jobs.JobQueue
 import org.session.libsession.messaging.sending_receiving.MessageSender
+import org.session.libsession.messaging.sending_receiving.pollers.BasePoller
 import org.thoughtcrime.securesms.api.snode.BatchApi
 import org.thoughtcrime.securesms.api.snode.DeleteMessageApi
 import org.thoughtcrime.securesms.api.snode.SnodeApi
@@ -43,6 +45,7 @@ import org.session.libsignal.utilities.AccountId
 import org.thoughtcrime.securesms.database.RecipientRepository
 import org.thoughtcrime.securesms.dependencies.ConfigFactory
 import org.thoughtcrime.securesms.util.MockLoggingRule
+import kotlin.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @Config(minSdk = 36)
@@ -117,6 +120,13 @@ class GroupManagerV2ImplTest {
             onBlocking { getRecipient(any()) } doReturn inviterRecipient
         }
 
+        // Accepting an invitation waits for a first successful poll of the group.
+        val groupPollerManager: GroupPollerManager = mock {
+            on { watchGroupPollingState(groupId) } doReturn flowOf(
+                BasePoller.PollState.Polled(Instant.fromEpochMilliseconds(0), Result.success(mock<GroupPoller.GroupPollResult>()))
+            )
+        }
+
         messageSender = mock()
         swarmApiExecutor = mock {
             onBlocking { send(any(), any()) } doReturn mock<DeleteMessageApi.SuccessResponse>()
@@ -144,7 +154,7 @@ class GroupManagerV2ImplTest {
             receivedMessageHashDatabase = mock(),
             configUploader = mock(),
             scope = GroupScope(scope),
-            groupPollerManager = mock(),
+            groupPollerManager = groupPollerManager,
             recipientRepository = recipientRepository,
             messageSender = messageSender,
             inviteContactJobFactory = mock(),
@@ -293,6 +303,38 @@ class GroupManagerV2ImplTest {
         for (group in writtenGroups()) {
             assertThat(kickPredatesJoining(kickStoredMs, group.joinedAtSecs)).isFalse()
         }
+    }
+
+    @Test
+    fun `an invitation records when it was sent as our join time`() = runTest {
+        val manager = manager(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            existingGroup = null,
+        )
+
+        manager.deliverInvitation()
+
+        val written = argumentCaptor<GroupInfo>()
+        verify(mutableUserGroups).set(written.capture())
+        assertThat((written.firstValue as GroupInfo.ClosedGroupInfo).joinedAtSecs)
+            .isEqualTo(INVITE_SENT_MS / 1000)
+    }
+
+    @Test
+    fun `accepting an invitation keeps its sent time as our join time`() = runTest {
+        val manager = manager(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            existingGroup = joinedGroup.copy(kicked = true),
+            inviterApproved = true,
+        )
+
+        manager.deliverInvitation()
+
+        val written = argumentCaptor<GroupInfo>()
+        verify(mutableUserGroups, times(2)).set(written.capture())
+        val accepted = written.lastValue as GroupInfo.ClosedGroupInfo
+        assertThat(accepted.invited).isFalse()
+        assertThat(accepted.joinedAtSecs).isEqualTo(INVITE_SENT_MS / 1000)
     }
 
     private fun writtenGroups(): List<GroupInfo.ClosedGroupInfo> {

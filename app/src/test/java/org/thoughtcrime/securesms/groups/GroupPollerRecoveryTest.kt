@@ -1053,7 +1053,7 @@ class GroupPollerRecoveryTest {
         assertTrue(poll().isSuccess)
 
         coVerify(exactly = 1) {
-            revokedMessageHandler.handleRevokeMessage(groupId, match { it.single().swarmTimestampMs == 1L })
+            revokedMessageHandler.handleRevokeMessage(groupId, match { it.single().serverTimestampMs == 1L }, any())
         }
     }
 

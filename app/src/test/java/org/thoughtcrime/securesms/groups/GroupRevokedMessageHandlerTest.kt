@@ -3,144 +3,260 @@ package org.thoughtcrime.securesms.groups
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import network.loki.messenger.libsession_util.ReadableUserGroupsConfig
 import network.loki.messenger.libsession_util.util.Bytes
 import network.loki.messenger.libsession_util.util.GroupInfo
+import network.loki.messenger.libsession_util.util.MultiEncrypt
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.session.libsession.database.StorageProtocol
-import org.session.libsession.messaging.sending_receiving.notifications.PushNotificationMetadata
-import org.session.libsession.snode.model.RetrieveMessageResponse
 import org.session.libsession.messaging.groups.GroupManagerV2
+import org.session.libsession.network.SnodeClock
+import org.session.libsession.network.model.FailureDecision
 import org.session.libsession.utilities.ConfigFactoryProtocol
-import org.session.libsession.utilities.MutableGroupConfigs
+import org.session.libsession.utilities.GroupConfigs
 import org.session.libsession.utilities.UserConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.IdPrefix
+import org.thoughtcrime.securesms.api.error.ErrorWithFailureDecision
+import org.thoughtcrime.securesms.api.error.UnhandledStatusCodeException
+import org.thoughtcrime.securesms.groups.GroupRevokedMessageHandler.GroupAccess
+import org.thoughtcrime.securesms.groups.GroupRevokedMessageHandler.RevokedMessage
 import org.thoughtcrime.securesms.util.MockLoggingRule
-import java.time.Instant
 
 /**
- * Which kicks a member acts on: one for them at a generation they hold or newer, stored on the swarm after
- * they last joined the group, or at a time that cannot be told.
+ * A kick stays in the group's swarm for its full TTL, so a member who is removed and then invited back
+ * fetches their old kick again after re-joining. Only a kick from the current membership may remove us.
+ * With no keys the generation can't tell them apart, so whether the swarm still lets us read the group
+ * decides instead. With keys, a kick at our generation or newer still has to have been stored after we last
+ * joined.
  */
 class GroupRevokedMessageHandlerTest {
     @get:Rule
     val loggingRule = MockLoggingRule()
 
-    private val groupId = AccountId(IdPrefix.GROUP, ByteArray(32) { 5 })
-    private val us = AccountId(IdPrefix.STANDARD, ByteArray(32) { 6 })
-    private val kickData = "kicked".toByteArray()
+    private val groupId = AccountId(IdPrefix.GROUP, ByteArray(32) { 1 })
+    private val ourPubKey = ByteArray(32) { 2 }
+    private val rawKick = byteArrayOf(9, 9, 9)
 
-    private var joinedAtSecs = JOINED_AT_SECS
+    private val joinedAtSecs = 1_800_000_000L
+    private val beforeWeJoinedMs = (joinedAtSecs - 3_600) * 1000
+    private val afterWeJoinedMs = (joinedAtSecs + 3_600) * 1000
+    private val nowMs = afterWeJoinedMs + 3_600_000
+    private val momentsAgoMs = nowMs - 30_000
+
+    private val groupConfigs = mockk<GroupConfigs>(relaxed = true)
+    private val userGroups = mockk<ReadableUserGroupsConfig>()
+    private val configFactory = mockk<ConfigFactoryProtocol>(relaxed = true)
+    private val storage = mockk<StorageProtocol>(relaxed = true)
     private val groupManager = mockk<GroupManagerV2>(relaxed = true)
+    private val clock = mockk<SnodeClock> { every { currentTimeMillis() } answers { nowMs } }
 
-    private val handler = GroupRevokedMessageHandler(
-        configFactoryProtocol = mockk<ConfigFactoryProtocol>().also { factory ->
-            // The kick names us, at the generation we hold.
-            every { factory.decryptForUser(kickData, any(), groupId) } returns
-                    us.pubKeyBytes + GENERATION.toString().toByteArray()
-            val configs = mockk<MutableGroupConfigs>()
-            every { configs.groupKeys.currentGeneration() } returns GENERATION
-            every { factory.dangerouslyAccessGroupConfigs(groupId) } returns (configs to {})
-            val userGroups = mockk<ReadableUserGroupsConfig>()
-            every { userGroups.getClosedGroup(groupId.hexString) } answers { group() }
-            val userConfigs = mockk<UserConfigs>()
-            every { userConfigs.userGroups } returns userGroups
-            every { factory.dangerouslyAccessUserConfigs() } returns (userConfigs to {})
-        },
-        storage = mockk<StorageProtocol>().also { every { it.getUserPublicKey() } returns us.hexString },
-        groupManagerV2 = { groupManager },
-    )
+    private val handler = GroupRevokedMessageHandler(configFactory, storage, { groupManager }, clock)
+
+    @Before
+    fun setUp() {
+        every { storage.getUserPublicKey() } returns AccountId(IdPrefix.STANDARD, ourPubKey).hexString
+        every { configFactory.dangerouslyAccessGroupConfigs(groupId) } returns (groupConfigs to {})
+        val userConfigs = mockk<UserConfigs>()
+        every { userConfigs.userGroups } returns userGroups
+        every { configFactory.dangerouslyAccessUserConfigs() } returns (userConfigs to {})
+        weJoinedAt(joinedAtSecs)
+    }
+
+    private fun weJoinedAt(secs: Long) {
+        every { userGroups.getClosedGroup(groupId.hexString) } returns GroupInfo.ClosedGroupInfo(
+            groupAccountId = groupId.hexString,
+            adminKey = null,
+            authData = Bytes(ByteArray(100) { 4 }),
+            priority = 0L,
+            invited = false,
+            name = "A group",
+            kicked = false,
+            destroyed = false,
+            joinedAtSecs = secs,
+        )
+    }
+
+    private fun kickAtGeneration(generation: Int) {
+        every { configFactory.decryptForUser(rawKick, MultiEncrypt.KICKED_DOMAIN, groupId) } returns
+            ourPubKey + generation.toString().encodeToByteArray()
+    }
+
+    private fun ourKeys(count: Int, currentGeneration: Int) {
+        every { groupConfigs.groupKeys.size() } returns count
+        every { groupConfigs.groupKeys.currentGeneration() } returns currentGeneration
+    }
+
+    private fun receive(storedAtMs: Long, access: GroupAccess): Boolean = runBlocking {
+        handler.handleRevokeMessage(groupId, listOf(RevokedMessage(rawKick, storedAtMs)), access)
+    }
 
     @Test
-    fun `a kick stored before we last joined is ignored even at a generation that would apply it`() = runTest {
-        kick(swarmTimestampMs = JOINED_AT_SECS * 1000 - 1)
+    fun `old kick with no keys loaded does not remove us`() {
+        kickAtGeneration(3)
+        ourKeys(count = 0, currentGeneration = 0)
+
+        val held = receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Unknown)
+
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+        assertFalse(held)
+    }
+
+    @Test
+    fun `old kick below our generation does not remove us`() {
+        kickAtGeneration(3)
+        ourKeys(count = 2, currentGeneration = 4)
+
+        receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Unknown)
 
         coVerify(exactly = 0) { groupManager.handleKicked(any()) }
     }
 
     @Test
-    fun `a kick stored after we joined applies`() = runTest {
-        kick(swarmTimestampMs = JOINED_AT_SECS * 1000 + 1)
+    fun `current kick removes us`() {
+        // With keys the generation decides, whatever the config fetch said.
+        kickAtGeneration(4)
+        ourKeys(count = 2, currentGeneration = 4)
 
-        coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
-    }
-
-    @Test
-    fun `a kick whose swarm timestamp is unknown applies`() = runTest {
-        kick(swarmTimestampMs = null)
-
-        coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
-    }
-
-    @Test
-    fun `a kick applies when we have no join time`() = runTest {
-        joinedAtSecs = 0L
-
-        kick(swarmTimestampMs = JOINED_AT_SECS * 1000 - 1)
+        receive(storedAtMs = afterWeJoinedMs, access = GroupAccess.Granted)
 
         coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
     }
 
     /**
-     * A member still in the group is removed and re-invited, and their device records the re-invite's
-     * time as the join time. The removal's kick arrives after that, by poll or by push. It was stored
-     * after the first join but before the re-invite, so it is ignored either way; a kick stored after the
-     * re-invite still applies.
+     * A member removed and then invited back while the rekey that followed the removal was still pending
+     * rejoins with the generation the old kick was stamped with.
      */
     @Test
-    fun `a kick from before a re-invite is ignored by poll and by push, and a later one applies`() = runTest {
-        joinedAtSecs = REINVITED_AT_SECS
-        val beforeReinviteMs = REINVITED_AT_SECS * 1000 - 60_000
-        check(beforeReinviteMs > JOINED_AT_SECS * 1000)
+    fun `kick at our generation stored before we last joined does not remove us, by poll or by push`() {
+        kickAtGeneration(4)
+        ourKeys(count = 2, currentGeneration = 4)
 
-        handler.handleRevokeMessage(groupId, listOf(fromPoll(beforeReinviteMs), fromPush(beforeReinviteMs)))
+        receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Granted)
+        receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Unknown)
+
         coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+    }
 
-        handler.handleRevokeMessage(groupId, listOf(fromPush(REINVITED_AT_SECS * 1000 + 1)))
+    @Test
+    fun `kick at our generation removes us when we have no join time`() {
+        kickAtGeneration(4)
+        ourKeys(count = 2, currentGeneration = 4)
+        weJoinedAt(0L)
+
+        receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Granted)
+
         coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
     }
 
-    private fun fromPoll(swarmTimestampMs: Long) = GroupRevokedMessageHandler.RevokedMessage.fromPoll(
-        mockk<RetrieveMessageResponse.Message>().also {
-            every { it.data } returns kickData
-            every { it.timestamp } returns Instant.ofEpochMilli(swarmTimestampMs)
-        }
-    )
+    @Test
+    fun `kick at our generation stored after a re-invite removes us, and one from before it does not`() {
+        kickAtGeneration(4)
+        ourKeys(count = 2, currentGeneration = 4)
+        val reinvitedAtSecs = joinedAtSecs + 86_400
+        weJoinedAt(reinvitedAtSecs)
 
-    private fun fromPush(swarmTimestampMs: Long) = GroupRevokedMessageHandler.RevokedMessage.fromPush(
-        kickData,
-        PushNotificationMetadata(
-            account = groupId.hexString,
-            msg_hash = "kick",
-            namespace = REVOKED_NAMESPACE,
-            timestampMs = swarmTimestampMs,
-            data_len = kickData.size,
-        ),
-    )
+        receive(storedAtMs = (reinvitedAtSecs - 60) * 1000, access = GroupAccess.Unknown)
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
 
-    private suspend fun kick(swarmTimestampMs: Long?) {
-        handler.handleRevokeMessage(groupId, listOf(GroupRevokedMessageHandler.RevokedMessage(kickData, swarmTimestampMs)))
+        receive(storedAtMs = (reinvitedAtSecs + 1) * 1000, access = GroupAccess.Unknown)
+        coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
     }
 
-    private fun group() = GroupInfo.ClosedGroupInfo(
-        groupAccountId = groupId.hexString,
-        adminKey = null,
-        authData = Bytes(ByteArray(100) { 4 }),
-        priority = 0L,
-        invited = false,
-        name = "A group",
-        kicked = false,
-        destroyed = false,
-        joinedAtSecs = joinedAtSecs,
-    )
+    @Test
+    fun `kick removes us when we hold no keys and our access is revoked, however old it is`() {
+        kickAtGeneration(3)
+        ourKeys(count = 0, currentGeneration = 0)
 
-    private companion object {
-        const val GENERATION = 3
-        const val JOINED_AT_SECS = 1_700_000_000L
-        const val REINVITED_AT_SECS = JOINED_AT_SECS + 86_400
-        const val REVOKED_NAMESPACE = -11
+        receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Revoked)
+
+        coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
+    }
+
+    @Test
+    fun `kick does not remove us when we hold no keys but can still read the group`() {
+        kickAtGeneration(4)
+        ourKeys(count = 0, currentGeneration = 0)
+
+        val held = receive(storedAtMs = afterWeJoinedMs, access = GroupAccess.Granted)
+
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+        assertFalse(held)
+    }
+
+    @Test
+    fun `recent kick is held when we hold no keys but can still read the group`() {
+        // The node we polled may not have the revocation that came with the kick yet.
+        kickAtGeneration(4)
+        ourKeys(count = 0, currentGeneration = 0)
+
+        val held = receive(storedAtMs = momentsAgoMs, access = GroupAccess.Granted)
+
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+        assertTrue(held)
+    }
+
+    @Test
+    fun `recent kick stored before we joined is not held when we can still read the group`() {
+        kickAtGeneration(3)
+        ourKeys(count = 0, currentGeneration = 0)
+        weJoinedAt((nowMs - 10_000) / 1000)
+
+        val held = receive(storedAtMs = momentsAgoMs, access = GroupAccess.Granted)
+
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+        assertFalse(held)
+    }
+
+    @Test
+    fun `kick is held when we hold no keys and can't tell whether we have access`() {
+        kickAtGeneration(4)
+        ourKeys(count = 0, currentGeneration = 0)
+
+        val held = receive(storedAtMs = afterWeJoinedMs, access = GroupAccess.Unknown)
+
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+        assertTrue(held)
+    }
+
+    @Test
+    fun `kick is held when we hold no keys, can't tell about access and have no join time`() {
+        kickAtGeneration(3)
+        ourKeys(count = 0, currentGeneration = 0)
+        weJoinedAt(0L)
+
+        val held = receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Unknown)
+
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+        assertTrue(held)
+    }
+
+    @Test
+    fun `a refused config fetch means our access is revoked, even when wrapped`() {
+        val refused = ErrorWithFailureDecision(
+            cause = UnhandledStatusCodeException(401, "Snode", "retrieve signature verification failed"),
+            failureDecision = FailureDecision.Fail,
+        )
+
+        assertEquals(GroupAccess.Revoked, GroupAccess.fromConfigFetchErrors(listOf(refused, RuntimeException("timeout"), null)))
+    }
+
+    @Test
+    fun `config fetches that all succeed mean we still have access`() {
+        assertEquals(GroupAccess.Granted, GroupAccess.fromConfigFetchErrors(listOf(null, null, null)))
+    }
+
+    @Test
+    fun `a config fetch that failed for another reason tells us nothing about access`() {
+        assertEquals(
+            GroupAccess.Unknown,
+            GroupAccess.fromConfigFetchErrors(listOf(null, UnhandledStatusCodeException(500, "Snode"), null)),
+        )
     }
 }
