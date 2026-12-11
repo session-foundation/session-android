@@ -3,6 +3,7 @@ package org.thoughtcrime.securesms.groups
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -15,10 +16,12 @@ import org.session.libsession.messaging.sending_receiving.ReceivedMessageProcess
 import org.session.libsession.messaging.sending_receiving.pollers.BasePoller
 import org.session.libsession.messaging.sending_receiving.pollers.ConfigTtlExtensionThrottle
 import org.session.libsession.network.SnodeClock
+import org.session.libsession.snode.SnodeMessage
 import org.session.libsession.snode.model.RetrieveMessageResponse
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.ConfigMessage
+import org.session.libsession.utilities.KeysMessageRejectedException
 import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.truncatedForDisplay
 import org.session.libsession.utilities.withGroupConfigs
@@ -29,15 +32,17 @@ import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.Snode
 import org.thoughtcrime.securesms.api.snode.AlterTtlApi
 import org.thoughtcrime.securesms.api.snode.RetrieveMessageApi
+import org.thoughtcrime.securesms.api.snode.groupExpiredAfterPoll
 import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
 import org.thoughtcrime.securesms.api.swarm.SwarmApiRequest
 import org.thoughtcrime.securesms.api.swarm.SwarmSnodeSelector
 import org.thoughtcrime.securesms.api.swarm.execute
+import org.thoughtcrime.securesms.configs.ExpiredConfigRecovery
+import org.thoughtcrime.securesms.configs.KeysBackfill
 import org.thoughtcrime.securesms.database.ReceivedMessageHashDatabase
 import org.thoughtcrime.securesms.util.AppVisibilityManager
 import org.thoughtcrime.securesms.util.NetworkConnectivity
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.days
 
 class GroupPoller @AssistedInject constructor(
     @Assisted private val groupId: AccountId,
@@ -53,6 +58,7 @@ class GroupPoller @AssistedInject constructor(
     private val alterTtlApiApiFactory: AlterTtlApi.Factory,
     private val swarmApiExecutor: SwarmApiExecutor,
     private val swarmSnodeSelector: SwarmSnodeSelector,
+    private val expiredConfigRecovery: ExpiredConfigRecovery,
     private val configTtlExtensionThrottle: ConfigTtlExtensionThrottle,
     networkConnectivity: NetworkConnectivity,
     appVisibilityManager: AppVisibilityManager,
@@ -71,8 +77,47 @@ class GroupPoller @AssistedInject constructor(
      */
     internal var namespaces: GroupNamespaces = GroupNamespaces.Libsession
 
+    /**
+     * The active hashes of a group's three configs, kept attributed.
+     *
+     * Only [all] is sent on the wire; the individual sets exist so the response can be read back
+     * per-config, which is what lets the keys config alone decide whether the group is expired.
+     */
+    private data class GroupConfigHashes(
+        val keys: Set<String>,
+        val info: Set<String>,
+        val members: Set<String>,
+    ) {
+        val all: Set<String> get() = keys + info + members
+    }
+
     override suspend fun doPollOnce(isFirstPollSinceAppStarted: Boolean): GroupPollResult = pollSemaphore.withPermit {
         var groupExpired: Boolean? = null
+
+        // Minted HERE, at the top of the poll, and handed to both the level mark and the rekey below.
+        //
+        // Minting it at either of those sites instead produces a guard that is VACUOUS while still
+        // compiling and still reading correctly: a token taken at the end names the poll that just
+        // finished, so the rekey compares the mark against its own poll and always agrees. It would never
+        // refuse, and nothing about it would look wrong. That is the fail-OPEN direction, and the one no
+        // test of the poller can catch, because the guard passes.
+        //
+        // Minted per poll and carried by this caller; the store additionally verifies it is still this
+        // swarm's current poll, so carrying a token past its poll cannot get back in — see [PollToken].
+        val pollToken = expiredConfigRecovery.beginPoll(groupId.hexString)
+
+        // After a merge that failed, a later poll fetches the config namespaces from the start, so the
+        // message that failed is offered again. The chat namespaces keep their place. Done before the cursor
+        // epoch is taken, so this poll still saves its own cursors.
+        val refetchingConfig = expiredConfigRecovery.refetchConfigFromStartIsDue(groupId.hexString)
+        if (refetchingConfig) {
+            lokiApiDatabase.clearLastMessageHashesInNamespaces(
+                groupId.hexString,
+                namespaces.keys,
+                namespaces.info,
+                namespaces.members,
+            )
+        }
 
         // Before any cursor is read, so a reset made while this poll is in flight keeps it from writing
         // its position back.
@@ -84,12 +129,16 @@ class GroupPoller @AssistedInject constructor(
 
                 val groupAuth =
                     configFactoryProtocol.getGroupAuth(groupId) ?: return@supervisorScope
-                val configHashesToExtends = configFactoryProtocol.withGroupConfigs(groupId) {
-                    buildSet {
-                        addAll(it.groupKeys.activeHashes())
-                        addAll(it.groupInfo.activeHashes())
-                        addAll(it.groupMembers.activeHashes())
-                    }
+                // Keep the three sets apart rather than merging them here: the expire response is read
+                // back to find out which configs the swarm has lost, and only the *keys* hashes decide
+                // whether the group is expired. A flat union can't be attributed, so merge only where
+                // the request payload is built.
+                val configHashes = configFactoryProtocol.withGroupConfigs(groupId) {
+                    GroupConfigHashes(
+                        keys = it.groupKeys.activeHashes().toSet(),
+                        info = it.groupInfo.activeHashes().toSet(),
+                        members = it.groupMembers.activeHashes().toSet(),
+                    )
                 }
 
                 val group = configFactoryProtocol.getGroup(groupId)
@@ -102,8 +151,6 @@ class GroupPoller @AssistedInject constructor(
                 }
 
                 log("Start polling group($groupId) message snode = ${snode.ip}")
-
-                val adminKey = group.adminKey
 
                 val pollingTasks = mutableListOf<Pair<String, Deferred<*>>>()
 
@@ -126,24 +173,53 @@ class GroupPoller @AssistedInject constructor(
                     ).messages
                 }
 
-                if (configHashesToExtends.isNotEmpty() && adminKey != null) {
-                    pollingTasks += "extending group config TTL" to async {
-                        configTtlExtensionThrottle.extendIfDue(groupId.hexString) {
-                            swarmApiExecutor.execute(
-                                SwarmApiRequest(
-                                    swarmNodeOverride = snode,
-                                    swarmPubKeyHex = groupId.hexString,
-                                    api = alterTtlApiApiFactory.create(
-                                        messageHashes = configHashesToExtends,
-                                        auth = groupAuth,
-                                        alterType = AlterTtlApi.AlterType.Extend,
-                                        newExpiry = clock.currentTimeMillis() + 14.days.inWholeMilliseconds,
+                // Any member can extend, not just an admin: the request authenticates with
+                // `groupAuth`, and the storage server explicitly supports a member doing this. Gating
+                // it on an admin key meant a group whose admins went quiet lost its configs at 30
+                // days while active members polled it daily.
+                //
+                // The response also doubles as our only signal that a config has been swept from the
+                // swarm, so keep hold of it. It's read after the merge below, because putting a
+                // config back before merging what we just fetched is how a long-offline device
+                // overwrites newer state with older.
+                //
+                // The throttle sends it at most once an hour per swarm. A poll it skips has no response,
+                // which reads as no report: detection and recovery act on this swarm only when it sends.
+                //
+                // Whether this poll sends it is known as soon as the throttle decides, which is what the
+                // keys backfill below waits for. Sent, not succeeded: a failed extend doesn't
+                // start the cooldown and is sent again next poll.
+                val extendSent = CompletableDeferred<Boolean>()
+                val extendTask: Deferred<AlterTtlApi.Result?>? =
+                    if (configHashes.all.isNotEmpty()) {
+                        async {
+                            var response: AlterTtlApi.Result? = null
+                            val sent = configTtlExtensionThrottle.extendIfDue(groupId.hexString) {
+                                extendSent.complete(true)
+                                response = swarmApiExecutor.execute(
+                                    SwarmApiRequest(
+                                        swarmNodeOverride = snode,
+                                        swarmPubKeyHex = groupId.hexString,
+                                        api = alterTtlApiApiFactory.create(
+                                            messageHashes = configHashes.all,
+                                            auth = groupAuth,
+                                            alterType = AlterTtlApi.AlterType.Extend,
+                                            newExpiry = clock.currentTimeMillis() + SnodeMessage.CONFIG_TTL,
+                                        )
                                     )
                                 )
-                            )
+                            }
+                            extendSent.complete(sent)
+                            response
+                        }.also {
+                            pollingTasks += "extending group config TTL" to it
+                            // However the task ends, the backfill must not wait on it forever.
+                            it.invokeOnCompletion { extendSent.complete(false) }
                         }
+                    } else {
+                        extendSent.complete(false)
+                        null
                     }
-                }
 
                 val groupMessageRetrieval = async {
                     val lastHash = lokiApiDatabase.getLastMessageHashValue(
@@ -198,12 +274,13 @@ class GroupPoller @AssistedInject constructor(
                 pollingTasks += "polling and handling group config keys and messages" to async {
                     val result = runCatching {
                         val (keysMessage, infoMessage, membersMessage) = groupConfigRetrieval.awaitAll()
-                        handleGroupConfigMessages(keysMessage, infoMessage, membersMessage)
+                        val tookEverythingIn =
+                            handleGroupConfigMessages(keysMessage, infoMessage, membersMessage)
                         saveLastMessageHash(snode, keysMessage, namespaces.keys, cursorEpoch)
                         saveLastMessageHash(snode, infoMessage, namespaces.info, cursorEpoch)
                         saveLastMessageHash(snode, membersMessage, namespaces.members, cursorEpoch)
 
-                        groupExpired = configFactoryProtocol.withGroupConfigs(groupId) {
+                        val noKeysAfterMerge = configFactoryProtocol.withGroupConfigs(groupId) {
                             it.groupKeys.size() == 0
                         }
 
@@ -219,6 +296,110 @@ class GroupPoller @AssistedInject constructor(
                                 since = cursorEpoch,
                             )
                         }
+
+                        // Proactive, and deliberately NOT inside the detection block below. The two ask
+                        // opposite questions — detection fires when the swarm has LOST a hash, backfill
+                        // when WE lack bytes for one the swarm still HAS — so a backfill hung off
+                        // detection would run only once its own window had already closed.
+                        //
+                        // It stores nothing: it restores the input the recovery path below needs, rather
+                        // than doing that path's job a second time.
+                        //
+                        // WHY IT SITS HERE, after the merge and after the last-hash writes above:
+                        //
+                        //  - the poll's own merge has already run, so this cannot perturb the
+                        //    merged-versus-given accounting that decides `tookEverythingIn` — and that
+                        //    value gates recovery, so skewing it would silently disable the thing this
+                        //    exists to feed
+                        //  - a group whose keys arrived in THIS poll is therefore already counted, and
+                        //    stops qualifying without a fetch
+                        //
+                        // It does NOT sit here for last-hash safety. That is structural: the backfill calls
+                        // the retrieve layer directly and never calls setLastMessageHashValue, so it cannot
+                        // move the cursor from any position. Do not weaken that into a positional argument.
+                        // Only on a poll that sends the extend. The force rekey needs this poll's backfill to
+                        // have failed and this poll's expiry check to say the keys are gone, and only a poll
+                        // that sends the extend has an expiry check. A backfill run on any other poll starts
+                        // its bar without a check to pair with, and can keep taking the attempt the next
+                        // extend poll needed, so the rekey never gets one.
+                        val backfill = if (!extendSent.await()) KeysBackfill.NotAttempted else runCatching {
+                            expiredConfigRecovery.backfillIfNeeded(groupId, groupAuth, snode)
+                        }
+                            .onFailure { e ->
+                                if (e is CancellationException) throw e
+                                // A backfill is an optimisation on top of the poll; it must never be the
+                                // reason the poll fails.
+                                logE("Keys backfill failed", e)
+                            }
+                            // A throw is not an attempt: nothing was established about the swarm.
+                            .getOrDefault(KeysBackfill.NotAttempted)
+
+                        // Left until last: the configs above have been taken in, which is what makes it
+                        // safe to put back anything the swarm has lost, and nothing else should wait
+                        // on the expire response. Its failure is already reported via pollingTasks.
+                        val expiryReport = extendTask?.let { task ->
+                            runCatching { task.await() }.getOrNull()?.expiry
+                        }
+                        expiredConfigRecovery.onKeysHashesChecked(groupId, expiryReport, configHashes.keys)
+
+                        // Reached whether or not there was anything to merge, and it must stay that
+                        // way — a group whose configs have expired returns nothing, so gating this on
+                        // having merged something would make recovery unreachable for exactly the
+                        // groups that need it.
+                        //
+                        // It is *not* reached when any of the three namespaces failed: awaitAll()
+                        // rethrows the first failure, so a partial answer never counts as level. Nor
+                        // when the merge threw, since handleGroupConfigMessages lets that propagate to
+                        // the outer runCatching. A keys message libsession rejects is skipped rather
+                        // than thrown, so it does not stop the poll here.
+                        //
+                        // `tookEverythingIn` covers the case neither of those catches: a merge that
+                        // skips a message it can't parse and returns normally. No error, nothing to
+                        // catch, and the swarm still holds config we haven't incorporated.
+                        expiredConfigRecovery.recordConfigMerge(
+                            swarmPubKeyHex = groupId.hexString,
+                            pollToken = pollToken,
+                            tookEverythingIn = tookEverythingIn,
+                            refetchedFromStart = refetchingConfig,
+                            mergedConfigMessagesForDiagnosticsOnly = keysMessage.isNotEmpty() ||
+                                    infoMessage.isNotEmpty() ||
+                                    membersMessage.isNotEmpty(),
+                        )
+
+                        // The keys hashes alone decide this, and only when the check actually had an
+                        // answer. "Expired" means the keys are gone AND this device cannot put them back,
+                        // so whether it can is part of the rule rather than something applied to its answer.
+                        groupExpired = groupExpiredAfterPoll(
+                            noKeysAfterMerge = noKeysAfterMerge,
+                            report = expiryReport,
+                            keysHashes = configHashes.keys,
+                            canRepairKeys = {
+                                expiredConfigRecovery.canRepairGroupKeys(groupId, configHashes.keys)
+                            },
+                            runRecoveryRound = { report ->
+                                expiredConfigRecovery.onGroupConfigsChecked(
+                                    groupId = groupId,
+                                    auth = groupAuth,
+                                    report = report,
+                                )
+                            },
+                        )
+
+                        // The force rekey decides everything about whether it may fire, from what this poll
+                        // established: the backfill's outcome, the expiry check, and the state as it now
+                        // stands. It returns at once unless the backfill failed across the whole swarm.
+                        expiredConfigRecovery.rekeyIfUnrecoverable(
+                            groupId = groupId,
+                            backfill = backfill,
+                            report = expiryReport,
+                            keysHashes = configHashes.keys,
+                            pollToken = pollToken,
+                        )
+
+                        // After the forced rekey, so that a rekey it made is pending and is not made twice.
+                        // Like it, this needs the level mark that recordConfigMerge set for this poll.
+                        expiredConfigRecovery.rekeyIfAsked(groupId = groupId, pollToken = pollToken)
+
                     }
 
                     // Revoke message must be handled regardless, and at the end
@@ -302,27 +483,41 @@ class GroupPoller @AssistedInject constructor(
             }
         })
 
+    /**
+     * A keys message libsession rejects is skipped, and the rest of the poll's config is merged as usual,
+     * so the poll goes on to save its cursors. Any member can store a message to the keys namespace, and
+     * libsession rejects one on its bytes alone, so failing the poll over it would fetch and fail on the same
+     * message every poll until it expired. Any other failure of the merge still fails the poll.
+     *
+     * @return whether every message handed to the merge was either taken in or rejected. See
+     *  [mergeGroupConfigs].
+     */
     private fun handleGroupConfigMessages(
         keysResponse: List<RetrieveMessageResponse.Message>,
         infoResponse: List<RetrieveMessageResponse.Message>,
         membersResponse: List<RetrieveMessageResponse.Message>
-    ) {
-        if (keysResponse.isEmpty() && infoResponse.isEmpty() && membersResponse.isEmpty()) {
-            return
-        }
-
-        log("Handling group config messages(" +
-                    "info = ${infoResponse.size}, " +
-                    "keys = ${keysResponse.size}, " +
-                    "members = ${membersResponse.size})"
-        )
-
-        configFactoryProtocol.mergeGroupConfigMessages(
-            groupId = groupId,
+    ): Boolean {
+        val count = mergeGroupConfigs(
             keys = keysResponse.map { it.toConfigMessage() },
             info = infoResponse.map { it.toConfigMessage() },
             members = membersResponse.map { it.toConfigMessage() },
-        )
+        ) { keys, info, members, onKeysMessageRejected ->
+            log("Handling group config messages(" +
+                        "info = ${info.size}, " +
+                        "keys = ${keys.size}, " +
+                        "members = ${members.size})"
+            )
+            configFactoryProtocol.mergeGroupConfigMessages(groupId, keys, info, members) { rejected ->
+                logE("Skipping keys message ${rejected.hash}, which libsession rejected", rejected)
+                onKeysMessageRejected(rejected)
+            }
+        }
+
+        if (!count.tookEverythingIn) {
+            logE("Only merged ${count.merged} of ${count.given} group config messages")
+        }
+
+        return count.tookEverythingIn
     }
 
     private fun handleMessages(messages: List<RetrieveMessageResponse.Message>) {
@@ -375,6 +570,48 @@ class GroupPoller @AssistedInject constructor(
     interface Factory {
         fun create(groupId: AccountId, pollSemaphore: Semaphore): GroupPoller
     }
+}
+
+/**
+ * How many of a poll's config messages the merge was given, how many it took in, and how many keys
+ * messages libsession rejected outright.
+ */
+internal class ConfigMergeCount(val given: Int, val merged: Int, val rejected: Int = 0) {
+    /**
+     * Whether the poll may mark this device level with the swarm. A clean return from the merge is not
+     * evidence of that: a message that fails to parse or verify is skipped and the rest merged, so the
+     * count has to be compared.
+     *
+     * A rejected keys message is accounted for rather than missed. libsession never makes it an active hash,
+     * so it cannot mislead detection, and loading it again would fail the same way.
+     */
+    val tookEverythingIn: Boolean get() = merged + rejected == given
+}
+
+/**
+ * Merges a poll's messages from the group's three config namespaces with [merge], which returns how many it
+ * took in and reports each keys message libsession rejects to the callback it is given. Nothing fetched
+ * means nothing to merge, and the swarm holds nothing we lack.
+ *
+ * Reached only when all three namespaces answered: a failed fetch throws before this.
+ */
+internal inline fun mergeGroupConfigs(
+    keys: List<ConfigMessage>,
+    info: List<ConfigMessage>,
+    members: List<ConfigMessage>,
+    merge: (
+        keys: List<ConfigMessage>,
+        info: List<ConfigMessage>,
+        members: List<ConfigMessage>,
+        onKeysMessageRejected: (KeysMessageRejectedException) -> Unit,
+    ) -> Int,
+): ConfigMergeCount {
+    val given = keys.size + info.size + members.size
+    if (given == 0) return ConfigMergeCount(given = 0, merged = 0)
+
+    var rejected = 0
+    val merged = merge(keys, info, members) { rejected++ }
+    return ConfigMergeCount(given = given, merged = merged, rejected = rejected)
 }
 
 /** The group namespaces a poll reads, as libsession defines them. */

@@ -99,14 +99,10 @@ class GroupRevokedMessageHandler @Inject constructor(
                     // do, because a member who is still revoked never receives any. Whether the swarm
                     // still lets us read the group answers it instead.
                     if (access != GroupAccess.Revoked) {
-                        val joinedAtMs = configFactoryProtocol.withUserConfigs {
-                            it.userGroups.getClosedGroup(groupId.hexString)?.joinedAtSecs
-                        }?.let { TimeUnit.SECONDS.toMillis(it) } ?: 0L
-
                         when {
                             // A kick stored before the invitation we joined on can only be from an
                             // earlier membership, so it needs no answer about access.
-                            joinedAtMs > 0 && message.serverTimestampMs < joinedAtMs ->
+                            kickPredatesJoining(message.serverTimestampMs, joinedAtSecs(groupId)) ->
                                 Log.w(TAG, "Ignoring kicked message stored before we joined the group")
 
                             access == GroupAccess.Unknown -> {
@@ -130,6 +126,13 @@ class GroupRevokedMessageHandler @Inject constructor(
                     }
                 } else if (messageGeneration < currentKeysGeneration) {
                     return@forEach
+                } else if (kickPredatesJoining(message.serverTimestampMs, joinedAtSecs(groupId))) {
+                    // Holding keys does not settle it either. A member removed and then invited back while
+                    // the rekey that followed the removal was still pending rejoins with the generation the
+                    // old kick was stamped with, and would be removed again by it. Only admins can write to
+                    // the revoked namespace, so the time the swarm stored the kick can be trusted.
+                    Log.w(TAG, "Ignoring kicked message stored before we last joined the group")
+                    return@forEach
                 }
 
                 groupManagerV2.get().handleKicked(groupId)
@@ -139,9 +142,22 @@ class GroupRevokedMessageHandler @Inject constructor(
         return held
     }
 
+    private fun joinedAtSecs(groupId: AccountId): Long? =
+        configFactoryProtocol.withUserConfigs {
+            it.userGroups.getClosedGroup(groupId.hexString)?.joinedAtSecs
+        }
+
     companion object {
         private const val TAG = "GroupRevokedMessageHandler"
 
         private val REVOCATION_GRACE_MS = TimeUnit.MINUTES.toMillis(5)
     }
 }
+
+/**
+ * Whether a kick was stored on the swarm before this device last joined the group, and so belongs to an
+ * earlier membership. A join time that is missing or zero is not known, and then no kick predates it:
+ * leaving a removed member in the group is worse than acting on an old kick.
+ */
+internal fun kickPredatesJoining(kickSwarmTimestampMs: Long, joinedAtSecs: Long?): Boolean =
+    joinedAtSecs != null && joinedAtSecs > 0 && kickSwarmTimestampMs < TimeUnit.SECONDS.toMillis(joinedAtSecs)

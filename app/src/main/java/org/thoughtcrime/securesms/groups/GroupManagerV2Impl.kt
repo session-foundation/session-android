@@ -43,6 +43,7 @@ import org.session.libsession.network.SnodeClock
 import org.session.libsession.snode.OwnedSwarmAuth
 import org.session.libsession.snode.SnodeMessage
 import org.session.libsession.utilities.Address
+import org.session.libsession.utilities.MutableGroupConfigs
 import org.session.libsession.utilities.StringSubstitutionConstants.GROUP_NAME_KEY
 import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.recipients.Recipient
@@ -88,6 +89,31 @@ private const val TAG = "GroupManagerV2Impl"
 
 data class MemberInvite(val id: AccountId, val shareHistory: Boolean)
 
+/**
+ * Gives the keys to the members in [invites], and returns the supplemental to store if any of them were
+ * invited with history.
+ *
+ * A member invited with history gets the keys this device holds from the supplemental. A new key is issued
+ * when a member is invited without history, who must not be able to read what came before. Issuing a
+ * supplemental does not otherwise call for a rekey of its own: once enough of them build up, libsession
+ * asks for one after a poll.
+ *
+ * The exception is a rekey still waiting to come back from the swarm, such as the one that follows removing
+ * a member. Its key is not yet one this device holds, so the supplemental leaves it out, and a member
+ * re-invited with history before it comes back could not read what is sent with that key. A rekey here
+ * gives that member the newest key. It has the same generation as the pending one, so if that one has
+ * already reached the swarm the two collide once both are loaded, and libsession then asks for the rekey
+ * that settles it.
+ */
+internal fun MutableGroupConfigs.issueKeysForInvites(invites: List<MemberInvite>): ByteArray? {
+    val withHistory = invites.filter { it.shareHistory }.map { it.id.hexString }
+    val supplemental = if (withHistory.isEmpty()) null else groupKeys.supplementFor(withHistory)
+    if (invites.any { !it.shareHistory } || (supplemental != null && groupKeys.pendingConfig() != null)) {
+        rekey()
+    }
+    return supplemental
+}
+
 @Singleton
 class GroupManagerV2Impl @Inject constructor(
     private val storage: StorageProtocol,
@@ -113,6 +139,12 @@ class GroupManagerV2Impl @Inject constructor(
     private val jobQueue: Provider<JobQueue>,
 ) : GroupManagerV2 {
     private val dispatcher = Dispatchers.Default
+
+    /**
+     * The group keys namespace, read when it is needed and replaceable in tests, because libsession's
+     * [Namespace] is a native class that a JVM unit test cannot load.
+     */
+    internal var groupKeysNamespace: () -> Int = { Namespace.GROUP_KEYS() }
 
     /**
      * Require admin access to a group, and return the admin key.
@@ -274,10 +306,9 @@ class GroupManagerV2Impl @Inject constructor(
         val groupAuth = OwnedSwarmAuth.ofClosedGroup(group, adminKey)
 
         val batchApis = mutableListOf<SnodeApi<*>>()
+        var supplemental: ByteArray? = null
 
         val subAccountTokens = configFactory.withMutableGroupConfigs(group) { configs ->
-            val shareHistoryHexes = mutableListOf<String>()
-
             for ((id, shareHistory) in memberInvites) {
                 val hex = id.hexString
 
@@ -297,8 +328,6 @@ class GroupManagerV2Impl @Inject constructor(
                         member.setSupplement(shareHistory)
                     }
 
-                if (shareHistory) shareHistoryHexes += hex
-
                 // Someone who has already accepted must not be dragged back to "invited": this runs
                 // for a re-invite too, and the member state we hold is the newer truth. InviteContactsJob
                 // writes the send result over this a moment later, and skips the same members for the
@@ -312,23 +341,8 @@ class GroupManagerV2Impl @Inject constructor(
                 configs.groupMembers.set(toSet)
             }
 
-            if (shareHistoryHexes.isNotEmpty()) {
-                val memberKey = configs.groupKeys.supplementFor(shareHistoryHexes)
-                batchApis.add(
-                    storeSnodeMessageApiFactory.create(
-                        namespace = Namespace.GROUP_KEYS(),
-                        message = SnodeMessage(
-                            recipient = group.hexString,
-                            data = Base64.encodeBytes(memberKey),
-                            ttl = SnodeMessage.CONFIG_TTL,
-                            timestamp = clock.currentTimeMillis(),
-                        ),
-                        auth = groupAuth,
-                    )
-                )
-            }
+            supplemental = configs.issueKeysForInvites(memberInvites)
 
-            configs.rekey()
             memberInvites.map { configs.groupKeys.getSubAccountToken(it.id.hexString) }
         }
 
@@ -340,6 +354,28 @@ class GroupManagerV2Impl @Inject constructor(
 
         // Call the API
         try {
+            supplemental?.let { data ->
+                // Another admin device that polls the supplemental may rekey once it has merged it, and the
+                // rekey goes to the members it can see. The members config naming the new members is
+                // stored first, so a device that finds the supplemental on the swarm finds them too.
+                check(configFactory.waitUntilGroupConfigsPushed(group)) {
+                    "The members config was not stored before the supplemental"
+                }
+                batchApis.add(
+                    0,
+                    storeSnodeMessageApiFactory.create(
+                        namespace = groupKeysNamespace(),
+                        message = SnodeMessage(
+                            recipient = group.hexString,
+                            data = Base64.encodeBytes(data),
+                            ttl = SnodeMessage.CONFIG_TTL,
+                            timestamp = clock.currentTimeMillis(),
+                        ),
+                        auth = groupAuth,
+                    ),
+                )
+            }
+
             val response = swarmApiExecutor.execute(SwarmApiRequest(
                 swarmPubKeyHex = group.hexString,
                 api = batchApiFactory.createFromApis(batchApis)
@@ -950,15 +986,21 @@ class GroupManagerV2Impl @Inject constructor(
         val existing = configFactory.getGroup(groupId)
         if (existing != null && !existing.invited && !existing.kicked && !existing.destroyed) {
             // Rebuilding ClosedGroupInfo for a group we are already in would put us back to
-            // "invited" and throw away joinedAtSecs. Kicked or destroyed deliberately fall through:
+            // "invited". Kicked or destroyed deliberately fall through:
             // a fresh invitation is how we get back in, and that does need the rebuild.
             //
             // The invitation still has to be answered, though. Our invite response is sent once and
             // its failure is swallowed, and the admin marks us accepted only on receiving it, so an
             // admin whose copy was lost sees us as invited forever and re-inviting is the only
             // repair they have. Answering without rebuilding keeps both halves.
+            //
+            // The invite's time is still recorded as the join time. An admin that re-invites us may have
+            // removed us first, and that kick can arrive after the re-invite, by poll or by push. Only a
+            // join time from this invite lets it be told apart from a kick sent after the re-invite.
             Log.d(TAG, "Already in this group - answering the invitation without rebuilding it")
-            acknowledgeInvitation(existing, inviteMessageHash)
+            val rejoined = existing.copy(joinedAtSecs = TimeUnit.MILLISECONDS.toSeconds(inviteMessageTimestamp))
+            configFactory.withMutableUserConfigs { it.userGroups.set(rejoined) }
+            acknowledgeInvitation(rejoined, inviteMessageHash)
             return
         }
 
@@ -974,9 +1016,11 @@ class GroupManagerV2Impl @Inject constructor(
             invited = !shouldAutoApprove,
             name = groupName,
             destroyed = false,
-            // The time the invitation was sent, not when we accept it. A kick that reaches us without
-            // keys is judged against this, and only the invitation separates a kick from an earlier
-            // membership (stored before it) from one made while it was still pending (stored after).
+            // The time the invitation was sent, not when we accept it, as on the other clients. For an
+            // invite that is the time its admin signature covers; a promotion is not signed that way, and its
+            // sent time is used. Only the invitation separates a kick from an earlier membership (stored
+            // before it) from one made while it was still pending (stored after). A group approved at once is
+            // polled from this write, so the time is written here rather than only on approval.
             joinedAtSecs = TimeUnit.MILLISECONDS.toSeconds(inviteMessageTimestamp),
             kicked = false,
         )

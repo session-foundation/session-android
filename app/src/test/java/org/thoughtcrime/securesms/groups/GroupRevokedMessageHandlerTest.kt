@@ -33,7 +33,8 @@ import org.thoughtcrime.securesms.util.MockLoggingRule
  * A kick stays in the group's swarm for its full TTL, so a member who is removed and then invited back
  * fetches their old kick again after re-joining. Only a kick from the current membership may remove us.
  * With no keys the generation can't tell them apart, so whether the swarm still lets us read the group
- * decides instead.
+ * decides instead. With keys, a kick at our generation or newer still has to have been stored after we last
+ * joined.
  */
 class GroupRevokedMessageHandlerTest {
     @get:Rule
@@ -125,6 +126,46 @@ class GroupRevokedMessageHandlerTest {
 
         receive(storedAtMs = afterWeJoinedMs, access = GroupAccess.Granted)
 
+        coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
+    }
+
+    /**
+     * A member removed and then invited back while the rekey that followed the removal was still pending
+     * rejoins with the generation the old kick was stamped with.
+     */
+    @Test
+    fun `kick at our generation stored before we last joined does not remove us, by poll or by push`() {
+        kickAtGeneration(4)
+        ourKeys(count = 2, currentGeneration = 4)
+
+        receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Granted)
+        receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Unknown)
+
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+    }
+
+    @Test
+    fun `kick at our generation removes us when we have no join time`() {
+        kickAtGeneration(4)
+        ourKeys(count = 2, currentGeneration = 4)
+        weJoinedAt(0L)
+
+        receive(storedAtMs = beforeWeJoinedMs, access = GroupAccess.Granted)
+
+        coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
+    }
+
+    @Test
+    fun `kick at our generation stored after a re-invite removes us, and one from before it does not`() {
+        kickAtGeneration(4)
+        ourKeys(count = 2, currentGeneration = 4)
+        val reinvitedAtSecs = joinedAtSecs + 86_400
+        weJoinedAt(reinvitedAtSecs)
+
+        receive(storedAtMs = (reinvitedAtSecs - 60) * 1000, access = GroupAccess.Unknown)
+        coVerify(exactly = 0) { groupManager.handleKicked(any()) }
+
+        receive(storedAtMs = (reinvitedAtSecs + 1) * 1000, access = GroupAccess.Unknown)
         coVerify(exactly = 1) { groupManager.handleKicked(groupId) }
     }
 
