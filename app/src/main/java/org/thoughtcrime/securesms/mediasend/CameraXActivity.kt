@@ -165,7 +165,16 @@ class CameraXActivity : ScreenLockActionBarActivity() {
         cameraController.bindToLifecycle(this)
 
         // Wait for initialization to complete
-        cameraController.initializationFuture.addListener({
+        val initializationFuture = cameraController.initializationFuture
+        initializationFuture.addListener({
+            // A failed initialisation leaves the controller unusable: capturing or checking for cameras would throw
+            try {
+                initializationFuture.get()
+            } catch (e: Exception) {
+                Log.e(TAG, "Camera failed to initialise", e)
+                return@addListener
+            }
+
             cameraInitialized = true
             updateFlipButtonVisibility()
         }, ContextCompat.getMainExecutor(this))
@@ -182,6 +191,9 @@ class CameraXActivity : ScreenLockActionBarActivity() {
     }
 
     private fun takePhoto() {
+        // CameraX refuses to capture until the camera has initialised, so ignore a tap before then
+        if (!cameraInitialized) return
+
         val isFrontCamera = cameraController.cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA
 
         cameraController.takePicture(
