@@ -269,6 +269,16 @@ class LokiAPIDatabase(context: Context, helper: Provider<SQLCipherOpenHelper>) :
             .delete(lastMessageHashValueTable2, "${Companion.publicKey} = ?", arrayOf(publicKey))
     }
 
+    // Counted as a reset of the whole swarm, which only keeps a poll in flight from writing a cursor back.
+    override fun clearLastMessageHashesInNamespaces(publicKey: String, vararg namespaces: Int) =
+        lastMessageHashResets.reset(publicKey) {
+            writableDatabase.delete(
+                lastMessageHashValueTable2,
+                "${Companion.publicKey} = ? AND $lastMessageHashNamespace IN (${namespaces.joinToString(",")})",
+                arrayOf(publicKey),
+            )
+        }
+
     // Counted as a reset of every swarm: the namespaces are not scoped to one, so any in-flight poll may
     // be writing one of them.
     override fun clearLastMessageHashesByNamespaces(vararg namespaces: Int) = lastMessageHashResets.reset(null) {

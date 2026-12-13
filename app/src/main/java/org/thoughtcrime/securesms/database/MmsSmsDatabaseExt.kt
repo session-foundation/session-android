@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.database
 
 import android.database.Cursor
+import androidx.annotation.VisibleForTesting
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.withUserConfigs
 import org.thoughtcrime.securesms.database.model.MessageId
@@ -480,4 +481,60 @@ object MmsSmsDatabaseExt {
         smsDatabase.get().deleteMessagesInThreadBeforeDate(threadId, timestamp)
         mmsDatabase.get().deleteMessagesInThreadBeforeDate(threadId, timestamp, false)
     }
+
+    /**
+     * Returns whether the user has sent at least [count] messages of their own from this device, in 1:1
+     * conversations, groups and Note to Self.
+     *
+     * Community messages are left out. So are rows that record an action rather than a message the
+     * user wrote: calls, group changes, message request responses, screenshot and media-saved notices,
+     * and disappearing-message setting changes. A message the user has deleted no longer counts.
+     */
+    fun MmsSmsDatabase.hasSentAtLeast(count: Int): Boolean {
+        return readableDatabase.rawQuery(SENT_MESSAGES_UP_TO_QUERY, *sentMessagesUpToArgs(count)).use { cursor ->
+            cursor.moveToFirst() && cursor.getInt(0) >= count
+        }
+    }
+
+    private const val CONTROL_MESSAGE_BITS = MmsSmsColumns.Types.GROUP_UPDATE_BIT or
+            MmsSmsColumns.Types.GROUP_QUIT_BIT or
+            MmsSmsColumns.Types.GROUP_UPDATE_MESSAGE_BIT or
+            MmsSmsColumns.Types.MESSAGE_REQUEST_RESPONSE_BIT or
+            MmsSmsColumns.Types.MEDIA_SAVED_EXTRACTION_BIT or
+            MmsSmsColumns.Types.SCREENSHOT_EXTRACTION_BIT
+
+    // The threads are selected first so that SQLite reads messages through the thread_id index and
+    // never reads the rows of a large community.
+    private fun sentMessagesWhere(typeColumn: String) = """
+        ${MmsSmsColumns.THREAD_ID} IN (
+            SELECT ${ThreadDatabase.ID} FROM ${ThreadDatabase.TABLE_NAME}
+            WHERE ${ThreadDatabase.ADDRESS} NOT LIKE ?1
+        )
+        AND ${MmsSmsColumns.IS_OUTGOING}
+        AND NOT ${MmsSmsColumns.IS_DELETED}
+        AND ($typeColumn & ${MmsSmsColumns.Types.BASE_TYPE_MASK}) != ${MmsSmsColumns.Types.OUTGOING_CALL_TYPE}
+        AND ($typeColumn & $CONTROL_MESSAGE_BITS) = 0
+    """
+
+    /**
+     * Counts the user's own sent messages as [hasSentAtLeast] defines them, stopping at the limit
+     * bound to `?2`. Bind its arguments with [sentMessagesUpToArgs].
+     */
+    //language=roomsql
+    @VisibleForTesting
+    internal val SENT_MESSAGES_UP_TO_QUERY = """
+        SELECT COUNT(*) FROM (
+            SELECT 1 FROM ${SmsDatabase.TABLE_NAME}
+            WHERE ${sentMessagesWhere(SmsDatabase.TYPE)}
+            UNION ALL
+            SELECT 1 FROM ${MmsDatabase.TABLE_NAME}
+            WHERE ${sentMessagesWhere(MmsDatabase.MESSAGE_BOX)}
+                AND ${MmsDatabase.MESSAGE_CONTENT} IS NULL
+            LIMIT ?2
+        )
+    """
+
+    @VisibleForTesting
+    internal fun sentMessagesUpToArgs(limit: Int): Array<Any> =
+        arrayOf(Address.Community.URI_PREFIX + "%", limit)
 }

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -41,6 +42,8 @@ import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.audio.AudioPlaybackManager
 import org.thoughtcrime.securesms.audio.model.AudioPlaybackState
 import org.thoughtcrime.securesms.auth.LoginStateRepository
+import org.thoughtcrime.securesms.database.MmsSmsDatabase
+import org.thoughtcrime.securesms.database.MmsSmsDatabaseExt.hasSentAtLeast
 import org.thoughtcrime.securesms.database.RecipientRepository
 import org.thoughtcrime.securesms.database.model.ThreadRecord
 import org.thoughtcrime.securesms.debugmenu.DebugLogGroup
@@ -49,6 +52,8 @@ import org.thoughtcrime.securesms.notifications.NotificationPreferences.CHECKED_
 import org.thoughtcrime.securesms.notifications.NotificationPreferences.PUSH_ENABLED
 import org.thoughtcrime.securesms.groups.OpenGroupManager
 import org.thoughtcrime.securesms.links.LinkType
+import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER
+import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.RECOVERY_BANNER_SENT_COUNT
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_VIEWED_SEED
 import org.thoughtcrime.securesms.preferences.AppPreferences
 import org.thoughtcrime.securesms.preferences.PreferenceStorage
@@ -90,6 +95,7 @@ class HomeViewModel @Inject constructor(
     private val donationManager: DonationManager,
     private val audioPlaybackManager: AudioPlaybackManager,
     private val openGroupManager: OpenGroupManager,
+    private val mmsSmsDatabase: MmsSmsDatabase,
 ) : ViewModel() {
     // SharedFlow that emits whenever the user asks us to reload  the conversation
     private val manualReloadTrigger = MutableSharedFlow<Unit>(
@@ -151,15 +157,6 @@ class HomeViewModel @Inject constructor(
         // Third flow: whether the user has marked message requests as hidden
         prefStorage.watch(viewModelScope, AppPreferences.HAS_HIDDEN_MESSAGE_REQUESTS),
     ) { (unapproveConvoCount, convoList), typingStatus, hiddenMessageRequest ->
-        // check if we should show the recovery phrase backup banner:
-        // - if the user has not yet seen the warning
-        // - if the user has at least 3 conversations
-        if (!prefStorage[HAS_VIEWED_SEED] && convoList.size >= 3){
-            _uiState.update {
-                it.copy(showRecoveryPhraseBackupBanner = true)
-            }
-        }
-
         Data(
             items = buildList {
                 if (unapproveConvoCount > 0 && !hiddenMessageRequest) {
@@ -186,6 +183,13 @@ class HomeViewModel @Inject constructor(
     private var userProfileModalUtils: UserProfileUtils? = null
 
     init {
+        // The banner is checked again each time the conversation list changes, because sending a
+        // message is one of the things that changes it.
+        viewModelScope.launch(Dispatchers.IO) {
+            data.first { shouldShowRecoveryPasswordBanner() }
+            _uiState.update { it.copy(showRecoveryPhraseBackupBanner = true) }
+        }
+
         // check for white list status in case of slow mode
         if(!prefStorage[CHECKED_DOZE_WHITELIST] // the user has not yet seen the dialog
             && !prefStorage[PUSH_ENABLED] // the user is in slow mode
@@ -418,10 +422,14 @@ class HomeViewModel @Inject constructor(
             }
 
             is Commands.ShowStartConversationSheet -> {
+                // Home can be on screen with no logged-in state (cause unknown); ignore the tap
+                // rather than crash.
+                val accountId = loginStateRepository.getLocalNumber() ?: run {
+                    Log.w("HomeViewModel", "Start conversation tapped with no logged-in user")
+                    return
+                }
                 _dialogsState.update { it.copy(showStartConversationSheet =
-                    StartConversationSheetData(
-                        accountId = loginStateRepository.requireLocalNumber()
-                    )
+                    StartConversationSheetData(accountId = accountId)
                 ) }
             }
 
@@ -665,7 +673,26 @@ class HomeViewModel @Inject constructor(
         ): Commands
     }
 
+    /**
+     * Returns whether the recovery password banner should be shown. It is shown once the user has sent
+     * enough messages to show they are using the account, until they view their recovery password.
+     *
+     * A restored account never shows it, because restoring marks the recovery password as viewed.
+     */
+    private fun shouldShowRecoveryPasswordBanner(): Boolean {
+        if (prefStorage[HAS_VIEWED_SEED]) return false
+        if (prefStorage[HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER]) return true
+        // The two counts are not added together, so that no message is counted twice.
+        if (prefStorage[RECOVERY_BANNER_SENT_COUNT] < RECOVERY_BANNER_SENT_MESSAGES &&
+            !mmsSmsDatabase.hasSentAtLeast(RECOVERY_BANNER_SENT_MESSAGES)) return false
+
+        prefStorage[HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER] = true
+        return true
+    }
+
     companion object {
+        private const val RECOVERY_BANNER_SENT_MESSAGES = 5
+
         private val CONVERSATION_COMPARATOR = compareByDescending<ThreadRecord> { it.recipient.isPinned }
             .thenByDescending { it.recipient.priority }
             .thenByDescending { it.date }

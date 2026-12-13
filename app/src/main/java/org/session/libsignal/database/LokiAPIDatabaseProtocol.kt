@@ -37,6 +37,8 @@ interface LokiAPIDatabaseProtocol {
         since: LastMessageHashEpoch,
     ): Boolean
     fun clearLastMessageHashes(publicKey: String)
+    /** Clears [publicKey]'s cursors in [namespaces] only, so its other namespaces keep their place. */
+    fun clearLastMessageHashesInNamespaces(publicKey: String, vararg namespaces: Int)
     fun clearLastMessageHashesByNamespaces(vararg namespaces: Int)
     fun clearAllLastMessageHashes()
     fun getAuthToken(server: String): String?

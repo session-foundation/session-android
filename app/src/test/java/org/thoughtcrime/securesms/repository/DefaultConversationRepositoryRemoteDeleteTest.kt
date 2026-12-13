@@ -89,6 +89,7 @@ class DefaultConversationRepositoryRemoteDeleteTest {
         unbanUserApiFactory = mock(),
         deleteUserMessageApiFactory = mock(),
         json = mock(),
+        prefStorage = mock(),
     )
 
     private fun failingSwarm(error: Exception): SwarmApiExecutor = mock {

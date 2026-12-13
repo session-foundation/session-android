@@ -127,6 +127,32 @@ private fun ConversationsPreference(
         item {
             CategoryCell(
                 modifier = Modifier,
+                title = GetString(R.string.conversationsEmoji).string()
+            ) {
+                SwitchActionRowItem(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = annotatedStringResource(R.string.conversationsUseSystemEmoji),
+                    subtitle = annotatedStringResource(R.string.conversationsUseSystemEmojiDescription),
+                    subtitleStyle = LocalType.current.large,
+                    checked = uiState.useSystemEmoji,
+                    qaTag = R.string.qa_preferences_use_system_emojis,
+                    switchQaTag = R.string.qa_preferences_use_system_emojis_toggle,
+                    onCheckedChange = { isEnabled ->
+                        sendCommand(
+                            ChatsPreferenceViewModel.Commands.ToggleUseSystemEmoji(
+                                isEnabled
+                            )
+                        )
+                    }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
+        }
+
+        item {
+            CategoryCell(
+                modifier = Modifier,
                 title = GetString(R.string.conversationsBlockedContacts).string()
             ) {
                 IconActionRowItem(

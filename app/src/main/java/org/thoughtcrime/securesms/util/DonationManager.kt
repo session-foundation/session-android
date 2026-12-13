@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.util
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.session.libsession.utilities.TextSecurePreferences
 import org.thoughtcrime.securesms.debugmenu.DebugMenuViewModel.Companion.SEEN_1
@@ -23,7 +24,16 @@ class DonationManager @Inject constructor(
 
     private val maxDonationCTAViews = donationCTADisplayIncrements.size
 
+    // While false, neither automatic trigger (the schedule below, or a positive in-app review) shows
+    // the CTA; donating from Settings is unaffected. Nothing stored is cleared or written while it is
+    // off, so setting it back to true resumes both triggers where they paused.
+    @VisibleForTesting
+    internal var automaticDonationCTAEnabled = false
+
     fun shouldShowDonationCTA(): Boolean{
+        // Must stay ahead of getShowFromReview() below, which clears a pending review flag.
+        if(!automaticDonationCTAEnabled && !isForcedFromDebugMenu()) return false
+
         val hasDonated = getHasDonated() || getHasCopiedLink()
         val seenAmount = getSeenCTAAmount()
 
@@ -94,6 +104,11 @@ class DonationManager @Inject constructor(
             debug.toInt()
         } else prefs.seenDonationCTAAmount()
     }
+
+    // The debug menu's "show from review" override is how QA forces the CTA, so it bypasses
+    // automaticDonationCTAEnabled.
+    private fun isForcedFromDebugMenu(): Boolean =
+        prefs.showDonationCTAFromPositiveReviewDebug() == TRUE
 
     private fun getShowFromReview(): Boolean{
         val debug = prefs.showDonationCTAFromPositiveReviewDebug()

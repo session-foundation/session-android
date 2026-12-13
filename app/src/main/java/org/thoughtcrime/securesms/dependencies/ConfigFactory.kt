@@ -12,6 +12,8 @@ import network.loki.messenger.libsession_util.Curve25519
 import network.loki.messenger.libsession_util.GroupInfoConfig
 import network.loki.messenger.libsession_util.GroupKeysConfig
 import network.loki.messenger.libsession_util.GroupMembersConfig
+import network.loki.messenger.libsession_util.MutableGroupKeysConfig
+import network.loki.messenger.libsession_util.ReadableGroupKeysConfig
 import network.loki.messenger.libsession_util.UserGroupsConfig
 import network.loki.messenger.libsession_util.UserProfile
 import network.loki.messenger.libsession_util.util.ConfigPush
@@ -26,12 +28,14 @@ import org.session.libsession.utilities.ConfigMessage
 import org.session.libsession.utilities.ConfigPushResult
 import org.session.libsession.utilities.ConfigUpdateNotification
 import org.session.libsession.utilities.GroupConfigs
+import org.session.libsession.utilities.KeysMessageRejectedException
 import org.session.libsession.utilities.MutableGroupConfigs
 import org.session.libsession.utilities.MutableUserConfigs
 import org.session.libsession.utilities.UserConfigType
 import org.session.libsession.utilities.UserConfigs
 import org.session.libsession.utilities.getGroup
 import org.session.libsession.utilities.withGroupConfigs
+import org.session.libsession.utilities.withMutableGroupConfigs
 import org.session.libsession.utilities.withMutableUserConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.Log
@@ -78,6 +82,14 @@ class ConfigFactory @Inject constructor(
 
     private val _configUpdateNotifications = MutableSharedFlow<ConfigUpdateNotification>()
     override val configUpdateNotifications get() = _configUpdateNotifications
+
+    /**
+     * Brings the database in line with a group's configs after a merge has changed them. Replaceable so an
+     * instrumented test can run the real merge, since the database sync needs most of the app to build.
+     */
+    internal var syncGroupConfigsToDatabase: (AccountId) -> Unit = { groupId ->
+        configToDatabaseSync.get().syncGroupConfigs(groupId)
+    }
 
     private fun requiresCurrentUserAccountId() = loginStateRepository.requireLocalAccountId()
 
@@ -197,10 +209,12 @@ class ConfigFactory @Inject constructor(
         val (lock, configs) = ensureGroupConfigsInitialized(groupId)
         lock.writeLock().lock()
         return configs to {
+            // A change is reported only when the configs hold something new. libsession asking for a rekey
+            // is not one: the rekey itself is a change, and the uploader that a report wakes opens the
+            // configs for writing, so reporting the request would wake it again for as long as it stands.
             val changed = configs.groupInfo.dirty() ||
                     configs.groupMembers.dirty() ||
-                    configs.groupKeys.needsDump() ||
-                    configs.groupKeys.needsRekey()
+                    configs.groupKeys.needsDump()
 
             val dumped = if (configs.groupInfo.needsDump() || configs.groupMembers.needsDump() ||
                 configs.groupKeys.needsDump()) {
@@ -275,11 +289,12 @@ class ConfigFactory @Inject constructor(
     override fun mergeUserConfigs(
         userConfigType: UserConfigType,
         messages: List<ConfigMessage>
-    ) {
+    ): Int {
         if (messages.isEmpty()) {
-            return
+            return 0
         }
 
+        var mergedCount = 0
         var erasedGroupStubs = emptyList<AccountId>()
 
         val result = doWithMutableUserConfigs(fromMerge = true) { configs ->
@@ -292,7 +307,10 @@ class ConfigFactory @Inject constructor(
 
             // Merge the list of config messages, we'll be told which messages have been merged
             // and we will then find out which message has the max timestamp
-            val maxTimestamp = config.merge(messages.map { it.hash to it.data }.toTypedArray())
+            val mergedHashes = config.merge(messages.map { it.hash to it.data }.toTypedArray())
+            mergedCount = mergedHashes.size
+
+            val maxTimestamp = mergedHashes
                 .asSequence()
                 .mapNotNull { hash -> messages.firstOrNull { it.hash == hash } }
                 .maxOfOrNull { it.timestamp }
@@ -332,6 +350,8 @@ class ConfigFactory @Inject constructor(
                 timestamp = timestamp
             )
         }
+
+        return mergedCount
     }
 
     override fun createGroupConfigs(groupId: AccountId, adminKey: ByteArray): MutableGroupConfigs {
@@ -428,29 +448,40 @@ class ConfigFactory @Inject constructor(
         groupId: AccountId,
         keys: List<ConfigMessage>,
         info: List<ConfigMessage>,
-        members: List<ConfigMessage>
-    ) {
+        members: List<ConfigMessage>,
+        onKeysMessageRejected: ((KeysMessageRejectedException) -> Unit)?,
+    ): Int {
+        var mergedCount = 0
+
         val changed = doWithMutableGroupConfigs(groupId, fromMerge = true) { configs ->
-            // Keys must be loaded first as they are used to decrypt the other config messages
-            val keysLoaded = keys.fold(false) { acc, msg ->
-                configs.groupKeys.loadKey(msg.data, msg.hash, msg.timestamp, configs.groupInfo.pointer, configs.groupMembers.pointer) || acc
+            // Keys must be loaded first as they are used to decrypt the other config messages.
+            val keysLoad = configs.groupKeys.loadKeyMessages(keys, onKeysMessageRejected)
+
+            val infoMerged = if (info.isEmpty()) {
+                emptyList()
+            } else {
+                configs.groupInfo.merge(info.map { it.hash to it.data }.toTypedArray())
             }
 
-            val infoMerged = info.isNotEmpty() &&
-                    configs.groupInfo.merge(info.map { it.hash to it.data }.toTypedArray()).isNotEmpty()
-
-            val membersMerged = members.isNotEmpty() &&
-                    configs.groupMembers.merge(members.map { it.hash to it.data }.toTypedArray()).isNotEmpty()
+            val membersMerged = if (members.isEmpty()) {
+                emptyList()
+            } else {
+                configs.groupMembers.merge(members.map { it.hash to it.data }.toTypedArray())
+            }
 
             configs.dumpIfNeeded(clock)
 
-            val changed = (keysLoaded || infoMerged || membersMerged)
+            mergedCount = keysLoad.takenIn + infoMerged.size + membersMerged.size
+
+            val changed = keysLoad.gaveUsAKey || infoMerged.isNotEmpty() || membersMerged.isNotEmpty()
             changed to changed
         }
 
         if (changed) {
-            configToDatabaseSync.get().syncGroupConfigs(groupId)
+            syncGroupConfigsToDatabase(groupId)
         }
+
+        return mergedCount
     }
 
     override fun confirmUserConfigsPushed(
@@ -543,14 +574,17 @@ class ConfigFactory @Inject constructor(
 
     override fun getGroupAuth(groupId: AccountId): SwarmAuth? {
         val group = getGroup(groupId) ?: return null
+        return createGroupAuth(groupId, group.adminKey?.data, group.authData?.data)
+    }
 
-        return if (group.adminKey != null) {
-            OwnedSwarmAuth.ofClosedGroup(groupId, group.adminKey!!.data)
-        } else if (group.authData != null) {
-            GroupSubAccountSwarmAuth(groupId, this, group.authData!!.data)
-        } else {
-            null
-        }
+    override fun createGroupAuth(
+        groupId: AccountId,
+        adminKey: ByteArray?,
+        authData: ByteArray?
+    ): SwarmAuth? = when {
+        adminKey != null -> OwnedSwarmAuth.ofClosedGroup(groupId, adminKey)
+        authData != null -> GroupSubAccountSwarmAuth(groupId, this, authData)
+        else -> null
     }
 
     fun clearAll() {
@@ -685,4 +719,83 @@ private class GroupConfigsImpl(
     override fun rekey() {
         groupKeys.rekey(groupInfo.pointer, groupMembers.pointer)
     }
+}
+internal class KeysLoad(val takenIn: Int, val gaveUsAKey: Boolean)
+
+/**
+ * Rekeys [groupId] if libsession asks for it and this device is level with the group's swarm, and returns
+ * whether it did.
+ *
+ * A rekey gives the new key to the members as this device sees them. The member whose invite made
+ * libsession ask may not be among them yet, because the supplemental and the member add are separate
+ * messages and can arrive in different polls. So [levelWithSwarm] has to say that the poll asking has taken
+ * in everything the swarm holds, info and members included. When it does not, nothing is done, and libsession
+ * asks again on a later poll.
+ *
+ * The configs are only opened for writing when there is a rekey to make.
+ */
+internal fun ConfigFactoryProtocol.rekeyIfAskedWhenLevel(groupId: AccountId, levelWithSwarm: Boolean): Boolean {
+    if (!levelWithSwarm || getGroup(groupId)?.adminKey == null) return false
+    if (!withGroupConfigs(groupId) { it.groupKeys.asksForRekey() }) return false
+    return withMutableGroupConfigs(groupId) { it.rekeyIfAsked(isAdmin = true) }
+}
+
+/**
+ * Rekeys the group if libsession asks for it, and returns whether it did.
+ *
+ * libsession asks an admin to rekey when two keys share the newest generation, and when the supplementals
+ * issued against the newest generation have come to outweigh its full rekey message. Only an admin can
+ * rekey, so a member never does, whatever it is told.
+ */
+internal fun MutableGroupConfigs.rekeyIfAsked(isAdmin: Boolean): Boolean {
+    if (!isAdmin || !groupKeys.asksForRekey()) return false
+    rekey()
+    return true
+}
+
+/**
+ * Whether libsession asks for a rekey that this device has not already made.
+ *
+ * It is false while a rekey this device made is waiting to come back from the swarm. libsession stops
+ * asking for the size case by itself in that state, but it keeps asking for the shared generation until
+ * the new message is loaded, and a second rekey before then would only replace the first.
+ */
+internal fun ReadableGroupKeysConfig.asksForRekey(): Boolean = pendingConfig() == null && needsRekey()
+
+/**
+ * Loads [messages] into this keys config, in order.
+ *
+ * `loadKey` returning false does not mean the message was rejected. It means the message was valid but
+ * held no key for this device: every supplemental, for an admin, and every supplemental addressed to
+ * someone else, for a member. libsession has retained it by then, since it is part of the generation. So
+ * every load that returns was taken in, and counting only the `true` ones would read each supplemental as
+ * a failed merge.
+ *
+ * A message that is actually rejected makes `loadKey` throw, and libsession changes nothing before it
+ * does. The rejection becomes a [KeysMessageRejectedException]. When [onRejected] is given, the exception
+ * is passed to it, the message is not counted as taken in, and the messages after it are still loaded.
+ * Otherwise the load stops and the exception reaches the caller.
+ *
+ * Only a plain [RuntimeException] is read as a rejection, because that is the one class the wrapper raises
+ * for an exception from libsession. A subclass comes from the Kotlin side of the call, says nothing about
+ * the message, and is rethrown as it is.
+ */
+internal fun MutableGroupKeysConfig.loadKeyMessages(
+    messages: List<ConfigMessage>,
+    onRejected: ((KeysMessageRejectedException) -> Unit)? = null,
+): KeysLoad {
+    // Every message is loaded before looking at the results, so one that gives us a key cannot stop the
+    // rest from being loaded.
+    val gaveUsAKey = messages.mapNotNull { message ->
+        try {
+            loadKey(message.data, message.hash, message.timestamp)
+        } catch (e: RuntimeException) {
+            if (e.javaClass != RuntimeException::class.java) throw e
+            val rejected = KeysMessageRejectedException(message.hash, e)
+            if (onRejected == null) throw rejected
+            onRejected(rejected)
+            null
+        }
+    }
+    return KeysLoad(takenIn = gaveUsAKey.size, gaveUsAKey = gaveUsAKey.any { it })
 }

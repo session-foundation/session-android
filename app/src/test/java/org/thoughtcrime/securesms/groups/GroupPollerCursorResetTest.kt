@@ -1,5 +1,8 @@
 package org.thoughtcrime.securesms.groups
 
+import org.thoughtcrime.securesms.configs.KeysBackfillGiveUp
+import org.thoughtcrime.securesms.configs.PendingConfigRefetchStore
+import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -34,6 +37,7 @@ import org.thoughtcrime.securesms.api.snode.RetrieveMessageApi
 import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
 import org.thoughtcrime.securesms.api.swarm.SwarmApiRequest
 import org.thoughtcrime.securesms.api.swarm.SwarmSnodeSelector
+import org.thoughtcrime.securesms.configs.ExpiredConfigRecovery
 import org.thoughtcrime.securesms.util.AppVisibilityManager
 import org.thoughtcrime.securesms.util.MockLoggingRule
 import org.thoughtcrime.securesms.util.NetworkConnectivity
@@ -131,6 +135,19 @@ class GroupPollerCursorResetTest {
             alterTtlApiApiFactory = mockk(relaxed = true),
             swarmApiExecutor = swarmApiExecutor,
             swarmSnodeSelector = snodeSelector,
+            expiredConfigRecovery = ExpiredConfigRecovery(
+                restoreSource = mockk(relaxed = true),
+                clock = mockk(relaxed = true),
+                appVisibilityManager = mockk(relaxed = true),
+                swarmApiExecutor = swarmApiExecutor,
+                storeMessageApiFactory = mockk(relaxed = true),
+                deleteMessageApiFactory = mockk(relaxed = true),
+                retrieveMessageFactory = retrieveFactory,
+                configFactory = configFactory,
+                swarmDirectory = mockk(relaxed = true),
+                keysBackfillGiveUp = KeysBackfillGiveUp(InMemoryPreferenceStorage()),
+                pendingConfigRefetchStore = PendingConfigRefetchStore(InMemoryPreferenceStorage()),
+            ),
             configTtlExtensionThrottle = ConfigTtlExtensionThrottle(),
             networkConnectivity = networkConnectivity,
             appVisibilityManager = appVisibilityManager,

@@ -328,17 +328,21 @@ class MediaSendFragment : Fragment(), RailItemListener, InputBarDelegate {
                                         }
                                     }
                                 } else {
-                                    // No changes to the original media, copy and return as is
-                                    val newUri = BlobUtils.getInstance()
-                                        .forData(requireNotNull(context.contentResolver.openInputStream(media.uri)) {
-                                            "Invalid URI"
-                                        }, media.size)
-                                        .withMimeType(media.mimeType)
-                                        .withFileName(media.filename)
-                                        .createForSingleSessionOnDisk(context, null)
-                                        .await()
+                                    // No changes to the original media, copy and return as is.
+                                    // Opening the URI is a call to its provider, which can be slow
+                                    // (a cloud photo, a large video), so keep it off the main thread.
+                                    withContext(Dispatchers.IO) {
+                                        val newUri = BlobUtils.getInstance()
+                                            .forData(requireNotNull(context.contentResolver.openInputStream(media.uri)) {
+                                                "Invalid URI"
+                                            }, media.size)
+                                            .withMimeType(media.mimeType)
+                                            .withFileName(media.filename)
+                                            .createForSingleSessionOnDisk(context, null)
+                                            .await()
 
-                                    media.copy(uri = newUri)
+                                        media.copy(uri = newUri)
+                                    }
                                 }
                             }
                         }
