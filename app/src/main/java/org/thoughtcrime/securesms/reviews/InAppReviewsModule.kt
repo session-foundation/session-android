@@ -21,7 +21,7 @@ class ReviewsSerializerModule {
     fun provideReviewsSerializersModule(): SerializersModule = SerializersModule {
         polymorphic(InAppReviewState::class) {
             subclass(InAppReviewState.WaitingForTrigger::class)
-            subclass(InAppReviewState.ShowingReviewRequest::class)
+            subclass(InAppReviewState.ReviewRequestPending::class)
             subclass(InAppReviewState.DismissedForever::class)
             subclass(InAppReviewState.DismissedUntil::class)
         }

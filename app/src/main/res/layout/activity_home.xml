@@ -232,12 +232,6 @@
                     android:layout_gravity="bottom|center_horizontal"
                     android:orientation="vertical">
 
-                    <androidx.compose.ui.platform.ComposeView
-                        android:id="@+id/inAppReviewView"
-                        android:layout_margin="@dimen/medium_spacing"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
-
                     <com.google.android.material.floatingactionbutton.FloatingActionButton
                         android:id="@+id/newConversationButton"
                         android:contentDescription="@string/AccessibilityId_conversationsNew"
