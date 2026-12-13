@@ -21,6 +21,7 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -219,13 +220,9 @@ private fun HideRecoveryPasswordCell(
             onDismissRequest = { showHideRecoveryDialog = false },
             title = stringResource(R.string.recoveryPasswordHidePermanently),
             text = stringResource(R.string.recoveryPasswordHidePermanentlyDescription1),
-            buttons = listOf(
-                DialogButtonData(
-                    GetString(R.string.theContinue),
-                    color = LocalColors.current.danger,
-                    onClick = { showHideRecoveryConfirmationDialog = true }
-                ),
-                DialogButtonData(GetString(android.R.string.cancel))
+            buttons = hideRecoveryPasswordButtons(
+                dangerColor = LocalColors.current.danger,
+                onContinue = { showHideRecoveryConfirmationDialog = true }
             )
         )
     }
@@ -236,17 +233,39 @@ private fun HideRecoveryPasswordCell(
             onDismissRequest = { showHideRecoveryConfirmationDialog = false },
             title = stringResource(R.string.recoveryPasswordHidePermanently),
             text = stringResource(R.string.recoveryPasswordHidePermanentlyDescription2),
-            buttons = listOf(
-                DialogButtonData(
-                    GetString(R.string.yes),
-                    color = LocalColors.current.danger,
-                    onClick = confirmHideRecovery
-                ),
-                DialogButtonData(GetString(android.R.string.cancel))
+            buttons = hideRecoveryPasswordConfirmationButtons(
+                dangerColor = LocalColors.current.danger,
+                onConfirm = confirmHideRecovery
             )
         )
     }
 }
+
+/**
+ * Builds the buttons of the first Hide Recovery Password dialog.
+ */
+internal fun hideRecoveryPasswordButtons(
+    dangerColor: Color,
+    onContinue: () -> Unit,
+): List<DialogButtonData> = listOf(
+    DialogButtonData(GetString(R.string.theContinue), color = dangerColor, onClick = onContinue),
+    DialogButtonData(GetString(android.R.string.cancel))
+)
+
+/**
+ * Builds the buttons of the final Hide Recovery Password dialog, which permanently hides the
+ * password.
+ *
+ * Cancel takes the position Continue has in the first dialog, so a double tap on Continue lands on
+ * Cancel instead of confirming; iOS orders this dialog the same way.
+ */
+internal fun hideRecoveryPasswordConfirmationButtons(
+    dangerColor: Color,
+    onConfirm: () -> Unit,
+): List<DialogButtonData> = listOf(
+    DialogButtonData(GetString(android.R.string.cancel)),
+    DialogButtonData(GetString(R.string.yes), color = dangerColor, onClick = onConfirm)
+)
 
 @Preview
 @Composable
