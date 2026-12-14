@@ -1365,6 +1365,7 @@
     <string name="searchMatchesNoneSpecific">Nenalezeno nic, co by odpovídalo {query}</string>
     <string name="searchMembers">Prohledat členy</string>
     <string name="searchSearching">Vyhledávání...</string>
+    <string name="secureAccountPasswordFilesOnlyDescription">Vaše zprávy na tomto počítači jsou uzamčeny klíčem vašeho systému, který zastaví někoho s kopií vašich souborů, ale nezabrání přístupu ostatním aplikacím na tomto počítači. Heslo přidá zámek jehož klíč znáte jen vy.</string>
     <string name="select">Vybrat</string>
     <string name="selectAll">Vybrat vše</string>
     <string name="selectAppIcon">Vybrat ikonu aplikace</string>
