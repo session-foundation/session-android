@@ -5,6 +5,10 @@ package org.thoughtcrime.securesms.reviews
  */
 interface StoreReviewManager {
     val supportsReviewFlow: Boolean
-    val storeName: String
+
+    /**
+     * Asks the store to show its review prompt. The store decides whether to show it and does not
+     * say whether it did.
+     */
     suspend fun requestReviewFlow()
 }

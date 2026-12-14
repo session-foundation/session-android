@@ -456,10 +456,6 @@ fun DebugMenu(
                     text = "Last seen donation CTA: ${uiState.lastSeenDonateCTA}",
                     style = LocalType.current.base
                 )
-                Text(
-                    text = "Show CTA from positive review: ${uiState.showDonateCTAFromPositiveReview}",
-                    style = LocalType.current.base
-                )
 
                 Spacer(modifier = Modifier.height(LocalDimensions.current.xxxsSpacing))
                 Divider()
@@ -490,11 +486,11 @@ fun DebugMenu(
                     }
                 )
                 DebugDropDownRow(
-                    text = "Debug 'Show donation from app review': ",
-                    selectedText = uiState.showDonateCTAFromPositiveReviewDebug,
+                    text = "Debug 'Force donation CTA': ",
+                    selectedText = uiState.forceDonationCTADebug,
                     values = listOf(NOT_SET, TRUE, FALSE),
                     onValueSelected = {
-                        sendCommand(SetDebugShowDonationFromReview(it))
+                        sendCommand(SetDebugForceDonationCTA(it))
                     }
                 )
             }
@@ -969,11 +965,10 @@ fun PreviewDebugMenu() {
                 hasCopiedDonationURL = false,
                 seenDonateCTAAmount = 0,
                 lastSeenDonateCTA = "-",
-                showDonateCTAFromPositiveReview = false,
                 hasDonatedDebug = "",
                 hasCopiedDonationURLDebug = "",
                 seenDonateCTAAmountDebug = "",
-                showDonateCTAFromPositiveReviewDebug = "",
+                forceDonationCTADebug = "",
                 firstInstall = "",
                 userConvoV3 = false,
             ),

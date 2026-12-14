@@ -171,8 +171,9 @@ def update_fdroid(build: BuildResult, fdroid_workspace: str, creds: BuildCredent
     all_apk_versions_and_ctime = [(re.search(r'session-(.+?)-', os.path.basename(name)).group(1), os.path.getmtime(name))
                             for name in glob.glob(os.path.join(fdroid_workspace, 'repo/session-*-arm64-v8a*.apk'))]
     
-    # Sort by ctime DESC
-    all_apk_versions_and_ctime.sort(key=lambda x: x[0], reverse=True)
+    # Newest version first, compared as numbers: as strings, 1.33.10 sorts below 1.33.6 and the
+    # release being prepared would be the one removed.
+    all_apk_versions_and_ctime.sort(key=lambda x: tuple(int(p) for p in x[0].split('.')), reverse=True)
 
     # Remove all but the last three versions
     for version, _ in all_apk_versions_and_ctime[KEEP_FDROID_VERSIONS:]:

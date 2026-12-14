@@ -263,13 +263,6 @@
          carries no text of its own — so a test reading the row's STATE needs this one, not that one. -->
     <string name="qa_settings_item_pro_title">pro-menu-item-title</string>
 
-    <!-- In app review -->
-    <string name="qa_inapp_review_dialog_button_great">enjoy-session-positive-button</string>
-    <string name="qa_inapp_review_dialog_button_work">enjoy-session-negative-button</string>
-    <string name="qa_inapp_review_dialog_button_rate">rate-app-button</string>
-    <string name="qa_inapp_review_dialog_button_not_now">not-now-button</string>
-    <string name="qa_inapp_review_dialog_button_survey">open-survey-button</string>
-
     <!-- Pro Settings -->
     <string name="qa_pro_settings_action_update_plan">pro-settings-update-plan</string>
     <string name="qa_pro_settings_action_show_badge">pro-settings-show-badge</string>

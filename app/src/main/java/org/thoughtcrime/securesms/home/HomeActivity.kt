@@ -40,12 +40,14 @@ import org.session.libsession.utilities.Phrase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.seconds
 import network.loki.messenger.BuildConfig
 import network.loki.messenger.R
 import network.loki.messenger.databinding.ActivityHomeBinding
@@ -98,9 +100,7 @@ import org.thoughtcrime.securesms.preferences.prosettings.ProSettingsActivity
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.qa.QaLaunchConfig
 import org.thoughtcrime.securesms.recoverypassword.RecoveryPasswordActivity
-import org.thoughtcrime.securesms.reviews.StoreReviewManager
-import org.thoughtcrime.securesms.reviews.ui.InAppReview
-import org.thoughtcrime.securesms.reviews.ui.InAppReviewViewModel
+import org.thoughtcrime.securesms.reviews.InAppReviewManager
 import org.thoughtcrime.securesms.showSessionDialog
 import org.thoughtcrime.securesms.tokenpage.TokenPageNotificationManager
 import org.thoughtcrime.securesms.ui.LatchedAnimatedVisibility
@@ -153,7 +153,7 @@ class HomeActivity : ScreenLockActionBarActivity(),
 
     @Inject lateinit var dateUtils: DateUtils
     @Inject lateinit var openGroupManager: OpenGroupManager
-    @Inject lateinit var storeReviewManager: StoreReviewManager
+    @Inject lateinit var inAppReviewManager: InAppReviewManager
     @Inject lateinit var proStatusManager: ProStatusManager
     @Inject lateinit var recipientRepository: RecipientRepository
     @Inject lateinit var avatarUtils: AvatarUtils
@@ -167,7 +167,6 @@ class HomeActivity : ScreenLockActionBarActivity(),
 
     private val globalSearchViewModel by viewModels<GlobalSearchViewModel>()
     private val homeViewModel by viewModels<HomeViewModel>()
-    private val inAppReviewViewModel by viewModels<InAppReviewViewModel>()
 
     private val publicKey: String by lazy { loginStateRepository.requireLocalNumber() }
 
@@ -581,13 +580,17 @@ class HomeActivity : ScreenLockActionBarActivity(),
             }
         }
 
-        // Set up in-app review
-        binding.inAppReviewView.setThemedContent {
-            InAppReview(
-                uiStateFlow = inAppReviewViewModel.uiState,
-                storeReviewManager = storeReviewManager,
-                sendCommands = inAppReviewViewModel::sendUiCommand,
-            )
+        // Request the store's review prompt once a trigger has queued it and this screen is in front
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                inAppReviewManager.shouldRequestReview
+                    .filter { it }
+                    .collectLatest {
+                        // The short delay lets this screen finish appearing before the prompt opens over it.
+                        delay(1.seconds)
+                        inAppReviewManager.requestReviewIfPending()
+                    }
+            }
         }
 
         rewireConversationOptionsCallbacksIfPresent()

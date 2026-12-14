@@ -33,7 +33,7 @@ import org.session.libsession.utilities.TextSecurePreferences.Companion.CLASSIC_
 import org.session.libsession.utilities.TextSecurePreferences.Companion.DEBUG_HAS_COPIED_DONATION_URL
 import org.session.libsession.utilities.TextSecurePreferences.Companion.DEBUG_HAS_DONATED
 import org.session.libsession.utilities.TextSecurePreferences.Companion.DEBUG_SEEN_DONATION_CTA_AMOUNT
-import org.session.libsession.utilities.TextSecurePreferences.Companion.DEBUG_SHOW_DONATION_CTA_FROM_POSITIVE_REVIEW
+import org.session.libsession.utilities.TextSecurePreferences.Companion.DEBUG_FORCE_DONATION_CTA
 import org.session.libsession.utilities.TextSecurePreferences.Companion.DEVNET_SEED_URL
 import org.session.libsession.utilities.TextSecurePreferences.Companion.PRO_BACKEND_PUBKEY
 import org.session.libsession.utilities.TextSecurePreferences.Companion.PRO_BACKEND_URL
@@ -66,7 +66,6 @@ import org.session.libsession.utilities.TextSecurePreferences.Companion.SET_FORC
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SET_FORCE_POST_PRO
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SHOWN_CALL_NOTIFICATION
 import org.session.libsession.utilities.TextSecurePreferences.Companion.SHOWN_CALL_WARNING
-import org.session.libsession.utilities.TextSecurePreferences.Companion.SHOW_DONATION_CTA_FROM_POSITIVE_REVIEW
 import org.session.libsession.utilities.TextSecurePreferences.Companion._events
 import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.debugmenu.DebugMenuViewModel
@@ -269,17 +268,6 @@ interface TextSecurePreferences {
     fun setDebugRefundInProgressOverride(refunding: Boolean?)
 
     /**
-     * Overrides whether the app considers itself to have been UPDATED rather than freshly installed,
-     * which gates which events may raise the in-app review prompt.
-     *
-     * Tri-state: `null` means "use the real package-manager answer". The real answer is
-     * `firstInstallTime != lastUpdateTime`, which a test harness cannot influence — it installs over an
-     * existing package, so the app always reads as updated and the fresh-install branch is unreachable.
-     */
-    fun getDebugAppUpdated(): Boolean?
-    fun setDebugAppUpdated(updated: Boolean?)
-
-    /**
      * Mocked originating payment provider (a `BackendRequests.PAYMENT_PROVIDER_*` slug), or `null` for no
      * override so the fixture's own provider stands.
      *
@@ -323,8 +311,6 @@ interface TextSecurePreferences {
     fun setSeenDonationCTAAmount(amount: Int)
     fun lastSeenDonationCTA(): Long
     fun setLastSeenDonationCTA(timestamp: Long)
-    fun showDonationCTAFromPositiveReview(): Boolean
-    fun setShowDonationCTAFromPositiveReview(show: Boolean)
 
     fun hasDonatedDebug(): String?
     fun setHasDonatedDebug(hasDonated: String?)
@@ -332,8 +318,8 @@ interface TextSecurePreferences {
     fun setHasCopiedDonationURLDebug(hasCopied: String?)
     fun seenDonationCTAAmountDebug(): String?
     fun setSeenDonationCTAAmountDebug(amount: String?)
-    fun showDonationCTAFromPositiveReviewDebug(): String?
-    fun setShowDonationCTAFromPositiveReviewDebug(show: String?)
+    fun forceDonationCTADebug(): String?
+    fun setForceDonationCTADebug(force: String?)
 
     fun getLastSnodePoolRefresh(): Long
     fun setLastSnodePoolRefresh(epochMs: Long)
@@ -474,7 +460,6 @@ interface TextSecurePreferences {
         const val DEBUG_PRO_PROFILE_FEATURES = "debug_pro_profile_features"
         const val DEBUG_SUBSCRIPTION_STATUS = "debug_subscription_status"
         const val DEBUG_PRO_ACCESS_OVERRIDE = "debug_pro_access_override"
-        const val DEBUG_APP_UPDATED = "debug_app_updated"
         const val DEBUG_PRO_ACCESS_EXPIRY = "debug_pro_access_expiry"
         const val DEBUG_PRO_PLAN_STATUS = "debug_pro_plan_status"
         const val DEBUG_FORCE_NO_BILLING = "debug_pro_has_billing"
@@ -493,12 +478,11 @@ interface TextSecurePreferences {
         const val HAS_COPIED_DONATION_URL = "has_copied_donation_url_v4"
         const val SEEN_DONATION_CTA_AMOUNT = "seen_donation_cta_amount_v4"
         const val LAST_SEEN_DONATION_CTA = "last_seen_donation_cta_v4"
-        const val SHOW_DONATION_CTA_FROM_POSITIVE_REVIEW = "show_donation_cta_from_positive_review_v4"
 
         const val DEBUG_HAS_DONATED = "debug_has_donated"
         const val DEBUG_HAS_COPIED_DONATION_URL = "debug_has_copied_donation_url"
         const val DEBUG_SEEN_DONATION_CTA_AMOUNT = "debug_seen_donation_cta_amount"
-        const val DEBUG_SHOW_DONATION_CTA_FROM_POSITIVE_REVIEW = "debug_show_donation_cta_from_positive_review"
+        const val DEBUG_FORCE_DONATION_CTA = "debug_force_donation_cta"
 
         const val LAST_SNODE_POOL_REFRESH = "last_snode_pool_refresh"
         const val LAST_PATH_ROTATION = "last_path_rotation"
@@ -1371,13 +1355,6 @@ class AppTextSecurePreferences @Inject constructor(
         _events.tryEmit(TextSecurePreferences.DEBUG_SUBSCRIPTION_STATUS)
     }
 
-    override fun getDebugAppUpdated(): Boolean? =
-        getStringPreference(TextSecurePreferences.DEBUG_APP_UPDATED, null)?.toBooleanStrictOrNull()
-
-    override fun setDebugAppUpdated(updated: Boolean?) {
-        setStringPreference(TextSecurePreferences.DEBUG_APP_UPDATED, updated?.toString())
-    }
-
     override fun getDebugProAccessOverride(): Boolean? =
         getStringPreference(TextSecurePreferences.DEBUG_PRO_ACCESS_OVERRIDE, null)?.toBooleanStrictOrNull()
 
@@ -1514,13 +1491,6 @@ class AppTextSecurePreferences @Inject constructor(
         setLongPreference(LAST_SEEN_DONATION_CTA, timestamp)
     }
 
-    override fun showDonationCTAFromPositiveReview(): Boolean {
-        return getBooleanPreference(SHOW_DONATION_CTA_FROM_POSITIVE_REVIEW, false)
-    }
-    override fun setShowDonationCTAFromPositiveReview(show: Boolean) {
-        setBooleanPreference(SHOW_DONATION_CTA_FROM_POSITIVE_REVIEW, show)
-    }
-
     override fun hasDonatedDebug(): String? {
         return getStringPreference(DEBUG_HAS_DONATED, null)
     }
@@ -1542,11 +1512,11 @@ class AppTextSecurePreferences @Inject constructor(
         setStringPreference(DEBUG_SEEN_DONATION_CTA_AMOUNT, amount)
     }
 
-    override fun showDonationCTAFromPositiveReviewDebug(): String? {
-        return getStringPreference(DEBUG_SHOW_DONATION_CTA_FROM_POSITIVE_REVIEW, null)
+    override fun forceDonationCTADebug(): String? {
+        return getStringPreference(DEBUG_FORCE_DONATION_CTA, null)
     }
-    override fun setShowDonationCTAFromPositiveReviewDebug(show: String?) {
-        setStringPreference(DEBUG_SHOW_DONATION_CTA_FROM_POSITIVE_REVIEW, show)
+    override fun setForceDonationCTADebug(force: String?) {
+        setStringPreference(DEBUG_FORCE_DONATION_CTA, force)
     }
 
     override fun setSendWithEnterEnabled(enabled: Boolean) {

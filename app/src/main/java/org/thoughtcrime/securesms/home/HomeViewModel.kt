@@ -42,8 +42,6 @@ import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.audio.AudioPlaybackManager
 import org.thoughtcrime.securesms.audio.model.AudioPlaybackState
 import org.thoughtcrime.securesms.auth.LoginStateRepository
-import org.thoughtcrime.securesms.database.MmsSmsDatabase
-import org.thoughtcrime.securesms.database.MmsSmsDatabaseExt.hasSentAtLeast
 import org.thoughtcrime.securesms.database.RecipientRepository
 import org.thoughtcrime.securesms.database.model.ThreadRecord
 import org.thoughtcrime.securesms.debugmenu.DebugLogGroup
@@ -52,8 +50,7 @@ import org.thoughtcrime.securesms.notifications.NotificationPreferences.CHECKED_
 import org.thoughtcrime.securesms.notifications.NotificationPreferences.PUSH_ENABLED
 import org.thoughtcrime.securesms.groups.OpenGroupManager
 import org.thoughtcrime.securesms.links.LinkType
-import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER
-import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.RECOVERY_BANNER_SENT_COUNT
+import org.thoughtcrime.securesms.onboarding.SentMessageThreshold
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_VIEWED_SEED
 import org.thoughtcrime.securesms.preferences.AppPreferences
 import org.thoughtcrime.securesms.preferences.PreferenceStorage
@@ -95,7 +92,7 @@ class HomeViewModel @Inject constructor(
     private val donationManager: DonationManager,
     private val audioPlaybackManager: AudioPlaybackManager,
     private val openGroupManager: OpenGroupManager,
-    private val mmsSmsDatabase: MmsSmsDatabase,
+    private val sentMessageThreshold: SentMessageThreshold,
 ) : ViewModel() {
     // SharedFlow that emits whenever the user asks us to reload  the conversation
     private val manualReloadTrigger = MutableSharedFlow<Unit>(
@@ -679,20 +676,10 @@ class HomeViewModel @Inject constructor(
      *
      * A restored account never shows it, because restoring marks the recovery password as viewed.
      */
-    private fun shouldShowRecoveryPasswordBanner(): Boolean {
-        if (prefStorage[HAS_VIEWED_SEED]) return false
-        if (prefStorage[HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER]) return true
-        // The two counts are not added together, so that no message is counted twice.
-        if (prefStorage[RECOVERY_BANNER_SENT_COUNT] < RECOVERY_BANNER_SENT_MESSAGES &&
-            !mmsSmsDatabase.hasSentAtLeast(RECOVERY_BANNER_SENT_MESSAGES)) return false
-
-        prefStorage[HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER] = true
-        return true
-    }
+    private fun shouldShowRecoveryPasswordBanner(): Boolean =
+        !prefStorage[HAS_VIEWED_SEED] && sentMessageThreshold.isReached()
 
     companion object {
-        private const val RECOVERY_BANNER_SENT_MESSAGES = 5
-
         private val CONVERSATION_COMPARATOR = compareByDescending<ThreadRecord> { it.recipient.isPinned }
             .thenByDescending { it.recipient.priority }
             .thenByDescending { it.date }
