@@ -30,17 +30,8 @@ class DonationManagerTest {
     }
 
     @Test
-    fun `disabled - a pending positive-review flag does not show the CTA and survives`() {
-        val prefs = prefs(showFromReview = true)
-        val manager = manager(prefs, installedDaysAgo = 0, enabled = false)
-
-        assertFalse(manager.shouldShowDonationCTA())
-        verifyNothingWritten(prefs)
-    }
-
-    @Test
-    fun `disabled - the debug review override still forces the CTA`() {
-        val prefs = prefs(showFromReviewDebug = TRUE)
+    fun `disabled - the debug force override still forces the CTA`() {
+        val prefs = prefs(forceDebug = TRUE)
         val manager = manager(prefs, installedDaysAgo = 0, enabled = false)
 
         assertTrue(manager.shouldShowDonationCTA())
@@ -61,29 +52,26 @@ class DonationManagerTest {
     }
 
     @Test
-    fun `enabled - a pending positive-review flag shows the CTA and is consumed`() {
-        val prefs = prefs(showFromReview = true)
-        val manager = manager(prefs, installedDaysAgo = 0, enabled = true)
-
-        assertTrue(manager.shouldShowDonationCTA())
-        verify(prefs).setShowDonationCTAFromPositiveReview(false)
-    }
-
-    @Test
     fun `enabled - a user who has donated is never shown the CTA`() {
-        val prefs = prefs(showFromReview = true, hasDonated = true)
+        val prefs = prefs(hasDonated = true)
         val manager = manager(prefs, installedDaysAgo = 30, enabled = true)
 
         assertFalse(manager.shouldShowDonationCTA())
     }
 
+    @Test
+    fun `the debug force override does not show the CTA to a user who has donated`() {
+        val prefs = prefs(forceDebug = TRUE, hasDonated = true)
+        val manager = manager(prefs, installedDaysAgo = 0, enabled = false)
+
+        assertFalse(manager.shouldShowDonationCTA())
+    }
+
     private fun prefs(
-        showFromReview: Boolean = false,
-        showFromReviewDebug: String? = null,
+        forceDebug: String? = null,
         hasDonated: Boolean = false,
     ): TextSecurePreferences = mock {
-        on { showDonationCTAFromPositiveReview() } doReturn showFromReview
-        on { showDonationCTAFromPositiveReviewDebug() } doReturn showFromReviewDebug
+        on { forceDonationCTADebug() } doReturn forceDebug
         on { hasDonated() } doReturn hasDonated
         on { hasCopiedDonationURL() } doReturn false
         on { seenDonationCTAAmount() } doReturn 0
@@ -108,7 +96,6 @@ class DonationManagerTest {
     }
 
     private fun verifyNothingWritten(prefs: TextSecurePreferences) {
-        verify(prefs, never()).setShowDonationCTAFromPositiveReview(any())
         verify(prefs, never()).setSeenDonationCTAAmount(any())
         verify(prefs, never()).setLastSeenDonationCTA(any())
         verify(prefs, never()).setHasDonated(any())

@@ -24,14 +24,13 @@ class DonationManager @Inject constructor(
 
     private val maxDonationCTAViews = donationCTADisplayIncrements.size
 
-    // While false, neither automatic trigger (the schedule below, or a positive in-app review) shows
-    // the CTA; donating from Settings is unaffected. Nothing stored is cleared or written while it is
-    // off, so setting it back to true resumes both triggers where they paused.
+    // While false, the schedule below never shows the CTA; donating from Settings is unaffected.
+    // Nothing stored is cleared or written while it is off, so setting it back to true resumes the
+    // schedule where it paused.
     @VisibleForTesting
     internal var automaticDonationCTAEnabled = false
 
     fun shouldShowDonationCTA(): Boolean{
-        // Must stay ahead of getShowFromReview() below, which clears a pending review flag.
         if(!automaticDonationCTAEnabled && !isForcedFromDebugMenu()) return false
 
         val hasDonated = getHasDonated() || getHasCopiedLink()
@@ -42,11 +41,7 @@ class DonationManager @Inject constructor(
         if(hasDonated || seenAmount >= maxDonationCTAViews)
             return false
 
-        // if we gave a positive review and never donated, then show the donate CTA
-        if(getShowFromReview()) {
-            prefs.setShowDonationCTAFromPositiveReview(false) // reset flag
-            return true
-        }
+        if(isForcedFromDebugMenu()) return true
 
         // display the CTA is the last is later than the increment for the current views
         // the comparison point is either the last time the CTA was seen,
@@ -105,18 +100,9 @@ class DonationManager @Inject constructor(
         } else prefs.seenDonationCTAAmount()
     }
 
-    // The debug menu's "show from review" override is how QA forces the CTA, so it bypasses
-    // automaticDonationCTAEnabled.
+    // The debug menu's force override is how QA sees the CTA, so it bypasses
+    // automaticDonationCTAEnabled and the schedule. A user who has donated, or has seen it the
+    // maximum number of times, is still not shown it.
     private fun isForcedFromDebugMenu(): Boolean =
-        prefs.showDonationCTAFromPositiveReviewDebug() == TRUE
-
-    private fun getShowFromReview(): Boolean{
-        val debug = prefs.showDonationCTAFromPositiveReviewDebug()
-        return if(debug != null){
-            when(debug){
-                TRUE -> true
-                else -> false
-            }
-        } else prefs.showDonationCTAFromPositiveReview()
-    }
+        prefs.forceDonationCTADebug() == TRUE
 }

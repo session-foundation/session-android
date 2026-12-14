@@ -1,72 +1,50 @@
 package org.thoughtcrime.securesms.reviews
 
-import android.content.Context
-import androidx.annotation.VisibleForTesting
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.dependencies.ManagerScope
+import org.thoughtcrime.securesms.onboarding.SentMessageThreshold
 import java.util.EnumSet
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.time.Duration.Companion.days
 
 @OptIn(DelicateCoroutinesApi::class)
 @Singleton
 class InAppReviewManager @Inject constructor(
-    @param:ApplicationContext val context: Context,
     private val prefs: TextSecurePreferences,
     private val json: Json,
     private val storeReviewManager: StoreReviewManager,
+    private val sentMessageThreshold: SentMessageThreshold,
     @param:ManagerScope private val scope: CoroutineScope,
 ) {
     private val stateChangeNotification = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val eventsChannel: SendChannel<Event>
 
-    @Suppress("OPT_IN_USAGE")
-    val shouldShowPrompt: StateFlow<Boolean> = stateChangeNotification
+    /**
+     * Whether a trigger has queued a request for the store's review prompt that has not been made yet.
+     */
+    val shouldRequestReview: StateFlow<Boolean> = stateChangeNotification
         .onStart { emit(Unit) }
-        .map { prefs.reviewState }
-        .flatMapLatest { state ->
-            when (state) {
-                InAppReviewState.DismissedForever, is InAppReviewState.WaitingForTrigger, null -> flowOf(false)
-                InAppReviewState.ShowingReviewRequest -> flowOf(true)
-                is InAppReviewState.DismissedUntil -> {
-                    val now = System.currentTimeMillis()
-                    val delayMills = state.untilTimestampMills - now
-                    if (delayMills <= 0) {
-                        flowOf(true)
-                    } else {
-                        flow {
-                            emit(false)
-                            Log.i(TAG, "Review request is not ready yet, will show in $delayMills ms.")
-                            delay(delayMills)
-                            emit(true)
-                        }
-                    }
-                }
-            }
-        }
+        .map { prefs.reviewState == InAppReviewState.ReviewRequestPending }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     init {
@@ -78,62 +56,31 @@ class InAppReviewManager @Inject constructor(
         eventsChannel = channel
 
         scope.launch {
-            val startState = prefs.reviewState ?: run {
-                if (storeReviewManager.supportsReviewFlow) {
-                    val pkg = context.packageManager.getPackageInfo(context.packageName, 0)
-                    InAppReviewState.WaitingForTrigger(
-                        // The QA override comes first, and only exists because the real answer is not
-                        // reachable from a test: a harness installs over an existing package, so
-                        // firstInstallTime and lastUpdateTime always differ and the fresh-install branch —
-                        // the one that allows the path and theme triggers — can never be exercised.
-                        // Null in any build without the launch config, so the real answer stands.
-                        appUpdated = prefs.getDebugAppUpdated()
-                            ?: (pkg.firstInstallTime != pkg.lastUpdateTime)
-                    )
-                } else {
-                    InAppReviewState.DismissedForever
-                }
+            val startState = prefs.reviewState ?: if (storeReviewManager.supportsReviewFlow) {
+                InAppReviewState.WaitingForTrigger
+            } else {
+                InAppReviewState.DismissedForever
             }
 
             channel.consumeAsFlow()
                 .scan(startState) { state, event ->
                     Log.d(TAG, "Received event: $event, current state: $state")
                     when {
-                        // If we have determined that we should not show the review request,
-                        // no amount of events will change that.
-                        state == InAppReviewState.DismissedForever -> state
+                        // Once the request has been made, or we have determined that we should not
+                        // make it, no amount of events will change that.
+                        state == InAppReviewState.DismissedForever || state is InAppReviewState.DismissedUntil -> state
 
-                        // If we have shown the review request and the user has abandoned it...
-                        state == InAppReviewState.ShowingReviewRequest && event == Event.ReviewFlowAbandoned -> {
-                            InAppReviewState.DismissedUntil(System.currentTimeMillis() + REVIEW_REQUEST_DISMISS_DELAY.inWholeMilliseconds)
-                        }
-
-                        // If the user abandoned the review flow **again**...
-                        state is InAppReviewState.DismissedUntil && event == Event.ReviewFlowAbandoned -> {
+                        state == InAppReviewState.ReviewRequestPending && event == Event.ReviewRequested -> {
                             InAppReviewState.DismissedForever
                         }
 
-                        // If we are showing the review request and the user has dismissed it...
-                        state == InAppReviewState.ShowingReviewRequest && event == Event.Dismiss -> {
-                            InAppReviewState.DismissedForever
-                        }
-
-                        // If we are showing the review request and the user has dismissed it...
-                        state is InAppReviewState.DismissedUntil && event == Event.Dismiss -> {
-                            InAppReviewState.DismissedForever
-                        }
-
-                        // If we are waiting for the user to trigger the review request, and eligible
-                        // trigger events happen...
-                        state is InAppReviewState.WaitingForTrigger && (
-                                (state.appUpdated && event == Event.DonateButtonClicked) ||
-                                        (!state.appUpdated && event in EnumSet.of(
-                                            Event.PathScreenVisited,
-                                            Event.DonateButtonClicked,
-                                            Event.ThemeChanged
-                                        ))
-                                ) -> {
-                            InAppReviewState.ShowingReviewRequest
+                        // A trigger only counts once the user has sent enough messages to be using the
+                        // app rather than trying it out. One that comes earlier is ignored, and a later
+                        // trigger can still queue the request.
+                        state == InAppReviewState.WaitingForTrigger &&
+                                event in TRIGGERS &&
+                                hasSentEnoughMessages() -> {
+                            InAppReviewState.ReviewRequestPending
                         }
 
                         else -> state
@@ -144,6 +91,32 @@ class InAppReviewManager @Inject constructor(
                     prefs.reviewState = it
                     Log.d(TAG, "New review state is: $it")
                 }
+        }
+    }
+
+    private suspend fun hasSentEnoughMessages(): Boolean =
+        withContext(Dispatchers.IO) { sentMessageThreshold.isReached() }
+
+    /**
+     * Requests the store's review prompt if a trigger has queued a request. Call it while the home
+     * screen is in front, so the prompt does not open in the middle of the action that triggered it.
+     *
+     * The store does not say whether it showed the prompt, and it applies its own limits, so the
+     * request is recorded as made as soon as it is sent. The sent message count is checked again here
+     * because a request queued by an older version of the app did not wait for it.
+     */
+    suspend fun requestReviewIfPending() {
+        if (prefs.reviewState != InAppReviewState.ReviewRequestPending) return
+        if (!hasSentEnoughMessages()) return
+
+        onEvent(Event.ReviewRequested)
+
+        try {
+            storeReviewManager.requestReviewFlow()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to request the review flow", e)
         }
     }
 
@@ -171,8 +144,7 @@ class InAppReviewManager @Inject constructor(
         PathScreenVisited,
         DonateButtonClicked,
         ThemeChanged,
-        ReviewFlowAbandoned,
-        Dismiss,
+        ReviewRequested,
     }
 
     private var TextSecurePreferences.reviewState
@@ -191,7 +163,7 @@ class InAppReviewManager @Inject constructor(
     companion object {
         private const val TAG = "InAppReviewManager"
 
-        @VisibleForTesting
-        val REVIEW_REQUEST_DISMISS_DELAY = 14.days
+        private val TRIGGERS: Set<Event> =
+            EnumSet.of(Event.PathScreenVisited, Event.DonateButtonClicked, Event.ThemeChanged)
     }
 }

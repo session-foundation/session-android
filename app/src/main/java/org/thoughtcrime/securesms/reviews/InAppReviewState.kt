@@ -11,28 +11,26 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 sealed interface InAppReviewState {
 
     /**
-     * Indicate we are waiting for the user to trigger the review request.
+     * Indicate we are waiting for the user to trigger the review request. Older versions stored
+     * whether the app had been updated alongside it; that value no longer matters and is ignored
+     * when a stored state is decoded.
      */
     @Serializable
     @SerialName("waiting")
-    data class WaitingForTrigger(
-        // Whether the app was updated over an old version since the review request feature was added.
-        val appUpdated: Boolean
-    ) : InAppReviewState
+    data object WaitingForTrigger : InAppReviewState
 
     /**
-     * Indicates that we should be showing the review prompt right now.
+     * Indicates that a trigger has happened and the store's review prompt should be requested the
+     * next time the home screen is in front.
      */
     @Serializable
     @SerialName("showing")
-    data object ShowingReviewRequest : InAppReviewState
+    data object ReviewRequestPending : InAppReviewState
 
     /**
-     * Indicates that we have shown the review request but the user has abandoned it mid-flow,
-     * we'll then try to prompt them again later.
-     *
-     * When at this state, we should compare the current time with the `until` time to determine
-     * whether we are should show the review request now.
+     * Written by versions that showed their own review prompt, when the user put it off. Nothing
+     * writes it now, and it is treated like [DismissedForever]. It is kept so that a stored value
+     * still decodes, rather than being read as no state and starting over.
      */
     @Serializable
     @SerialName("dismissed_until")
@@ -42,8 +40,9 @@ sealed interface InAppReviewState {
     ) : InAppReviewState
 
     /**
-     * Indicates that the user has dismissed the review request permanently, or we have
-     * determined that the user should not be prompted again.
+     * Indicates that the review prompt has been requested, or that we have determined that it
+     * should never be requested. Versions that showed their own review prompt also wrote it once
+     * the user had answered that prompt.
      */
     @Serializable
     @SerialName("dismissed_forever")
