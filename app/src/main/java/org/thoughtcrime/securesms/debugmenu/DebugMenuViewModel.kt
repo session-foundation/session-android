@@ -145,11 +145,10 @@ class DebugMenuViewModel @AssistedInject constructor(
             seenDonateCTAAmount = textSecurePreferences.seenDonationCTAAmount(),
             lastSeenDonateCTA = if(textSecurePreferences.lastSeenDonationCTA() == 0L ) "Never"
                     else dateUtils.getLocaleFormattedDate(textSecurePreferences.lastSeenDonationCTA()),
-            showDonateCTAFromPositiveReview = textSecurePreferences.showDonationCTAFromPositiveReview(),
             hasDonatedDebug = textSecurePreferences.hasDonatedDebug() ?: NOT_SET,
             hasCopiedDonationURLDebug = textSecurePreferences.hasCopiedDonationURLDebug() ?: NOT_SET,
             seenDonateCTAAmountDebug = textSecurePreferences.seenDonationCTAAmountDebug() ?: NOT_SET,
-            showDonateCTAFromPositiveReviewDebug = textSecurePreferences.showDonationCTAFromPositiveReviewDebug() ?: NOT_SET,
+            forceDonationCTADebug = textSecurePreferences.forceDonationCTADebug() ?: NOT_SET,
             userConvoV3 = preferenceStorage[useConvoV3]
         )
     )
@@ -504,15 +503,15 @@ class DebugMenuViewModel @AssistedInject constructor(
                     else -> textSecurePreferences.setSeenDonationCTAAmountDebug(null)
                 }
             }
-            is Commands.SetDebugShowDonationFromReview -> {
+            is Commands.SetDebugForceDonationCTA -> {
                 _uiState.update {
-                    it.copy(showDonateCTAFromPositiveReviewDebug = command.value)
+                    it.copy(forceDonationCTADebug = command.value)
                 }
 
                 when(command.value){
-                    TRUE -> textSecurePreferences.setShowDonationCTAFromPositiveReviewDebug(TRUE)
-                    FALSE -> textSecurePreferences.setShowDonationCTAFromPositiveReviewDebug(FALSE)
-                    else -> textSecurePreferences.setShowDonationCTAFromPositiveReviewDebug(null)
+                    TRUE -> textSecurePreferences.setForceDonationCTADebug(TRUE)
+                    FALSE -> textSecurePreferences.setForceDonationCTADebug(FALSE)
+                    else -> textSecurePreferences.setForceDonationCTADebug(null)
                 }
             }
 
@@ -647,11 +646,10 @@ class DebugMenuViewModel @AssistedInject constructor(
         val hasCopiedDonationURL: Boolean,
         val seenDonateCTAAmount: Int,
         val lastSeenDonateCTA: String,
-        val showDonateCTAFromPositiveReview: Boolean,
         val hasDonatedDebug: String,
         val hasCopiedDonationURLDebug: String,
         val seenDonateCTAAmountDebug: String,
-        val showDonateCTAFromPositiveReviewDebug: String,
+        val forceDonationCTADebug: String,
         val userConvoV3: Boolean
     )
 
@@ -745,7 +743,7 @@ class DebugMenuViewModel @AssistedInject constructor(
         data class SetDebugHasDonated(val value: String) : Commands()
         data class SetDebugHasCopiedDonation(val value: String) : Commands()
         data class SetDebugDonationCTAViews(val value: String) : Commands()
-        data class SetDebugShowDonationFromReview(val value: String) : Commands()
+        data class SetDebugForceDonationCTA(val value: String) : Commands()
         data class UseConvoV3(val use: Boolean) : Commands()
     }
 
