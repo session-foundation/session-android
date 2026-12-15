@@ -874,19 +874,17 @@ fun ProManage(
             }
 
             when(data){
-                is ProStatus.Active.AutoRenewing -> {
-                    // A grant from the Session Technology Foundation has nothing to cancel. The backend
-                    // reports a grant as auto-renewing when a store subscription renews beside it, and
-                    // that subscription cannot be cancelled through the grant's provider, so Cancel is
-                    // left out.
-                    if (!data.providerData.isStfGrant()) {
+                // Cancel follows config's auto-renewing flag rather than the response's: they agree once
+                // a response lands, and config also carries a cancel made on another device since.
+                //
+                // A grant from the Session Technology Foundation has nothing to cancel. The backend reports
+                // a grant as auto-renewing when a store subscription renews beside it, and that
+                // subscription cannot be cancelled through the grant's provider, so Cancel is left out.
+                is ProStatus.Active.WithPlan -> {
+                    if (autoRenewing && !data.providerData.isStfGrant()) {
                         cancelButton()
                         Divider()
                     }
-                    refundButton()
-                }
-
-                is ProStatus.Active.Expiring -> {
                     refundButton()
                 }
 
