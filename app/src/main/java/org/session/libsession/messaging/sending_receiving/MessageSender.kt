@@ -448,7 +448,7 @@ class MessageSender @Inject constructor(
                         timestampMs = message.sentTimestamp!!,
                         recipientPubKey = Hex.fromStringCondensed(destination.blindedPublicKey),
                         communityServerPubKey = Hex.fromStringCondensed(destination.serverPublicKey),
-                        proRotatingEd25519PrivKey = null,
+                        proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(),
                     )
 
                     val response = communityApiExecutor.execute(CommunityApiRequest(
