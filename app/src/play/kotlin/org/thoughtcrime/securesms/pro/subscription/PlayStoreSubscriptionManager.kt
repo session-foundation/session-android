@@ -75,7 +75,8 @@ class PlayStoreSubscriptionManager @Inject constructor(
     private val billingClient by lazy {
         BillingClient.newBuilder(application)
             .setListener { result, purchases ->
-                Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Billing callback. Result: $result, Purchases: ${purchases?.map { it.orderId }}")
+                // Order IDs are not logged: they identify a payment in the store's records.
+                Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Billing callback. Result: $result, Purchases: ${purchases?.size}")
 
                 if (result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
                     purchases.firstOrNull()?.let{
@@ -104,7 +105,7 @@ class PlayStoreSubscriptionManager @Inject constructor(
                         }
 
                         Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label,
-                            "Billing callback. We have a purchase [${it.orderId}]. Acknowledged? ${it.isAcknowledged}")
+                            "Billing callback. We have a purchase. Acknowledged? ${it.isAcknowledged}")
 
                         onPurchaseSuccessful(
                             orderId = it.orderId ?: "",
