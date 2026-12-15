@@ -214,7 +214,7 @@ class ProStatusManager @Inject constructor(
                 )
                 ProDataState(
                     type = proStatusState.lastUpdated?.let { (response, confirmedAt) ->
-                        expiredPastCoverageEnd(
+                        withConfigCoverageEnd(
                             status = response.toProStatus(nowMs, application, refundInProgress, confirmedAt),
                             accessExpiry = profileProConfig.accessExpiry,
                             gracePeriod = profileProConfig.gracePeriod,
@@ -1242,32 +1242,41 @@ class ProStatusManager @Inject constructor(
             flagSet && (latestPaymentProvider == null || latestPaymentProvider == PAYMENT_PROVIDER_APP_STORE)
 
         /**
-         * Returns [status], from a stored status response, as expired once the coverage end in config,
-         * [accessExpiry] plus [gracePeriod] (`E + G`), has passed at [now].
+         * Returns [status], from a stored status response, judged against the coverage end in config,
+         * [accessExpiry] plus [gracePeriod] (`E + G`), at [now]: an active plan past it shows as expired,
+         * and an expired one before it shows as active.
          *
-         * A stored response is a snapshot: one that said active keeps saying so after coverage has ended
-         * if no fetch has landed since, offline for example. Config is written by every response on any
-         * device, so its coverage end is at least as new as the stored response's, and judging the
-         * snapshot against it shows expired when the backend would, as the config-only status does.
+         * A stored response is a snapshot: one that said active keeps saying so after coverage has ended,
+         * and one that said expired keeps saying so after a renewal on another device, if no fetch has
+         * landed since, offline for example. Config is written by every response on any device, so its
+         * coverage end is at least as new as the stored response's, and judging the snapshot against it
+         * shows what the backend would, as the config-only status does.
          *
          * The expired plan takes both dates from config, which keeps them a pair from one response;
-         * pairing the stored response's expiry with config's grace could mix two responses. With no
-         * access expiry in config there is nothing newer to judge by, so [status] is returned as is.
+         * pairing the stored response's expiry with config's grace could mix two responses. The active
+         * plan carries no plan detail, as the expired response's detail is not the renewed plan's. With
+         * no access expiry in config there is nothing newer to judge by, so [status] is returned as is.
          */
-        internal fun expiredPastCoverageEnd(
+        internal fun withConfigCoverageEnd(
             status: ProStatus,
             accessExpiry: Instant?,
             gracePeriod: Duration,
             now: Instant,
         ): ProStatus {
-            if (status !is ProStatus.Active.WithPlan || accessExpiry == null) return status
-            if (now.isBefore(accessExpiry.plus(gracePeriod))) return status
+            if (accessExpiry == null) return status
+            val covered = now.isBefore(accessExpiry.plus(gracePeriod))
 
-            return ProStatus.Expired.WithPlan(
-                expiredAt = accessExpiry,
-                gracePeriod = gracePeriod,
-                providerData = status.providerData,
-            )
+            return when {
+                status is ProStatus.Active.WithPlan && !covered -> ProStatus.Expired.WithPlan(
+                    expiredAt = accessExpiry,
+                    gracePeriod = gracePeriod,
+                    providerData = status.providerData,
+                )
+
+                status is ProStatus.Expired && covered -> ProStatus.Active.FromLocalState
+
+                else -> status
+            }
         }
 
         /**
