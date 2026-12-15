@@ -113,6 +113,7 @@ class ProStatusManager @Inject constructor(
                         ProfileProConfig(
                             showProBadge = configs.userProfile.getProFeatures().contains(ProProfileFeature.PRO_BADGE),
                             autoRenewing = configs.userProfile.getProAutoRenewing(),
+                            refundRequested = configs.userProfile.getRefundRequested() != null,
                         )
                     }
                 }
@@ -205,9 +206,7 @@ class ProStatusManager @Inject constructor(
                 // Refund-requested is now a synced config flag (set by whichever device — e.g. iOS —
                 // initiated the refund), not a get_pro_status field; read it for cross-device display.
                 // QA override wins when set, else the synced flag.
-                val refundInProgress = debugRefundInProgress
-                    ?: configFactory.get()
-                        .withUserConfigs { it.userProfile.getRefundRequested() != null }
+                val refundInProgress = debugRefundInProgress ?: profileProConfig.refundRequested
                 ProDataState(
                     type = proStatusState.lastUpdated?.let { (response, confirmedAt) ->
                         response.toProStatus(nowMs, application, refundInProgress, confirmedAt)
@@ -215,6 +214,7 @@ class ProStatusManager @Inject constructor(
                     showProBadge = showProBadgePreference,
                     refreshState = proDataRefreshState,
                     autoRenewing = profileProConfig.autoRenewing,
+                    refundRequested = refundInProgress,
                 )
             }// debug data
             else {
@@ -321,6 +321,7 @@ class ProStatusManager @Inject constructor(
                     showProBadge = showProBadgePreference,
                     // A fixture stands in for config too, so its own variant says whether it renews.
                     autoRenewing = debugType is ProStatus.Active.AutoRenewing,
+                    refundRequested = (debugType as? ProStatus.Active.WithPlan)?.refundInProgress == true,
                 )
             }
         }
@@ -355,6 +356,7 @@ class ProStatusManager @Inject constructor(
     private data class ProfileProConfig(
         val showProBadge: Boolean,
         val autoRenewing: Boolean,
+        val refundRequested: Boolean,
     )
 
     private data class DebugProOverrides(

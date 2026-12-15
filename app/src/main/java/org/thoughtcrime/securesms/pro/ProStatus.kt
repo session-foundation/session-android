@@ -131,6 +131,11 @@ data class ProDataState(
      * response of its own and follows a cancel made elsewhere since its stored one.
      */
     val autoRenewing: Boolean = false,
+    /**
+     * Whether a refund has been requested for the plan, from synced config (`R`), so it is known with or
+     * without plan detail.
+     */
+    val refundRequested: Boolean = false,
 )
 
 fun getDefaultSubscriptionStateData() = ProDataState(

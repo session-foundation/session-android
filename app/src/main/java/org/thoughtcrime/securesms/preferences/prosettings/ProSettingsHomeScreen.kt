@@ -318,6 +318,7 @@ fun ProSettingsHome(
            ProSettingsFooter(
                proStatus = subscriptionType,
                autoRenewing = data.proDataState.autoRenewing,
+               refundRequested = data.proDataState.refundRequested,
                subscriptionRefreshState = data.proDataState.refreshState,
                inSheet = inSheet,
                sendCommand = sendCommand
@@ -969,13 +970,15 @@ fun ProManage(
 fun ProSettingsFooter(
     proStatus: ProStatus,
     autoRenewing: Boolean,
+    refundRequested: Boolean,
     subscriptionRefreshState: State<Unit>,
     inSheet: Boolean,
     sendCommand: (ProSettingsViewModel.Commands) -> Unit,
 ) {
     // Manage Pro - Expired has this in the header so exclude it here
-    // We also don't want to show this while refund in process
-    val refunding = (proStatus as? ProStatus.Active.WithPlan)?.refundInProgress ?: false
+    // We also don't want to show this while a refund of an active plan is in process. The flag is read
+    // from config, so it applies before the plan detail has loaded too.
+    val refunding = refundRequested && proStatus is ProStatus.Active
     if(proStatus !is ProStatus.Expired && !refunding) {
         Spacer(Modifier.height(LocalDimensions.current.smallSpacing))
         ProManage(
