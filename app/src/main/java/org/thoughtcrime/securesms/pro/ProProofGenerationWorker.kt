@@ -33,6 +33,7 @@ import org.thoughtcrime.securesms.pro.api.GenerateProProofApi
 import org.thoughtcrime.securesms.pro.api.ProApiResponse
 import org.thoughtcrime.securesms.pro.api.ProErrorCode
 import org.thoughtcrime.securesms.pro.api.ServerApiRequest
+import org.thoughtcrime.securesms.pro.db.ProDatabase
 import org.thoughtcrime.securesms.util.findCause
 import java.time.Duration
 import java.time.Instant
@@ -44,7 +45,8 @@ import javax.inject.Provider
  *
  * Normally you don't need to interact with this worker directly:
  * [ProStatusManager.manageProofRenewalScheduling] schedules it off libsession's
- * `pro_renewal_target`, recomputed whenever the config inputs to that target change.
+ * `pro_renewal_target`, recomputed whenever the config inputs to that target change, and at once while
+ * our proof is on the revocation list and wants replacing.
  */
 @HiltWorker
 class ProProofGenerationWorker @AssistedInject constructor(
@@ -58,6 +60,7 @@ class ProProofGenerationWorker @AssistedInject constructor(
     private val snodeClock: SnodeClock,
     private val proStatusRepository: Provider<ProStatusRepository>,
     private val prefs: TextSecurePreferences,
+    private val proDatabase: ProDatabase,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         // A persisted schedule outlives the gate closing, so this is checked here rather than trusted to the scheduler
@@ -87,7 +90,11 @@ class ProProofGenerationWorker @AssistedInject constructor(
             )
         }
 
-        if (renewalTarget == null) {
+        // A proof on the revocation list is replaced before its revocation takes effect, even though
+        // libsession's renewal target, which does not consider revocation, still treats it as covering.
+        val listedTag = proof?.revocationTagHex?.takeIf { replacementWanted(it, proDatabase) }
+
+        if (renewalTarget == null && listedTag == null) {
             Log.d(WORK_NAME, "No Pro proof renewal is due; nothing to generate")
             return Result.success()
         }
@@ -103,11 +110,12 @@ class ProProofGenerationWorker @AssistedInject constructor(
         // "renewal due" signal, so dropping the work would break real renewals.
         val covered = proof?.let { it.expirySeconds > now.epochSecond } == true
 
-        // A `rate_limited` refusal holds back every proof request until its wait has passed, whatever
-        // woke this worker, because the scheduler may have replaced the re-armed work with its own.
+        // A wait on the `rate_limited` schedule holds back every proof request until it has passed,
+        // whatever woke this worker, because the scheduler may have replaced the re-armed work with its
+        // own.
         if (now.epochSecond < rateLimitedUntil) {
             val waitSeconds = rateLimitedUntil - now.epochSecond
-            Log.d(WORK_NAME, "Proof requests are rate limited; re-arming in ${waitSeconds}s")
+            Log.d(WORK_NAME, "Proof requests are waiting on the rate-limited schedule; re-arming in ${waitSeconds}s")
             schedule(applicationContext, Duration.ofSeconds(waitSeconds))
             return Result.success()
         }
@@ -158,10 +166,12 @@ class ProProofGenerationWorker @AssistedInject constructor(
                     // §5.2 invariant: an `ok` proof response always carries the proof.
                     val proof = requireNotNull(response.proof) { "generate-proof returned ok without a proof" }
 
-                    configFactory.withMutableUserConfigs { configs ->
+                    val storedTag = configFactory.withMutableUserConfigs { configs ->
                         // Before the access-expiry write below: that is one of the three values
                         // `storeProof` reads to decide whether this account has ever held Pro.
-                        storeProof(configs.userProfile, proof, rotatingPrivateKey)
+                        storeProof(configs.userProfile, proof, rotatingPrivateKey) {
+                            proDatabase.revocationEffectiveAt(it) != null
+                        }
 
                         // Refresh the cached access-expiry from the advisory account_expiry that rides the
                         // proof response, so the renewal path keeps E fresh without a separate get_pro_status.
@@ -188,6 +198,14 @@ class ProProofGenerationWorker @AssistedInject constructor(
                         // `subscription_expired` — the one denial that returns them. See that branch.
                         configs.userProfile.setProAutoRenewing(response.accountAutoRenewing)
                         configs.userProfile.setProGracePeriod(response.accountGracePeriod)
+
+                        configs.userProfile.getProConfig()?.proProof?.revocationTagHex
+                    }
+
+                    // An answer that left the listed proof in place, such as the same proof again, did
+                    // not replace it, so it is asked for again on the schedule rather than on every wake.
+                    if (listedTag != null && storedTag == listedTag) {
+                        return retryOnRateLimitedSchedule("the answer did not replace our listed proof")
                     }
 
                     rateLimitedStep = 0
@@ -247,6 +265,11 @@ class ProProofGenerationWorker @AssistedInject constructor(
                             // write would wipe a flag `get_pro_status` had correctly learned.
                             val expiredWithDates = code == ProErrorCode.SUBSCRIPTION_EXPIRED
 
+                            // A refused replacement is not asked for again in this process. An unexpired
+                            // listed proof survives the guarded clear below, and the revocation handling
+                            // in ProStatusManager clears it at the effective time.
+                            if (listedTag != null) replacementRefusedTag = listedTag
+
                             configFactory.withMutableUserConfigs { configs ->
                                 when {
                                     expiredWithDates -> {
@@ -300,7 +323,11 @@ class ProProofGenerationWorker @AssistedInject constructor(
                             Result.failure()
                         }
 
-                        code == ProErrorCode.RATE_LIMITED -> retryAfterRateLimit()
+                        code == ProErrorCode.RATE_LIMITED -> retryOnRateLimitedSchedule("rate limited")
+
+                        // Any other failure to replace a listed proof is retried on the same schedule, as
+                        // the scheduler keeps asking for a replacement while the proof stays listed.
+                        listedTag != null -> retryOnRateLimitedSchedule("replacement failed (code=$code)")
                         result.error.isRetryable -> Result.retry()
                         else -> Result.failure()
                     }
@@ -314,23 +341,28 @@ class ProProofGenerationWorker @AssistedInject constructor(
             // purchase is pending (payment may be un-ingested); everything else is a retryable transport error.
             val notEntitled = e is NonRetryableException ||
                 e.findCause<UnhandledStatusCodeException>()?.code == 403
-            if (notEntitled && !purchasePending) {
-                Result.failure()
-            } else {
-                Result.retry()
+            when {
+                notEntitled && !purchasePending -> {
+                    if (listedTag != null) replacementRefusedTag = listedTag
+                    Result.failure()
+                }
+
+                listedTag != null -> retryOnRateLimitedSchedule("replacement request failed")
+                else -> Result.retry()
             }
         }
     }
 
     /**
-     * Keeps the current proof after a `rate_limited` refusal and arranges for the request to be made
-     * again after the next wait in [RATE_LIMITED_WAITS].
+     * Keeps the current proof and arranges for the request to be made again after the next wait in
+     * [RATE_LIMITED_WAITS]. This follows a `rate_limited` refusal, or any failure to replace a proof on
+     * the revocation list.
      */
-    private suspend fun retryAfterRateLimit(): Result {
+    private suspend fun retryOnRateLimitedSchedule(reason: String): Result {
         val wait = rateLimitedWait(rateLimitedStep)
         rateLimitedStep++
         rateLimitedUntil = snodeClock.currentTime().epochSecond + wait.seconds
-        Log.w(WORK_NAME, "Pro proof request rate limited; keeping the current proof and asking again in $wait")
+        Log.w(WORK_NAME, "Pro proof request not answered with a usable proof ($reason); keeping the current proof and asking again in $wait")
         schedule(applicationContext, wait)
         return Result.success()
     }
@@ -344,17 +376,30 @@ class ProProofGenerationWorker @AssistedInject constructor(
          *
          * Must run before anything writes the access expiry from the same response — that is one of the
          * three values read here.
+         *
+         * [isListed] says whether a revocation tag is on the stored revocation list, whether or not its
+         * revocation has taken effect.
          */
         internal fun storeProof(
             userProfile: MutableUserProfile,
             proof: ProProof,
             rotatingPrivateKey: ByteArray,
+            isListed: (revocationTag: String) -> Boolean = { false },
         ) {
             // Upgrade guard: only replace the proof if it extends coverage (monotonic merge;
             // same-period races round to the same expiry -> byte-identical -> no-op). Avoids
             // churning a proof another device just landed.
             val current = userProfile.getProConfig()?.proProof
-            if (current == null || proof.expirySeconds > current.expirySeconds) {
+
+            // A proof on the revocation list is replaced by any proof that is not listed, even one that
+            // expires sooner. The backend revokes and reissues when coverage falls, so the replacement
+            // can expire before the revoked proof does, and refusing it would leave this device with
+            // nothing usable once the revocation takes effect.
+            val replacesListed = current != null &&
+                isListed(current.revocationTagHex) &&
+                !isListed(proof.revocationTagHex)
+
+            if (current == null || proof.expirySeconds > current.expirySeconds || replacesListed) {
                 // First-ever proof: enable the pro badge feature. The badge is off by default because
                 // being visible as a subscriber is the user's choice, and these three absent values are
                 // the only evidence the account has never had one to express. Asking "is Pro active"
@@ -411,6 +456,25 @@ class ProProofGenerationWorker @AssistedInject constructor(
          */
         @Volatile private var rateLimitedStep = 0
         @Volatile private var rateLimitedUntil = 0L
+
+        /**
+         * The revocation tag of a listed proof whose replacement the backend refused in this process. It
+         * is held in memory, so a refusal stops the requests until the next launch, and the listed proof
+         * is kept until its revocation takes effect.
+         */
+        @Volatile private var replacementRefusedTag: String? = null
+
+        /**
+         * Returns whether a replacement should be requested for our proof with [revocationTag]: the tag is
+         * on the stored revocation list, whether or not its revocation has taken effect, and the backend
+         * has not refused to replace it in this process.
+         *
+         * Only our own proof is checked by presence on the list. The backend lists a revoked proof well
+         * before the revocation takes effect so that its owner can replace it first, and every verdict on
+         * a proof, ours or a peer's, still waits for the effective time.
+         */
+        internal fun replacementWanted(revocationTag: String, proDatabase: ProDatabase): Boolean =
+            revocationTag != replacementRefusedTag && proDatabase.revocationEffectiveAt(revocationTag) != null
 
         suspend fun schedule(
             context: Context,

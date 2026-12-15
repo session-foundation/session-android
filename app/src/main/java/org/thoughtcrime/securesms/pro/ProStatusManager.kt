@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -702,6 +701,12 @@ class ProStatusManager @Inject constructor(
      * changed, the existing schedule already answers them, so a wake keeps any work that is waiting or
      * running and only enqueues work when none is. Replacing it would cancel a proof request in flight
      * on every foreground.
+     *
+     * While our proof's revocation tag is on the stored revocation list, a replacement is due now, whatever
+     * libsession's target says, because that target does not consider revocation and treats a listed but
+     * unexpired proof as covering. The old proof is kept until the replacement lands. So the stored list
+     * is one of the inputs, and a poll that changes it is another wake; this only reads the stored list,
+     * so the backend is contacted only when our tag is listed.
      */
     @OptIn(FlowPreview::class)
     private suspend fun manageProofRenewalScheduling() {
@@ -714,6 +719,8 @@ class ProStatusManager @Inject constructor(
             .map { readProofRenewalInputs() }
             .distinctUntilChanged()
 
+        val revocationListChanged = proDatabase.revocationChangeNotification
+
         val statusFetchSettled = proStatusRepository.get().loadState
             .filter { it is ProStatusRepository.LoadState.Loaded || it is ProStatusRepository.LoadState.Error }
 
@@ -721,16 +728,19 @@ class ProStatusManager @Inject constructor(
 
         merge(
             configInputsChanged.castAwayType(),
+            revocationListChanged.castAwayType(),
             appVisibilityManager.isAppVisible.filter { it }.castAwayType(),
             statusFetchSettled.castAwayType(),
         )
             .debounce(500.milliseconds)
             .collectLatest {
                 val nowSeconds = snodeClock.currentTime().epochSecond
-                val (inputs, target) = configFactory.get().withUserConfigs { configs ->
+                val (configInputs, renewalTarget) = configFactory.get().withUserConfigs { configs ->
                     readProofRenewalInputs(configs.userProfile) to
                         configs.userProfile.getProRenewalTarget(nowSeconds)
                 }
+                val inputs = configInputs.withReplacementWanted()
+                val target = if (inputs.replacementWanted) nowSeconds else renewalTarget
 
                 if (target == null) {
                     Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "No Pro proof renewal needed; cancelling any scheduled work")
@@ -755,23 +765,49 @@ class ProStatusManager @Inject constructor(
             }
     }
 
-    /** The three inputs to `pro_renewal_target`. */
+    /**
+     * The three inputs to `pro_renewal_target`, and whether our proof is on the revocation list and
+     * wants replacing.
+     */
     private data class ProofRenewalInputs(
         val proofExpirySeconds: Long?,
         val accessExpirySeconds: Long?,
         val prepaidSeconds: Long?,
+        val proofRevocationTag: String?,
+        val replacementWanted: Boolean = false,
     )
 
     private fun readProofRenewalInputs(): ProofRenewalInputs =
-        configFactory.get().withUserConfigs { readProofRenewalInputs(it.userProfile) }
+        configFactory.get().withUserConfigs { readProofRenewalInputs(it.userProfile) }.withReplacementWanted()
 
-    private fun readProofRenewalInputs(userProfile: ReadableUserProfile): ProofRenewalInputs =
-        ProofRenewalInputs(
-            proofExpirySeconds = userProfile.getProConfig()?.proProof?.expirySeconds,
+    private fun readProofRenewalInputs(userProfile: ReadableUserProfile): ProofRenewalInputs {
+        val proof = userProfile.getProConfig()?.proProof
+        return ProofRenewalInputs(
+            proofExpirySeconds = proof?.expirySeconds,
             accessExpirySeconds = userProfile.getProAccessExpiry(),
             prepaidSeconds = userProfile.getProPrepaid(),
+            proofRevocationTag = proof?.revocationTagHex,
         )
+    }
 
+    // The revocation list is read outside the config lock, which is why this is a separate step.
+    private fun ProofRenewalInputs.withReplacementWanted(): ProofRenewalInputs = copy(
+        replacementWanted = proofRevocationTag != null &&
+            ProProofGenerationWorker.replacementWanted(proofRevocationTag, proDatabase),
+    )
+
+    /**
+     * Clears our proof once its revocation takes effect, unless it has been replaced by then.
+     *
+     * Our tag is matched by its presence on the stored list. The backend lists a revoked proof well
+     * before the revocation takes effect, and [manageProofRenewalScheduling] asks for a replacement as
+     * soon as it is listed, keeping the old proof meanwhile. This waits for the effective time and
+     * clears the proof then if it is still ours, which is the case when the backend refused the
+     * replacement or the request has not succeeded yet. A replacement that lands first changes the tag,
+     * which cancels the wait. The wait is needed because nothing else emits at the effective time. It
+     * lasts only while the process runs, and a launch after the effective time re-evaluates from the
+     * stored list.
+     */
     private suspend fun manageCurrentProProofRevocation() {
         combine(
             configFactory.get()
@@ -782,11 +818,25 @@ class ProStatusManager @Inject constructor(
                 .onStart { emit(Unit) },
 
             { proofRevocationTag, _ ->
-                proofRevocationTag.takeIf { proDatabase.isRevoked(it, snodeClock.currentTime()) }
+                proDatabase.revocationEffectiveAt(proofRevocationTag)?.let { proofRevocationTag to it }
             }
         )
-            .filterNotNull()
-            .collectLatest { revokedHash ->
+            .collectLatest { listed ->
+                // An unlisted proof cancels any wait for one that was listed.
+                val (revokedHash, effectiveAt) = listed ?: return@collectLatest
+
+                // The wait is re-measured against the network clock after each delay, so a delay that
+                // ends early by that clock does not skip the clear.
+                while (true) {
+                    val wait = Duration.between(snodeClock.currentTime(), effectiveAt)
+                    if (wait <= Duration.ZERO) break
+                    Log.d(
+                        DebugLogGroup.PRO_SUBSCRIPTION.label,
+                        "Current Pro proof is listed for revocation; clearing it in $wait unless it is replaced"
+                    )
+                    delay(wait.toMillis().coerceAtLeast(1_000L))
+                }
+
                 val cleared = configFactory.get().withMutableUserConfigs { configs ->
                     if (configs.userProfile.getProConfig()?.proProof?.revocationTagHex == revokedHash) {
                         Log.w(

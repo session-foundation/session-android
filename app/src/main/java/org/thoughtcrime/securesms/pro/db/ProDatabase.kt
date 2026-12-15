@@ -166,16 +166,23 @@ class ProDatabase @Inject constructor(
      * known to be revoked now but not when its revocation took effect, so a cache hit would also mark an
      * instant before the effective time as revoked.
      */
-    fun isRevokedAt(revocationTag: String, at: Instant): Boolean {
+    fun isRevokedAt(revocationTag: String, at: Instant): Boolean =
+        isRevokedAt(revocationEffectiveAt(revocationTag)?.epochSecond, at)
+
+    /**
+     * Returns when the revocation of [revocationTag] takes effect, or `null` when the tag is not on the
+     * stored list. A tag is listed well before its revocation takes effect, and the result does not say
+     * whether that time has passed.
+     */
+    fun revocationEffectiveAt(revocationTag: String): Instant? {
         //language=roomsql
-        val effectiveTs = readableDatabase.query("""
+        return readableDatabase.query("""
             SELECT effective_ts FROM pro_revocations
             WHERE revocation_tag = ?1
             LIMIT 1
         """, arrayOf<Any>(revocationTag)).use { cursor ->
-            if (cursor.moveToFirst()) cursor.getLong(0) else null
+            if (cursor.moveToFirst()) Instant.ofEpochSecond(cursor.getLong(0)) else null
         }
-        return isRevokedAt(effectiveTs, at)
     }
 
     private val mutableProStatusChangeNotification = MutableSharedFlow<Unit>(
