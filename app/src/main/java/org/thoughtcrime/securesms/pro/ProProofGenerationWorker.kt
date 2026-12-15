@@ -103,6 +103,15 @@ class ProProofGenerationWorker @AssistedInject constructor(
         // "renewal due" signal, so dropping the work would break real renewals.
         val covered = proof?.let { it.expirySeconds > now.epochSecond } == true
 
+        // A `rate_limited` refusal holds back every proof request until its wait has passed, whatever
+        // woke this worker, because the scheduler may have replaced the re-armed work with its own.
+        if (now.epochSecond < rateLimitedUntil) {
+            val waitSeconds = rateLimitedUntil - now.epochSecond
+            Log.d(WORK_NAME, "Proof requests are rate limited; re-arming in ${waitSeconds}s")
+            schedule(applicationContext, Duration.ofSeconds(waitSeconds))
+            return Result.success()
+        }
+
         if (covered) darkAttempt = 0
         val intervalSeconds = if (covered) {
             COVERED_INTERVAL_SECONDS
@@ -180,6 +189,9 @@ class ProProofGenerationWorker @AssistedInject constructor(
                         configs.userProfile.setProAutoRenewing(response.accountAutoRenewing)
                         configs.userProfile.setProGracePeriod(response.accountGracePeriod)
                     }
+
+                    rateLimitedStep = 0
+                    rateLimitedUntil = 0L
 
                     Log.d(WORK_NAME, "Successfully generated a new pro proof expiring at ${Instant.ofEpochSecond(proof.expirySeconds)}")
                     // No status refresh requested here, deliberately. Minting the proof does flip the
@@ -288,6 +300,7 @@ class ProProofGenerationWorker @AssistedInject constructor(
                             Result.failure()
                         }
 
+                        code == ProErrorCode.RATE_LIMITED -> retryAfterRateLimit()
                         result.error.isRetryable -> Result.retry()
                         else -> Result.failure()
                     }
@@ -307,6 +320,19 @@ class ProProofGenerationWorker @AssistedInject constructor(
                 Result.retry()
             }
         }
+    }
+
+    /**
+     * Keeps the current proof after a `rate_limited` refusal and arranges for the request to be made
+     * again after the next wait in [RATE_LIMITED_WAITS].
+     */
+    private suspend fun retryAfterRateLimit(): Result {
+        val wait = rateLimitedWait(rateLimitedStep)
+        rateLimitedStep++
+        rateLimitedUntil = snodeClock.currentTime().epochSecond + wait.seconds
+        Log.w(WORK_NAME, "Pro proof request rate limited; keeping the current proof and asking again in $wait")
+        schedule(applicationContext, wait)
+        return Result.success()
     }
 
     companion object {
@@ -367,6 +393,24 @@ class ProProofGenerationWorker @AssistedInject constructor(
         // and come out negative, throttling the very first request instead of letting it through.
         @Volatile private var lastProofRequestAt = 0L
         @Volatile private var darkAttempt = 0
+
+        /**
+         * The waits before a proof request is made again after successive `rate_limited` refusals. The
+         * last wait repeats for every refusal after it, so the wait never grows past an hour.
+         */
+        private val RATE_LIMITED_WAITS: List<Duration> =
+            listOf(60L, 60L, 300L, 600L, 3600L).map(Duration::ofSeconds)
+
+        /** Returns the wait before the next proof request after [step] consecutive `rate_limited` refusals. */
+        internal fun rateLimitedWait(step: Int): Duration =
+            RATE_LIMITED_WAITS[step.coerceIn(0, RATE_LIMITED_WAITS.lastIndex)]
+
+        /**
+         * The `rate_limited` backoff state. It is held in memory, like the pacing state above, so an app
+         * restart starts the waits again from the first one; a successful proof also resets it.
+         */
+        @Volatile private var rateLimitedStep = 0
+        @Volatile private var rateLimitedUntil = 0L
 
         suspend fun schedule(
             context: Context,
