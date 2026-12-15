@@ -134,8 +134,8 @@ fun RefundPlan(
             // and once it closes only Session can, which is what this screen's copy promises.
             // The store route's url is libsession's, read through `providerUrls` — it owns the
             // per-provider table and says so. Note the slot: for Google Play its `refund_support_url`
-            // IS the Session short link that redirects into the Play store, so the value we want for
-            // the window-OPEN route sits under libsession's "support" name. The window-closed route
+            // IS the Session short link that redirects to Google's web refund form, so the value we want
+            // for the window-OPEN route sits under libsession's "support" name. The window-closed route
             // uses `ProUrls.SUPPORT`, which reads libsession's `url_pro_support`.
             //
             // No provider gate here: while the window is open this screen only shows a plan bought on
