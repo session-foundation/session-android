@@ -142,9 +142,14 @@ class MessageSender @Inject constructor(
         }
     }
 
-    // Pre-launch no proof is ever attached, so a rotating-key signature would vouch for nothing
-    private fun proRotatingEd25519PrivKey(): ByteArray? {
-        if (!proStatusManager.get().isPostPro()) return null
+    /**
+     * Returns the rotating key that signs [content], or `null` when [content] carries no Pro proof.
+     *
+     * The signature only vouches for the proof beside it, so a message without one is sent unsigned.
+     * Pre-launch no proof is ever attached, so nothing is signed then either.
+     */
+    private fun proRotatingEd25519PrivKey(content: SessionProtos.Content): ByteArray? {
+        if (!content.proMessage.hasProof()) return null
 
         return configFactory.withUserConfigs { configs ->
             configs.userProfile.getProConfig()
@@ -157,16 +162,20 @@ class MessageSender @Inject constructor(
 
             msg.toProto(builder, messageDataProvider)
 
-            // Attach pro proof.
+            // The proof is attached only when the message declares a Pro feature, either its own or one
+            // the sender's profile shows. A message that uses no Pro feature has nothing for the proof
+            // to vouch for, and the proof carries identifiers that are the same on every message it goes
+            // out on, so attaching it everywhere would let a reader match one sender's messages across
+            // conversations for no benefit.
             //
-            // Routed through the one ACCESS function rather than checking expiry here: what we attach
-            // when sending IS an access decision, and it previously honoured expiry but NOT revocation,
-            // so a revoked proof we already knew about still went out on the wire.
-            val proProof = proStatusManager.get().currentUserProProofForAccess()
+            // The proof comes from the ACCESS function rather than an expiry check here, because what
+            // is attached is an access decision and must honour revocation as well as expiry.
+            val proProof = msg.proFeatures.takeIf { it.isNotEmpty() }
+                ?.let { proStatusManager.get().currentUserProProofForAccess() }
             if (proProof != null) {
                 builder.proMessageBuilder.proofBuilder.copyFromLibSession(proProof)
             } else {
-                // If we don't have any valid pro proof, clear the pro message
+                // Feature bits without a proof would be discarded by the recipient, so none are sent.
                 builder.clearProMessage()
             }
 
@@ -225,9 +234,9 @@ class MessageSender @Inject constructor(
             throw Error.InvalidMessage()
         }
 
-        val proRotatingEd25519PrivKey = proRotatingEd25519PrivKey()
-
-        val messagePlaintext = buildProto(message).toByteArray()
+        val content = buildProto(message)
+        val proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(content)
+        val messagePlaintext = content.toByteArray()
 
 
         val messageContent = when (destination) {
@@ -412,7 +421,7 @@ class MessageSender @Inject constructor(
                     }
                     val plaintext = SessionProtocol.encodeForCommunity(
                         plaintext = content.toByteArray(),
-                        proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(),
+                        proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(content),
                     )
 
                     val openGroupMessage = OpenGroupMessage(
@@ -448,7 +457,7 @@ class MessageSender @Inject constructor(
                         timestampMs = message.sentTimestamp!!,
                         recipientPubKey = Hex.fromStringCondensed(destination.blindedPublicKey),
                         communityServerPubKey = Hex.fromStringCondensed(destination.serverPublicKey),
-                        proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(),
+                        proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(content),
                     )
 
                     val response = communityApiExecutor.execute(CommunityApiRequest(
