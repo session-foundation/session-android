@@ -149,9 +149,7 @@ class ProApiFailureException(val error: ProApiError) : RuntimeException(
 )
 
 /**
- * Thrown when a Pro backend response arrived but its body could not be parsed. It is kept apart from
- * transport failures so that a caller can tell "the backend answered with something unusable" from
- * "the request did not get an answer".
+ * Thrown when a Pro backend response arrived but its body could not be parsed.
  */
 class ProResponseParseException(cause: Throwable) : RuntimeException("Unparseable Pro backend response", cause)
 
