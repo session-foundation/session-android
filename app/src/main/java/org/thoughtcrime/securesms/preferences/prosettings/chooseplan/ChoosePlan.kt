@@ -170,7 +170,7 @@ fun ChoosePlan(
         AccentFillButtonRect(
             modifier = Modifier.fillMaxWidth()
                 .widthIn(max = LocalDimensions.current.maxContentWidth),
-            enabled = planData.enableButton,
+            enabled = planData.enableButton && !planData.purchasePending,
             onClick = {
                 sendCommand(GetProPlan)
             }

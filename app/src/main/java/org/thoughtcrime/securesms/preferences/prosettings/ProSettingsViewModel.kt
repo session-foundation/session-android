@@ -162,8 +162,14 @@ class ProSettingsViewModel @AssistedInject constructor(
                         // nothing to do in this case
                     }
 
-                    // There is no copy for a pending payment yet, so the screen only stops its spinner.
-                    is SubscriptionManager.PurchaseEvent.Pending -> {}
+                    // There is no copy for a pending payment yet, so the screen stops its spinner and
+                    // holds back the buy action without a message.
+                    is SubscriptionManager.PurchaseEvent.Pending -> {
+                        _choosePlanState.update { state ->
+                            if (state is State.Success) State.Success(state.value.copy(purchasePending = true))
+                            else state
+                        }
+                    }
 
                     is SubscriptionManager.PurchaseEvent.Failed.OtherAccount -> {
                         val provider = providerMetadata(purchaseEvent.paymentProvider, context)
@@ -341,6 +347,9 @@ class ProSettingsViewModel @AssistedInject constructor(
                 }
             }
 
+            val purchasePending = hasBillingCapacity &&
+                subscriptionCoordinator.getCurrentManager().hasPendingPurchase()
+
             _choosePlanState.update {
                 State.Success(
                     ChoosePlanState(
@@ -348,6 +357,7 @@ class ProSettingsViewModel @AssistedInject constructor(
                         hasValidSubscription = hasValidSub,
                         hasBillingCapacity = hasBillingCapacity,
                         enableButton = subType !is ProStatus.Active.AutoRenewing, // only the auto-renew can have a disabled state
+                        purchasePending = purchasePending,
                         plans = plans
                     )
                 )
@@ -1053,6 +1063,8 @@ class ProSettingsViewModel @AssistedInject constructor(
         val hasBillingCapacity: Boolean = false,
         val hasValidSubscription: Boolean = false,  // true is there is a current subscription AND the available subscription manager on this device has an account which matches the product id we got from libsession
         val purchaseInProgress: Boolean = false,
+        // A purchase for this account is waiting on payment, so another one cannot be started yet.
+        val purchasePending: Boolean = false,
         val plans: List<ProPlan> = emptyList(),
         val enableButton: Boolean = false,
     )

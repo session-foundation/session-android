@@ -72,6 +72,13 @@ abstract class SubscriptionManager(
     abstract suspend fun hasValidSubscription(): Boolean
 
     /**
+     * Returns whether the store holds a purchase for the current user that is still waiting on payment.
+     * A second purchase cannot be made until that one resolves, so the plan screen holds back its buy
+     * action while this is true.
+     */
+    open suspend fun hasPendingPurchase(): Boolean = false
+
+    /**
      * Gets a list of pricing for the subscriptions
      * @throws Exception in case of errors fetching prices
      */

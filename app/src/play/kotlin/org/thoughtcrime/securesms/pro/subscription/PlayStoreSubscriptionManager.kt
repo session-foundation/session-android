@@ -320,37 +320,41 @@ class PlayStoreSubscriptionManager @Inject constructor(
     }
 
     /**
-     * Returns the active subscription that the signed-in Google account holds for this Session account,
-     * or null if there is none.
+     * Returns the subscriptions that the signed-in Google account holds for this Session account, in
+     * any purchase state.
      *
      * The backend binds a Play purchase to the Session account named in its `obfuscatedAccountId`, so a
      * subscription the same Google account bought for a different Session account is not this
      * account's. Treating it as this account's would let a purchase here replace that account's
      * subscription, and would offer to manage a plan this account does not have.
      */
-    private suspend fun getExistingSubscription(): Purchase? {
-        if(!billingClient.isReady || !_playBillingAvailable.value) return null
+    private suspend fun getOwnSubscriptions(): List<Purchase> {
+        if(!billingClient.isReady || !_playBillingAvailable.value) return emptyList()
 
-        val accountId = obfuscatedProId() ?: return null
+        val accountId = obfuscatedProId() ?: return emptyList()
 
         return try {
             val params = QueryPurchasesParams.newBuilder()
                 .setProductType(BillingClient.ProductType.SUBS)
                 .build()
 
-            val result = billingClient.queryPurchasesAsync(params)
-
-            result.purchasesList.firstOrNull {
-                it.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    it.accountIdentifiers?.obfuscatedAccountId == accountId
+            billingClient.queryPurchasesAsync(params).purchasesList.filter {
+                it.accountIdentifiers?.obfuscatedAccountId == accountId
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(DebugLogGroup.PRO_SUBSCRIPTION.label, "Error querying existing subscription", e)
-            null
+            emptyList()
         }
     }
+
+    /** Returns this Session account's active subscription, or null if there is none. */
+    private suspend fun getExistingSubscription(): Purchase? =
+        getOwnSubscriptions().firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+
+    override suspend fun hasPendingPurchase(): Boolean =
+        getOwnSubscriptions().any { it.purchaseState == Purchase.PurchaseState.PENDING }
 
     override suspend fun hasValidSubscription(): Boolean {
         // if in debug mode, always return true
