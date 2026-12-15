@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import network.loki.messenger.libsession_util.Namespace
 import network.loki.messenger.libsession_util.PRIORITY_HIDDEN
 import network.loki.messenger.libsession_util.PRIORITY_VISIBLE
+import network.loki.messenger.libsession_util.protocol.ProMessageFeature
 import network.loki.messenger.libsession_util.protocol.SessionProtocol
 import network.loki.messenger.libsession_util.util.ExpiryMode
 import org.session.libsession.database.MessageDataProvider
@@ -162,23 +163,6 @@ class MessageSender @Inject constructor(
 
             msg.toProto(builder, messageDataProvider)
 
-            // The proof is attached only when the message declares a Pro feature, either its own or one
-            // the sender's profile shows. A message that uses no Pro feature has nothing for the proof
-            // to vouch for, and the proof carries identifiers that are the same on every message it goes
-            // out on, so attaching it everywhere would let a reader match one sender's messages across
-            // conversations for no benefit.
-            //
-            // The proof comes from the ACCESS function rather than an expiry check here, because what
-            // is attached is an access decision and must honour revocation as well as expiry.
-            val proProof = msg.proFeatures.takeIf { it.isNotEmpty() }
-                ?.let { proStatusManager.get().currentUserProProofForAccess() }
-            if (proProof != null) {
-                builder.proMessageBuilder.proofBuilder.copyFromLibSession(proProof)
-            } else {
-                // Feature bits without a proof would be discarded by the recipient, so none are sent.
-                builder.clearProMessage()
-            }
-
             // Attach the user's profile if needed
             when {
                 builder.hasDataMessage() && !builder.dataMessageBuilder.hasProfile() -> {
@@ -188,6 +172,38 @@ class MessageSender @Inject constructor(
                 builder.hasMessageRequestResponse() && !builder.messageRequestResponseBuilder.hasProfile() -> {
                     builder.messageRequestResponseBuilder.copyProfileFromConfig()
                 }
+            }
+
+            // Pro data goes only on a message that uses a Pro message feature or carries our profile. A
+            // receiver takes the sender's Pro state from any message whose profile is newer than the one
+            // it holds, so a profile sent without the proof would clear the sender's badge there. A
+            // message that does neither has nothing for the proof to vouch for, and the proof carries
+            // identifiers that are the same on every message it goes out on, so attaching it everywhere
+            // would let a reader match one sender's messages across conversations for no benefit.
+            //
+            // The proof comes from the ACCESS function rather than an expiry check here, because what
+            // is attached is an access decision and must honour revocation as well as expiry.
+            val carriesProfile = carriesProfileForPro(builder)
+            val proProof = if (carriesProfile || msg.proFeatures.any { it is ProMessageFeature }) {
+                proStatusManager.get().currentUserProProofForAccess()
+            } else {
+                null
+            }
+            if (proProof != null) {
+                val proMessage = builder.proMessageBuilder
+                proMessage.proofBuilder.copyFromLibSession(proProof)
+
+                // The profile bits describe the profile, so they are taken from the profile being sent
+                // and are only sent beside it.
+                val profileBits = if (carriesProfile) {
+                    configFactory.withUserConfigs { it.userProfile.getProFeatures() }.rawValue
+                } else {
+                    0L
+                }
+                if (profileBits != 0L) proMessage.profileBitset = profileBits else proMessage.clearProfileBitset()
+            } else {
+                // Feature bits without a proof would be discarded by the recipient, so none are sent.
+                builder.clearProMessage()
             }
 
             return builder.build()
@@ -648,5 +664,25 @@ class MessageSender @Inject constructor(
         message.threadID = threadID
         val destination = Destination.from(address, configFactory)
         sendNonDurably(message, destination, isSyncMessage)
+    }
+
+    companion object {
+        /**
+         * Returns whether [content] carries the sender's profile in a form that Pro data is attached to:
+         * a data message or a message request response with a profile.
+         *
+         * Group update messages are excluded even though they carry a profile. A receiver applies the
+         * profile on a group update as it does on any other message, so a group update that is the
+         * first to carry a changed profile clears the sender's Pro state on the receiver until a
+         * message with a newer profile arrives.
+         */
+        @VisibleForTesting
+        internal fun carriesProfileForPro(content: SessionProtos.ContentOrBuilder): Boolean = when {
+            content.hasDataMessage() ->
+                content.dataMessageOrBuilder.hasProfile() && !content.dataMessageOrBuilder.hasGroupUpdateMessage()
+
+            content.hasMessageRequestResponse() -> content.messageRequestResponseOrBuilder.hasProfile()
+            else -> false
+        }
     }
 }
