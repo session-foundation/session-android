@@ -35,6 +35,7 @@ import org.thoughtcrime.securesms.dependencies.ManagerScope
 import org.thoughtcrime.securesms.pro.PlayStoreAccountId
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.util.CurrentActivityObserver
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -57,6 +58,8 @@ class PlayStoreSubscriptionManager @Inject constructor(
 
     // specifically test the google play billing
     private val _playBillingAvailable = MutableStateFlow(false)
+
+    private val launchClaimStarted = AtomicBoolean(false)
 
     // generic billing support method. Uses the property above and also checks the debug pref
     override val supportsBilling: StateFlow<Boolean> = combine(
@@ -257,12 +260,49 @@ class PlayStoreSubscriptionManager @Inject constructor(
                 Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "onBillingSetupFinished with $result")
                 if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                     _playBillingAvailable.update { true }
+                    claimPurchaseMissedWhileClosed()
                 } else {
                     _playBillingAvailable.update { false }
                     runCatching { billingClient.endConnection() }
                 }
             }
         })
+    }
+
+    /**
+     * Looks for a subscription that Play holds for this account and hands it to redemption, once per
+     * process. The purchases listener only hears about a purchase while this process is alive, so one
+     * that completes after the process has gone, such as a pending payment that resolves hours later,
+     * would otherwise never be claimed.
+     *
+     * The query asks Play's local cache, not our backend. [ProStatusManager.onStorePurchaseFoundAtLaunch]
+     * decides whether the purchase needs claiming and limits how often a claim reaches the backend.
+     */
+    private fun claimPurchaseMissedWhileClosed() {
+        if (!launchClaimStarted.compareAndSet(false, true)) return
+
+        scope.launch {
+            try {
+                val expected = obfuscatedProId() ?: return@launch
+
+                val owned = billingClient.queryPurchasesAsync(
+                    QueryPurchasesParams.newBuilder()
+                        .setProductType(BillingClient.ProductType.SUBS)
+                        .build()
+                ).purchasesList.any {
+                    it.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                        it.accountIdentifiers?.obfuscatedAccountId == expected
+                }
+
+                if (owned) {
+                    proStatusManager.onStorePurchaseFoundAtLaunch()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(DebugLogGroup.PRO_SUBSCRIPTION.label, "Error looking for a purchase made while closed", e)
+            }
+        }
     }
 
     private fun hasPlayServices(): Boolean {

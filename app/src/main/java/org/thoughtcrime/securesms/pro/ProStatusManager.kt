@@ -967,13 +967,56 @@ class ProStatusManager @Inject constructor(
     suspend fun onPurchaseInFlight() {
         if (!isPostPro()) return
 
+        startRedemption()
+        pollProStatusAfterPurchase()
+    }
+
+    /**
+     * Called at launch with a store purchase that the store holds for this account. It starts
+     * redemption when config shows nothing covering the account, which is the state a purchase is left
+     * in when it completed while the app was not listening for it (a pending payment resolving later,
+     * or the process ending while the store sheet was in front).
+     *
+     * This starts the same redemption as [onPurchaseInFlight] without the post-purchase status poll,
+     * because nobody is waiting on a screen. It is limited by
+     * [ProRefreshWindows.LAUNCH_PURCHASE_CLAIM_MIN_INTERVAL], persisted across processes and stamped when
+     * redemption starts, because a purchase the backend never accepts would otherwise start another
+     * round of proof requests on every launch.
+     */
+    suspend fun onStorePurchaseFoundAtLaunch() {
+        if (!isPostPro()) return
+
+        val now = snodeClock.currentTime()
+        val (covered, purchaseInFlight) = configFactory.get().withUserConfigs { configs ->
+            val profile = configs.userProfile
+            val proofValid = profile.getProConfig()?.proProof?.let { it.expirySeconds > now.epochSecond } == true
+            val coverageEnd = profile.getProAccessExpiry()?.let {
+                Instant.ofEpochSecond(it).plus(profile.getProGracePeriod())
+            }
+            (proofValid || (coverageEnd != null && now.isBefore(coverageEnd))) to
+                (profile.getProPrepaid() != null)
+        }
+
+        // A marker that is already set means redemption is already running, from this device or another.
+        if (covered || purchaseInFlight) return
+
+        if (!launchPurchaseClaimDue(lastClaimAt = proDatabase.getLaunchPurchaseClaimAt(), now = now)) {
+            Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Unclaimed store purchase found at launch, but a claim ran recently")
+            return
+        }
+
+        proDatabase.setLaunchPurchaseClaimAt(now)
+        Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Unclaimed store purchase found at launch; starting redemption")
+        startRedemption()
+    }
+
+    private suspend fun startRedemption() {
         val nowSeconds = snodeClock.currentTime().epochSecond
         configFactory.get().withMutableUserConfigs { configs ->
             configs.userProfile.setProPrepaid(nowSeconds)
         }
         Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Purchase in flight; set pro_prepaid, scheduling proof redemption")
         ProProofGenerationWorker.schedule(application)
-        pollProStatusAfterPurchase()
     }
 
     /**
@@ -1110,6 +1153,17 @@ class ProStatusManager @Inject constructor(
 
             else -> ProStatus.NeverSubscribed
         }
+
+        /**
+         * Returns whether a store purchase found at launch may start redemption, given when one last did.
+         *
+         * A claim stamped in the future is treated as due, because a clock that has moved backwards would
+         * otherwise block every claim until it caught up.
+         */
+        internal fun launchPurchaseClaimDue(lastClaimAt: Instant?, now: Instant): Boolean =
+            lastClaimAt == null ||
+                now.isBefore(lastClaimAt) ||
+                !now.isBefore(lastClaimAt.plus(ProRefreshWindows.LAUNCH_PURCHASE_CLAIM_MIN_INTERVAL))
 
         /**
          * Whether a cold start should fetch `get_pro_status`, and why — or null to stay off the

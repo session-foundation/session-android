@@ -229,6 +229,33 @@ class ProDatabase @Inject constructor(
         }
     }
 
+    /**
+     * When a store purchase found at launch was last handed to redemption. It is kept apart from the
+     * status fetch timestamps because it limits a different request, the proof request that redemption
+     * starts, and must not be satisfied by a routine status fetch.
+     */
+    fun getLaunchPurchaseClaimAt(): Instant? {
+        return readableDatabase.query(
+            "SELECT value FROM pro_state WHERE name = ?",
+            arrayOf(STATE_LAUNCH_PURCHASE_CLAIM_AT)
+        ).use { cursor ->
+            if (cursor.moveToFirst()) Instant.ofEpochMilli(cursor.getString(0).toLong()) else null
+        }
+    }
+
+    /** See [getLaunchPurchaseClaimAt]. */
+    fun setLaunchPurchaseClaimAt(claimedAt: Instant) {
+        writableDatabase.compileStatement("""
+            INSERT OR REPLACE INTO pro_state (name, value)
+            VALUES (?, ?)
+        """).use { stmt ->
+            stmt.bindString(1, STATE_LAUNCH_PURCHASE_CLAIM_AT)
+            stmt.bindString(2, claimedAt.toEpochMilli().toString())
+            // Must be executed — binding alone writes nothing, and the failure is silent.
+            stmt.executeInsert()
+        }
+    }
+
     /** Records a fetch attempt. Deliberately no change notification — this is not display state. */
     fun setProStatusLastAttemptAt(attemptedAt: Instant) {
         writableDatabase.compileStatement("""
@@ -307,6 +334,9 @@ class ProDatabase @Inject constructor(
         // The startup gate's 24h interval — a separate key, see getProStatusLastStartupFetchAttemptAt.
         private const val STATE_PRO_STATUS_LAST_STARTUP_FETCH_ATTEMPT_AT =
             "pro_status_last_startup_fetch_attempt_at"
+
+        // The launch purchase claim's interval, see getLaunchPurchaseClaimAt.
+        private const val STATE_LAUNCH_PURCHASE_CLAIM_AT = "launch_purchase_claim_at"
 
         fun createTable(db: SupportSQLiteDatabase) {
             // A table to hold the list of pro revocations. This is the ORIGINAL (lokiV57) shipped
