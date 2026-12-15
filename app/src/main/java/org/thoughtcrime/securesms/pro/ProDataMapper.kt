@@ -3,6 +3,7 @@ package org.thoughtcrime.securesms.pro
 import android.content.Context
 import network.loki.messenger.libsession_util.pro.BackendRequests.PAYMENT_PROVIDER_APP_STORE
 import network.loki.messenger.libsession_util.pro.BackendRequests.PAYMENT_PROVIDER_GOOGLE_PLAY
+import network.loki.messenger.libsession_util.pro.BackendRequests.PAYMENT_PROVIDER_STF
 import network.loki.messenger.libsession_util.pro.GetProStatusResponse
 import network.loki.messenger.libsession_util.pro.ProPaymentItem
 import org.thoughtcrime.securesms.pro.subscription.ProPlanPeriod
@@ -143,6 +144,15 @@ fun ProPaymentItem.toProPlanPeriod(): ProPlanPeriod {
  */
 fun PaymentProviderMetadata.isFromAnotherPlatform(): Boolean {
     return slug != PAYMENT_PROVIDER_GOOGLE_PLAY
+}
+
+/**
+ * Whether the plan is a grant from the Session Technology Foundation rather than a store purchase. A
+ * grant has no store, website or subscription to manage, so the screens that point at one are replaced
+ * or hidden for it, and its provider has no store, device or account names to show.
+ */
+fun PaymentProviderMetadata.isStfGrant(): Boolean {
+    return slug == PAYMENT_PROVIDER_STF
 }
 
 /**

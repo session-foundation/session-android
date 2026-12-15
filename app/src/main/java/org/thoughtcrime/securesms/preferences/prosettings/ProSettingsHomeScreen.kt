@@ -61,6 +61,7 @@ import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.pro.previewAutoRenewingApple
 import org.thoughtcrime.securesms.pro.previewExpiredApple
 import org.thoughtcrime.securesms.pro.ProUrls
+import org.thoughtcrime.securesms.pro.isStfGrant
 import org.thoughtcrime.securesms.ui.ActionRowItem
 import org.thoughtcrime.securesms.ui.CategoryCell
 import org.thoughtcrime.securesms.ui.Divider
@@ -855,20 +856,26 @@ fun ProManage(
 
             when(data){
                 is ProStatus.Active.AutoRenewing -> {
-                    IconActionRowItem(
-                        title = annotatedStringResource(
-                            Phrase.from(LocalContext.current, R.string.cancelAccess)
-                                .format().toString()
-                        ),
-                        titleColor = LocalColors.current.danger,
-                        icon = R.drawable.ic_circle_x_custom,
-                        iconColor = LocalColors.current.danger,
-                        qaTag = R.string.qa_pro_settings_action_cancel_plan,
-                        onClick = {
-                            sendCommand(GoToCancel)
-                        }
-                    )
-                    Divider()
+                    // A grant from the Session Technology Foundation has nothing to cancel. The backend
+                    // reports a grant as auto-renewing when a store subscription renews beside it, and
+                    // that subscription cannot be cancelled through the grant's provider, so Cancel is
+                    // left out.
+                    if (!data.providerData.isStfGrant()) {
+                        IconActionRowItem(
+                            title = annotatedStringResource(
+                                Phrase.from(LocalContext.current, R.string.cancelAccess)
+                                    .format().toString()
+                            ),
+                            titleColor = LocalColors.current.danger,
+                            icon = R.drawable.ic_circle_x_custom,
+                            iconColor = LocalColors.current.danger,
+                            qaTag = R.string.qa_pro_settings_action_cancel_plan,
+                            onClick = {
+                                sendCommand(GoToCancel)
+                            }
+                        )
+                        Divider()
+                    }
                     refundButton()
                 }
 

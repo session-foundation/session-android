@@ -56,6 +56,7 @@ import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.pro.getDefaultSubscriptionStateData
 import org.thoughtcrime.securesms.pro.isFromAnotherPlatform
+import org.thoughtcrime.securesms.pro.isStfGrant
 import org.thoughtcrime.securesms.pro.providerMetadata
 import org.thoughtcrime.securesms.pro.subscription.ProPlanPeriod
 import org.thoughtcrime.securesms.pro.subscription.ProSubscriptionDuration
@@ -318,7 +319,7 @@ class ProSettingsViewModel @AssistedInject constructor(
 
         // while the user is on the page we need to calculate the "choose plan" data
         viewModelScope.launch {
-            val subType = _proSettingsUIState.value.proDataState.type
+            val subType = _proSettingsUIState.value.proDataState.type.forPurchaseFlow()
 
             // first check if the user has a valid subscription and billing
             subscriptionCoordinator.getCurrentManager().refreshBillingConnection()
@@ -612,7 +613,7 @@ class ProSettingsViewModel @AssistedInject constructor(
             }
 
             Commands.GetProPlan -> {
-                val currentSubscription = _proSettingsUIState.value.proDataState.type
+                val currentSubscription = _proSettingsUIState.value.proDataState.type.forPurchaseFlow()
                 val selectedPlan = getSelectedPlan() ?: return
 
                 if(currentSubscription is ProStatus.Active.WithPlan){
@@ -820,6 +821,15 @@ class ProSettingsViewModel @AssistedInject constructor(
         // refreshes the pro status data
         proStatusRepository.requestRefresh(immediate = immediate)
     }
+
+    /**
+     * The status the plan picker and the purchase work from. A grant from the Session Technology
+     * Foundation has no store subscription to update, so an account whose plan is a grant is offered a
+     * purchase as if it had no plan. Buying loses nothing: the backend keeps the rest of the grant as a
+     * credit that resumes when the purchased plan ends.
+     */
+    private fun ProStatus.forPurchaseFlow(): ProStatus =
+        if (this is ProStatus.Active.WithPlan && providerData.isStfGrant()) ProStatus.NeverSubscribed else this
 
     private fun getSelectedPlan(): ProPlan? {
         return (_choosePlanState.value as? State.Success)?.value?.plans?.firstOrNull { it.selected }
