@@ -114,6 +114,8 @@ class ProStatusManager @Inject constructor(
                             showProBadge = configs.userProfile.getProFeatures().contains(ProProfileFeature.PRO_BADGE),
                             autoRenewing = configs.userProfile.getProAutoRenewing(),
                             refundRequested = configs.userProfile.getRefundRequested() != null,
+                            accessExpiry = configs.userProfile.getProAccessExpiry()?.let(Instant::ofEpochSecond),
+                            gracePeriod = configs.userProfile.getProGracePeriod(),
                         )
                     }
                 }
@@ -209,7 +211,12 @@ class ProStatusManager @Inject constructor(
                 val refundInProgress = debugRefundInProgress ?: profileProConfig.refundRequested
                 ProDataState(
                     type = proStatusState.lastUpdated?.let { (response, confirmedAt) ->
-                        response.toProStatus(nowMs, application, refundInProgress, confirmedAt)
+                        expiredPastCoverageEnd(
+                            status = response.toProStatus(nowMs, application, refundInProgress, confirmedAt),
+                            accessExpiry = profileProConfig.accessExpiry,
+                            gracePeriod = profileProConfig.gracePeriod,
+                            now = Instant.ofEpochMilli(nowMs),
+                        )
                     } ?: if (isPostPro()) seedDisplayStatusFromConfig() else ProStatus.NeverSubscribed,
                     showProBadge = showProBadgePreference,
                     refreshState = proDataRefreshState,
@@ -357,6 +364,8 @@ class ProStatusManager @Inject constructor(
         val showProBadge: Boolean,
         val autoRenewing: Boolean,
         val refundRequested: Boolean,
+        val accessExpiry: Instant?,
+        val gracePeriod: Duration,
     )
 
     private data class DebugProOverrides(
@@ -1216,6 +1225,35 @@ class ProStatusManager @Inject constructor(
          * landing exactly on the boundary can read the pre-crossing state.
          */
         private val WAKE_SLACK: Duration = Duration.ofSeconds(30)
+
+        /**
+         * Returns [status], from a stored status response, as expired once the coverage end in config,
+         * [accessExpiry] plus [gracePeriod] (`E + G`), has passed at [now].
+         *
+         * A stored response is a snapshot: one that said active keeps saying so after coverage has ended
+         * if no fetch has landed since, offline for example. Config is written by every response on any
+         * device, so its coverage end is at least as new as the stored response's, and judging the
+         * snapshot against it shows expired when the backend would, as the config-only status does.
+         *
+         * The expired plan takes both dates from config, which keeps them a pair from one response;
+         * pairing the stored response's expiry with config's grace could mix two responses. With no
+         * access expiry in config there is nothing newer to judge by, so [status] is returned as is.
+         */
+        internal fun expiredPastCoverageEnd(
+            status: ProStatus,
+            accessExpiry: Instant?,
+            gracePeriod: Duration,
+            now: Instant,
+        ): ProStatus {
+            if (status !is ProStatus.Active.WithPlan || accessExpiry == null) return status
+            if (now.isBefore(accessExpiry.plus(gracePeriod))) return status
+
+            return ProStatus.Expired.WithPlan(
+                expiredAt = accessExpiry,
+                gracePeriod = gracePeriod,
+                providerData = status.providerData,
+            )
+        }
 
         /**
          * Returns the plan state implied by synced config alone, for display before any status response
