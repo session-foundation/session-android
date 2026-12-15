@@ -32,8 +32,8 @@ class ProDataScopeTest {
     }
 
     @Test
-    fun `a group update message is left out although it carries a profile`() {
-        assertFalse(MessageSender.carriesProfileForPro(content {
+    fun `a group update message with a profile carries it`() {
+        assertTrue(MessageSender.carriesProfileForPro(content {
             dataMessageBuilder.apply {
                 groupUpdateMessageBuilder
                 profileBuilder.setDisplayName("synthetic")

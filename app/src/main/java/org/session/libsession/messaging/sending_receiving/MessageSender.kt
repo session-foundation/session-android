@@ -669,18 +669,16 @@ class MessageSender @Inject constructor(
 
     companion object {
         /**
-         * Returns whether [content] carries the sender's profile in a form that Pro data is attached to:
-         * a data message or a message request response with a profile.
+         * Returns whether [content] carries the sender's profile: a data message, group updates included,
+         * or a message request response with a profile.
          *
-         * Group update messages are excluded even though they carry a profile. A receiver applies the
-         * profile on a group update as it does on any other message, so a group update that is the
-         * first to carry a changed profile clears the sender's Pro state on the receiver until a
-         * message with a newer profile arrives.
+         * A receiver applies the profile on a group update as it does on any other message, so a group
+         * update that carried a changed profile without the proof would clear the sender's Pro state on
+         * the receiver until a message with a newer profile arrived.
          */
         @VisibleForTesting
         internal fun carriesProfileForPro(content: SessionProtos.ContentOrBuilder): Boolean = when {
-            content.hasDataMessage() ->
-                content.dataMessageOrBuilder.hasProfile() && !content.dataMessageOrBuilder.hasGroupUpdateMessage()
+            content.hasDataMessage() -> content.dataMessageOrBuilder.hasProfile()
 
             content.hasMessageRequestResponse() -> content.messageRequestResponseOrBuilder.hasProfile()
             else -> false
