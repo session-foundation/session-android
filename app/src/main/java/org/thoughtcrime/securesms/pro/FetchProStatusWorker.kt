@@ -29,9 +29,12 @@ import org.thoughtcrime.securesms.api.server.ServerApiExecutor
 import org.thoughtcrime.securesms.api.server.execute
 import org.thoughtcrime.securesms.auth.LoginStateRepository
 import org.thoughtcrime.securesms.pro.api.GetProStatusApi
+import org.thoughtcrime.securesms.pro.api.ProApiFailureException
+import org.thoughtcrime.securesms.pro.api.ProResponseParseException
 import org.thoughtcrime.securesms.pro.api.ServerApiRequest
 import org.thoughtcrime.securesms.pro.api.successOrThrow
 import org.thoughtcrime.securesms.pro.db.ProDatabase
+import org.thoughtcrime.securesms.util.findCause
 import java.time.Duration
 import javax.inject.Provider
 
@@ -141,14 +144,35 @@ class FetchProStatusWorker @AssistedInject constructor(
             Log.e(TAG, "Non-retryable error fetching pro status", e)
             Result.failure()
         } catch (e: Exception) {
-            Log.e(TAG, "Error fetching pro status", e)
-            Result.retry()
+            if (isBackendAnswer(e)) {
+                Log.e(TAG, "Pro backend answered the status fetch with an error", e)
+                Result.failure()
+            } else {
+                Log.e(TAG, "Error fetching pro status", e)
+                Result.retry()
+            }
         }
     }
 
 
     companion object {
         private const val TAG = "FetchProStatusWorker"
+
+        /**
+         * Returns whether [e] means the backend answered the fetch, with a `fail` or `error` envelope or a
+         * body that could not be parsed, rather than the request failing to get an answer.
+         *
+         * Such an answer ends the work as failed instead of retrying it. While the work waits to retry,
+         * the Pro settings screen shows "checking" with no way out, and retrying the same request on a
+         * backoff schedule tends to get the same answer back. A failed fetch shows the screen's error
+         * state, whose Retry asks again at once. This applies to an `error` envelope as well, even though
+         * it marks a backend fault that may clear, because the user can retry from the error and the other
+         * fetch triggers still ask later.
+         *
+         * Transport failures still retry, because they say nothing about what the backend would answer.
+         */
+        internal fun isBackendAnswer(e: Throwable): Boolean =
+            e.findCause<ProApiFailureException>() != null || e.findCause<ProResponseParseException>() != null
 
         fun watch(context: Context): Flow<WorkInfo> {
             val workQuery = WorkQuery.Builder

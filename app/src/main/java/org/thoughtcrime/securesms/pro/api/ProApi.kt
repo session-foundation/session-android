@@ -54,7 +54,11 @@ abstract class ProApi<Res : ProResponse>(private val deps: ProApiDependencies)
     ): ProApiResponse<Res> {
         // libsession owns response parsing: hand it the raw body and get a typed struct back.
         val bodyJson = response.body.asInputStream().use { it.readBytes().decodeToString() }
-        val parsed = parseResponse(bodyJson)
+        val parsed = try {
+            parseResponse(bodyJson)
+        } catch (e: Exception) {
+            throw ProResponseParseException(e)
+        }
 
         return if (parsed.header.isSuccess) {
             ProApiResponse.Success(parsed)
@@ -129,12 +133,24 @@ sealed interface ProApiResponse<out Res> {
     data class Failure<T>(val error: ProApiError, val parsed: T) : ProApiResponse<T>
 }
 
+/**
+ * Thrown by [successOrThrow] when the Pro backend answered with a `fail` or `error` envelope.
+ */
+class ProApiFailureException(val error: ProApiError) : RuntimeException(
+    "Pro API failed: status=${error.status}, code=${error.errorCode}, error=${error.error}"
+)
+
+/**
+ * Thrown when a Pro backend response arrived but its body could not be parsed. It is kept apart from
+ * transport failures so that a caller can tell "the backend answered with something unusable" from
+ * "the request did not get an answer".
+ */
+class ProResponseParseException(cause: Throwable) : RuntimeException("Unparseable Pro backend response", cause)
+
 fun <T> ProApiResponse<T>.successOrThrow(): T {
     return when (this) {
         is ProApiResponse.Success -> this.data
-        is ProApiResponse.Failure -> throw RuntimeException(
-            "Pro API failed: status=${error.status}, code=${error.errorCode}, error=${error.error}"
-        )
+        is ProApiResponse.Failure -> throw ProApiFailureException(error)
     }
 }
 
