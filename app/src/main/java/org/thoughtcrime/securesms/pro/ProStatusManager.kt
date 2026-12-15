@@ -207,8 +207,11 @@ class ProStatusManager @Inject constructor(
 
                 // Refund-requested is now a synced config flag (set by whichever device — e.g. iOS —
                 // initiated the refund), not a get_pro_status field; read it for cross-device display.
-                // QA override wins when set, else the synced flag.
-                val refundInProgress = debugRefundInProgress ?: profileProConfig.refundRequested
+                // QA override wins when set, else the synced flag, judged against the latest payment.
+                val refundInProgress = debugRefundInProgress ?: refundRequestedFor(
+                    flagSet = profileProConfig.refundRequested,
+                    latestPaymentProvider = proStatusState.lastUpdated?.first?.latestPayment?.paymentProvider,
+                )
                 ProDataState(
                     type = proStatusState.lastUpdated?.let { (response, confirmedAt) ->
                         expiredPastCoverageEnd(
@@ -1225,6 +1228,18 @@ class ProStatusManager @Inject constructor(
          * landing exactly on the boundary can read the pre-crossing state.
          */
         private val WAKE_SLACK: Duration = Duration.ofSeconds(30)
+
+        /**
+         * Returns whether a refund counts as requested, given the synced flag and the provider of the
+         * latest payment, from the live or stored status response (null when none is known).
+         *
+         * Only Apple's refund sheet sets the flag, and it is cleared when a new subscription starts on
+         * iOS, so a flag beside a later payment from another provider is left over from an App Store plan
+         * and says nothing about the current one. It counts only while the latest payment is the App
+         * Store's. With no payment known yet there is nothing to judge it by, so it is honoured.
+         */
+        internal fun refundRequestedFor(flagSet: Boolean, latestPaymentProvider: String?): Boolean =
+            flagSet && (latestPaymentProvider == null || latestPaymentProvider == PAYMENT_PROVIDER_APP_STORE)
 
         /**
          * Returns [status], from a stored status response, as expired once the coverage end in config,
