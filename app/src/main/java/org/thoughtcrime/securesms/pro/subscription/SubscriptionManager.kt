@@ -32,8 +32,22 @@ abstract class SubscriptionManager(
     sealed interface PurchaseEvent {
         data object Success : PurchaseEvent
         data object Cancelled : PurchaseEvent
+
+        /**
+         * The store accepted the purchase but has not taken payment yet (cash, parental approval, a slow
+         * bank). Another callback follows when it resolves.
+         */
+        data object Pending : PurchaseEvent
+
         sealed interface Failed : PurchaseEvent {
             data class GenericError(val errorMessage: String? = null): Failed
+
+            /**
+             * The store reported a purchase made for a different Session account on the same store
+             * account. The backend binds a purchase to the Session account it was made for, so it
+             * gives this account nothing.
+             */
+            data class OtherAccount(val paymentProvider: String): Failed
         }
     }
 
@@ -44,6 +58,10 @@ abstract class SubscriptionManager(
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     val purchaseEvents: SharedFlow<PurchaseEvent> = _purchaseEvents.asSharedFlow()
+
+    protected fun emitPurchaseEvent(event: PurchaseEvent) {
+        scope.launch { _purchaseEvents.emit(event) }
+    }
 
     abstract suspend fun purchasePlan(subscriptionDuration: ProSubscriptionDuration): Result<Unit>
 

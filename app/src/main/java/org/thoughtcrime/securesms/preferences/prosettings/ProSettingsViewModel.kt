@@ -56,6 +56,7 @@ import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.pro.getDefaultSubscriptionStateData
 import org.thoughtcrime.securesms.pro.isFromAnotherPlatform
+import org.thoughtcrime.securesms.pro.providerMetadata
 import org.thoughtcrime.securesms.pro.subscription.ProPlanPeriod
 import org.thoughtcrime.securesms.pro.subscription.ProSubscriptionDuration
 import org.thoughtcrime.securesms.pro.subscription.SubscriptionCoordinator
@@ -159,6 +160,27 @@ class ProSettingsViewModel @AssistedInject constructor(
 
                     is SubscriptionManager.PurchaseEvent.Cancelled -> {
                         // nothing to do in this case
+                    }
+
+                    // There is no copy for a pending payment yet, so the screen only stops its spinner.
+                    is SubscriptionManager.PurchaseEvent.Pending -> {}
+
+                    is SubscriptionManager.PurchaseEvent.Failed.OtherAccount -> {
+                        val provider = providerMetadata(purchaseEvent.paymentProvider, context)
+                        _dialogState.update {
+                            it.copy(
+                                showSimpleDialog = SimpleDialogData(
+                                    title = Phrase.from(context.getText(R.string.updateAccess))
+                                        .format().toString(),
+                                    message = Phrase.from(context.getText(R.string.proAccessSignUp))
+                                        .put(PLATFORM_STORE_KEY, provider.store)
+                                        .put(PLATFORM_ACCOUNT_KEY, provider.platformAccount)
+                                        .format(),
+                                    positiveText = context.getString(R.string.okay),
+                                    positiveStyleDanger = false,
+                                )
+                            )
+                        }
                     }
                 }
             }

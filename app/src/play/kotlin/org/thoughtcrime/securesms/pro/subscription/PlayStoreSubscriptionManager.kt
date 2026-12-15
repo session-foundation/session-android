@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import network.loki.messenger.libsession_util.pro.BackendRequests.PAYMENT_PROVIDER_GOOGLE_PLAY
 import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.auth.LoginStateRepository
@@ -79,44 +80,53 @@ class PlayStoreSubscriptionManager @Inject constructor(
                 Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Billing callback. Result: $result, Purchases: ${purchases?.size}")
 
                 if (result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
-                    purchases.firstOrNull()?.let{
-                        // No key means we're logged out (e.g. a pending purchase resolving after a
-                        // logout) — there's nobody to attribute the purchase to, so drop it rather
-                        // than throwing from this Play SDK callback thread.
-                        val expected = obfuscatedProId()
-                        if (expected == null) {
-                            Log.w(TAG, "Ignoring purchase: no logged-in Pro master key to attribute it to")
-                            return@setListener
-                        }
-
-                        val purchaseAccountId = it.accountIdentifiers?.obfuscatedAccountId
-
-                        if (purchaseAccountId != expected) {
-                            Log.w(TAG, "Ignoring purchase: Belongs to different accountID (with this same playstore account)")
-                            return@setListener
-                        }
-
-                        // Only a PURCHASED (not PENDING) purchase means Google accepted payment; a pending
-                        // purchase (e.g. cash / parental approval) isn't redeemable yet, so don't mark it
-                        // in-flight — we'll get another callback when it resolves to PURCHASED.
-                        if (it.purchaseState != Purchase.PurchaseState.PURCHASED) {
-                            Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Ignoring purchase not in PURCHASED state: ${it.purchaseState}")
-                            return@setListener
-                        }
-
-                        Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label,
-                            "Billing callback. We have a purchase. Acknowledged? ${it.isAcknowledged}")
-
-                        onPurchaseSuccessful(
-                            orderId = it.orderId ?: "",
-                            paymentId = it.purchaseToken
-                        )
+                    // Every way out of this branch tells the plan screen something, because the screen
+                    // shows a spinner from launching the purchase until it hears back.
+                    val purchase = purchases.firstOrNull()
+                    if (purchase == null) {
+                        emitPurchaseEvent(PurchaseEvent.Cancelled)
+                        return@setListener
                     }
+
+                    // No key means we're logged out (e.g. a pending purchase resolving after a
+                    // logout) — there's nobody to attribute the purchase to, so drop it rather
+                    // than throwing from this Play SDK callback thread.
+                    val expected = obfuscatedProId()
+                    if (expected == null) {
+                        Log.w(TAG, "Ignoring purchase: no logged-in Pro master key to attribute it to")
+                        emitPurchaseEvent(PurchaseEvent.Failed.GenericError())
+                        return@setListener
+                    }
+
+                    if (purchase.accountIdentifiers?.obfuscatedAccountId != expected) {
+                        Log.w(TAG, "Ignoring purchase: Belongs to different accountID (with this same playstore account)")
+                        emitPurchaseEvent(PurchaseEvent.Failed.OtherAccount(PAYMENT_PROVIDER_GOOGLE_PLAY))
+                        return@setListener
+                    }
+
+                    // Only a PURCHASED (not PENDING) purchase means Google accepted payment; a pending
+                    // purchase (e.g. cash / parental approval) isn't redeemable yet, so don't mark it
+                    // in-flight — we'll get another callback when it resolves to PURCHASED.
+                    if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) {
+                        Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Ignoring purchase not in PURCHASED state: ${purchase.purchaseState}")
+                        if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
+                            emitPurchaseEvent(PurchaseEvent.Pending)
+                        } else {
+                            emitPurchaseEvent(PurchaseEvent.Cancelled)
+                        }
+                        return@setListener
+                    }
+
+                    Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label,
+                        "Billing callback. We have a purchase. Acknowledged? ${purchase.isAcknowledged}")
+
+                    onPurchaseSuccessful(
+                        orderId = purchase.orderId ?: "",
+                        paymentId = purchase.purchaseToken
+                    )
                 } else {
                     Log.w(DebugLogGroup.PRO_SUBSCRIPTION.label, "Purchase failed or cancelled: $result")
-                    scope.launch {
-                        _purchaseEvents.emit(PurchaseEvent.Cancelled)
-                    }
+                    emitPurchaseEvent(PurchaseEvent.Cancelled)
                 }
             }
             .enableAutoServiceReconnection()
