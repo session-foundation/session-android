@@ -174,17 +174,26 @@ class MessageSender @Inject constructor(
                 }
             }
 
-            // Pro data goes only on a message that uses a Pro message feature or carries our profile. A
-            // receiver takes the sender's Pro state from any message whose profile is newer than the one
-            // it holds, so a profile sent without the proof would clear the sender's badge there. A
-            // message that does neither has nothing for the proof to vouch for, and the proof carries
-            // identifiers that are the same on every message it goes out on, so attaching it everywhere
-            // would let a reader match one sender's messages across conversations for no benefit.
+            // Pro data goes only on a message that uses a Pro message feature, or that carries our
+            // profile while the profile has a Pro feature set. A receiver takes the sender's Pro state
+            // from any message whose profile is newer than the one it holds, so a profile with a feature
+            // sent without the proof would clear the sender's badge there; a profile with no feature
+            // shows no badge with or without one. Any other message has nothing for the proof to vouch
+            // for, and the proof carries identifiers that are the same on every message it goes out on,
+            // so attaching it everywhere would let a reader match one sender's messages across
+            // conversations for no benefit.
             //
             // The proof comes from the ACCESS function rather than an expiry check here, because what
             // is attached is an access decision and must honour revocation as well as expiry.
-            val carriesProfile = carriesProfileForPro(builder)
-            val proProof = if (carriesProfile || msg.proFeatures.any { it is ProMessageFeature }) {
+            //
+            // The profile bits describe the profile, so they are taken from the profile being sent and
+            // are only sent beside it.
+            val profileBits = if (carriesProfileForPro(builder)) {
+                configFactory.withUserConfigs { it.userProfile.getProFeatures() }.rawValue
+            } else {
+                0L
+            }
+            val proProof = if (needsProProof(profileBits, msg.proFeatures.any { it is ProMessageFeature })) {
                 proStatusManager.get().currentUserProProofForAccess()
             } else {
                 null
@@ -192,14 +201,6 @@ class MessageSender @Inject constructor(
             if (proProof != null) {
                 val proMessage = builder.proMessageBuilder
                 proMessage.proofBuilder.copyFromLibSession(proProof)
-
-                // The profile bits describe the profile, so they are taken from the profile being sent
-                // and are only sent beside it.
-                val profileBits = if (carriesProfile) {
-                    configFactory.withUserConfigs { it.userProfile.getProFeatures() }.rawValue
-                } else {
-                    0L
-                }
                 if (profileBits != 0L) proMessage.profileBitset = profileBits else proMessage.clearProfileBitset()
             } else {
                 // Feature bits without a proof would be discarded by the recipient, so none are sent.
@@ -684,5 +685,14 @@ class MessageSender @Inject constructor(
             content.hasMessageRequestResponse() -> content.messageRequestResponseOrBuilder.hasProfile()
             else -> false
         }
+
+        /**
+         * Returns whether a message gets the Pro proof: when it uses a Pro message feature, or when
+         * [profileBits], the Pro features of the profile it carries (zero when it carries none), are not
+         * empty.
+         */
+        @VisibleForTesting
+        internal fun needsProProof(profileBits: Long, usesProMessageFeature: Boolean): Boolean =
+            usesProMessageFeature || profileBits != 0L
     }
 }
