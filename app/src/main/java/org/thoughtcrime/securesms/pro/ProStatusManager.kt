@@ -110,7 +110,10 @@ class ProStatusManager @Inject constructor(
                 .onStart { emit(Unit) }
                 .map {
                     configFactory.get().withUserConfigs { configs ->
-                        configs.userProfile.getProFeatures().contains(ProProfileFeature.PRO_BADGE)
+                        ProfileProConfig(
+                            showProBadge = configs.userProfile.getProFeatures().contains(ProProfileFeature.PRO_BADGE),
+                            autoRenewing = configs.userProfile.getProAutoRenewing(),
+                        )
                     }
                 }
                 .distinctUntilChanged(),
@@ -142,8 +145,9 @@ class ProStatusManager @Inject constructor(
             (TextSecurePreferences.events.filter { it == TextSecurePreferences.SET_FORCE_CURRENT_USER_PRO } as Flow<*>)
                 .onStart { emit(Unit) }
                 .map { prefs.forceCurrentUserAsPro() },
-        ){ showProBadgePreference, proStatusState,
+        ){ profileProConfig, proStatusState,
            debugOverrides, debugProPlanStatus, forceCurrentUserAsPro ->
+            val showProBadgePreference = profileProConfig.showProBadge
             val debugSubscription = debugOverrides.subscription
             val debugAccessExpiry = debugOverrides.accessExpiry
             val debugRefundInProgress = debugOverrides.refundInProgress
@@ -209,7 +213,8 @@ class ProStatusManager @Inject constructor(
                         response.toProStatus(nowMs, application, refundInProgress, confirmedAt)
                     } ?: if (isPostPro()) seedDisplayStatusFromConfig() else ProStatus.NeverSubscribed,
                     showProBadge = showProBadgePreference,
-                    refreshState = proDataRefreshState
+                    refreshState = proDataRefreshState,
+                    autoRenewing = profileProConfig.autoRenewing,
                 )
             }// debug data
             else {
@@ -228,91 +233,94 @@ class ProStatusManager @Inject constructor(
                 // an origin; 15 separate reads could straddle a clock update mid-fixture.
                 val now = snodeClock.currentTime()
 
+                val debugType = when(subscriptionState){
+                    DebugMenuViewModel.DebugSubscriptionStatus.AUTO_GOOGLE -> ProStatus.Active.AutoRenewing(
+                        renewingAt = now + Duration.ofDays(14),
+                        duration = ProSubscriptionDuration.THREE_MONTHS.period,
+                        providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application),
+                        quickRefundExpiry = now + Duration.ofDays(7),
+                        refundInProgress = false,
+                        inGracePeriod = false
+                    )
+
+                    DebugMenuViewModel.DebugSubscriptionStatus.AUTO_APPLE_REFUNDING -> ProStatus.Active.AutoRenewing(
+                        renewingAt = now + Duration.ofDays(14),
+                        duration = ProSubscriptionDuration.THREE_MONTHS.period,
+                        providerData = providerMetadata(PAYMENT_PROVIDER_APP_STORE, application),
+                        quickRefundExpiry = now + Duration.ofDays(7),
+                        refundInProgress = true,
+                        inGracePeriod = false
+                    )
+
+                    // 2 days is deliberate and load-bearing: it is INSIDE the 7-day window that
+                    // gates the expiring CTA (`HomeViewModel`, `validUntil.isBefore(now.plus(7, DAYS))`),
+                    // which is what makes this the fixture you pick to eyeball that CTA. The
+                    // `_LATER` variant below is the deliberate opposite. Moving this outside 7 days
+                    // would make the two behaviourally identical and leave no way to trigger the CTA
+                    // by hand.
+                    DebugMenuViewModel.DebugSubscriptionStatus.EXPIRING_GOOGLE -> ProStatus.Active.Expiring(
+                        renewingAt = now + Duration.ofDays(2),
+                        duration = ProSubscriptionDuration.TWELVE_MONTHS.period,
+                        providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application),
+                        quickRefundExpiry = now + Duration.ofDays(7),
+                        refundInProgress = false
+                    )
+
+                    DebugMenuViewModel.DebugSubscriptionStatus.EXPIRING_GOOGLE_LATER -> ProStatus.Active.Expiring(
+                        renewingAt = now + Duration.ofDays(EXPIRING_LATER_DAYS),
+                        duration = ProSubscriptionDuration.TWELVE_MONTHS.period,
+                        providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application),
+                        quickRefundExpiry = now + Duration.ofDays(7),
+                        refundInProgress = false
+                    )
+
+                    DebugMenuViewModel.DebugSubscriptionStatus.AUTO_APPLE -> ProStatus.Active.AutoRenewing(
+                        renewingAt = now + Duration.ofDays(14),
+                        duration = ProSubscriptionDuration.ONE_MONTH.period,
+                        providerData = providerMetadata(PAYMENT_PROVIDER_APP_STORE, application),
+                        quickRefundExpiry = now + Duration.ofDays(7),
+                        refundInProgress = false,
+                        inGracePeriod = false
+                    )
+
+                    DebugMenuViewModel.DebugSubscriptionStatus.EXPIRING_APPLE -> ProStatus.Active.Expiring(
+                        renewingAt = now + Duration.ofDays(2),
+                        duration = ProSubscriptionDuration.ONE_MONTH.period,
+                        providerData = providerMetadata(PAYMENT_PROVIDER_APP_STORE, application),
+                        quickRefundExpiry = now + Duration.ofDays(7),
+                        refundInProgress = false
+                    )
+
+                    DebugMenuViewModel.DebugSubscriptionStatus.EXPIRED -> ProStatus.Expired.WithPlan(
+                        expiredAt = now - Duration.ofDays(14),
+                        // Zero grace: these fixtures mean "coverage ended N days ago".
+                        gracePeriod = Duration.ZERO,
+                        providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application)
+                    )
+                    DebugMenuViewModel.DebugSubscriptionStatus.EXPIRED_EARLIER -> ProStatus.Expired.WithPlan(
+                        expiredAt = now - Duration.ofDays(60),
+                        // Zero grace: these fixtures mean "coverage ended N days ago".
+                        gracePeriod = Duration.ZERO,
+                        providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application)
+                    )
+                    DebugMenuViewModel.DebugSubscriptionStatus.EXPIRED_APPLE -> ProStatus.Expired.WithPlan(
+                        expiredAt = now - Duration.ofDays(14),
+                        // Zero grace: these fixtures mean "coverage ended N days ago".
+                        gracePeriod = Duration.ZERO,
+                        providerData = providerMetadata(PAYMENT_PROVIDER_APP_STORE, application)
+                    )
+                }.withMockedExpiry(debugAccessExpiry)
+                    .withMockedRefundInProgress(debugRefundInProgress)
+                    .withMockedOriginatingProvider(debugOriginatingProvider, application)
+                    .withMockedAutoRenewing(debugAutoRenewing)
+                    .withMockedQuickRefundWindow(debugWithinQuickRefund, now)
+
                 ProDataState(
-                    type = when(subscriptionState){
-                        DebugMenuViewModel.DebugSubscriptionStatus.AUTO_GOOGLE -> ProStatus.Active.AutoRenewing(
-                            renewingAt = now + Duration.ofDays(14),
-                            duration = ProSubscriptionDuration.THREE_MONTHS.period,
-                            providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application),
-                            quickRefundExpiry = now + Duration.ofDays(7),
-                            refundInProgress = false,
-                            inGracePeriod = false
-                        )
-
-                        DebugMenuViewModel.DebugSubscriptionStatus.AUTO_APPLE_REFUNDING -> ProStatus.Active.AutoRenewing(
-                            renewingAt = now + Duration.ofDays(14),
-                            duration = ProSubscriptionDuration.THREE_MONTHS.period,
-                            providerData = providerMetadata(PAYMENT_PROVIDER_APP_STORE, application),
-                            quickRefundExpiry = now + Duration.ofDays(7),
-                            refundInProgress = true,
-                            inGracePeriod = false
-                        )
-
-                        // 2 days is deliberate and load-bearing: it is INSIDE the 7-day window that
-                        // gates the expiring CTA (`HomeViewModel`, `validUntil.isBefore(now.plus(7, DAYS))`),
-                        // which is what makes this the fixture you pick to eyeball that CTA. The
-                        // `_LATER` variant below is the deliberate opposite. Moving this outside 7 days
-                        // would make the two behaviourally identical and leave no way to trigger the CTA
-                        // by hand.
-                        DebugMenuViewModel.DebugSubscriptionStatus.EXPIRING_GOOGLE -> ProStatus.Active.Expiring(
-                            renewingAt = now + Duration.ofDays(2),
-                            duration = ProSubscriptionDuration.TWELVE_MONTHS.period,
-                            providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application),
-                            quickRefundExpiry = now + Duration.ofDays(7),
-                            refundInProgress = false
-                        )
-
-                        DebugMenuViewModel.DebugSubscriptionStatus.EXPIRING_GOOGLE_LATER -> ProStatus.Active.Expiring(
-                            renewingAt = now + Duration.ofDays(EXPIRING_LATER_DAYS),
-                            duration = ProSubscriptionDuration.TWELVE_MONTHS.period,
-                            providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application),
-                            quickRefundExpiry = now + Duration.ofDays(7),
-                            refundInProgress = false
-                        )
-
-                        DebugMenuViewModel.DebugSubscriptionStatus.AUTO_APPLE -> ProStatus.Active.AutoRenewing(
-                            renewingAt = now + Duration.ofDays(14),
-                            duration = ProSubscriptionDuration.ONE_MONTH.period,
-                            providerData = providerMetadata(PAYMENT_PROVIDER_APP_STORE, application),
-                            quickRefundExpiry = now + Duration.ofDays(7),
-                            refundInProgress = false,
-                            inGracePeriod = false
-                        )
-
-                        DebugMenuViewModel.DebugSubscriptionStatus.EXPIRING_APPLE -> ProStatus.Active.Expiring(
-                            renewingAt = now + Duration.ofDays(2),
-                            duration = ProSubscriptionDuration.ONE_MONTH.period,
-                            providerData = providerMetadata(PAYMENT_PROVIDER_APP_STORE, application),
-                            quickRefundExpiry = now + Duration.ofDays(7),
-                            refundInProgress = false
-                        )
-
-                        DebugMenuViewModel.DebugSubscriptionStatus.EXPIRED -> ProStatus.Expired.WithPlan(
-                            expiredAt = now - Duration.ofDays(14),
-                            // Zero grace: these fixtures mean "coverage ended N days ago".
-                            gracePeriod = Duration.ZERO,
-                            providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application)
-                        )
-                        DebugMenuViewModel.DebugSubscriptionStatus.EXPIRED_EARLIER -> ProStatus.Expired.WithPlan(
-                            expiredAt = now - Duration.ofDays(60),
-                            // Zero grace: these fixtures mean "coverage ended N days ago".
-                            gracePeriod = Duration.ZERO,
-                            providerData = providerMetadata(PAYMENT_PROVIDER_GOOGLE_PLAY, application)
-                        )
-                        DebugMenuViewModel.DebugSubscriptionStatus.EXPIRED_APPLE -> ProStatus.Expired.WithPlan(
-                            expiredAt = now - Duration.ofDays(14),
-                            // Zero grace: these fixtures mean "coverage ended N days ago".
-                            gracePeriod = Duration.ZERO,
-                            providerData = providerMetadata(PAYMENT_PROVIDER_APP_STORE, application)
-                        )
-                    }.withMockedExpiry(debugAccessExpiry)
-                        .withMockedRefundInProgress(debugRefundInProgress)
-                        .withMockedOriginatingProvider(debugOriginatingProvider, application)
-                        .withMockedAutoRenewing(debugAutoRenewing)
-                        .withMockedQuickRefundWindow(debugWithinQuickRefund, now),
-
+                    type = debugType,
                     refreshState = proDataRefreshState,
                     showProBadge = showProBadgePreference,
+                    // A fixture stands in for config too, so its own variant says whether it renews.
+                    autoRenewing = debugType is ProStatus.Active.AutoRenewing,
                 )
             }
         }
@@ -343,6 +351,12 @@ class ProStatusManager @Inject constructor(
      * The debug Pro overrides, collected as one value because `combine` is only overloaded to five typed
      * flows and these all answer the same question: what state do we want mocked.
      */
+    /** The user-profile config values that [proDataState] shows, read together under one lock. */
+    private data class ProfileProConfig(
+        val showProBadge: Boolean,
+        val autoRenewing: Boolean,
+    )
+
     private data class DebugProOverrides(
         val subscription: DebugMenuViewModel.DebugSubscriptionStatus?,
         val accessExpiry: Instant?,

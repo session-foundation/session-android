@@ -317,6 +317,7 @@ fun ProSettingsHome(
         if(!inSheet){
            ProSettingsFooter(
                proStatus = subscriptionType,
+               autoRenewing = data.proDataState.autoRenewing,
                subscriptionRefreshState = data.proDataState.refreshState,
                inSheet = inSheet,
                sendCommand = sendCommand
@@ -813,6 +814,7 @@ private fun ProFeatureItem(
 fun ProManage(
     modifier: Modifier = Modifier,
     data: ProStatus,
+    autoRenewing: Boolean = false,
     inSheet: Boolean,
     subscriptionRefreshState: State<Unit>,
     sendCommand: (ProSettingsViewModel.Commands) -> Unit,
@@ -840,6 +842,22 @@ fun ProManage(
                 )
             }
 
+            val cancelButton: @Composable ()->Unit = {
+                IconActionRowItem(
+                    title = annotatedStringResource(
+                        Phrase.from(LocalContext.current, R.string.cancelAccess)
+                            .format().toString()
+                    ),
+                    titleColor = LocalColors.current.danger,
+                    icon = R.drawable.ic_circle_x_custom,
+                    iconColor = LocalColors.current.danger,
+                    qaTag = R.string.qa_pro_settings_action_cancel_plan,
+                    onClick = {
+                        sendCommand(GoToCancel)
+                    }
+                )
+            }
+
             val recoverButton: @Composable ()->Unit = {
                 IconActionRowItem(
                     title = annotatedStringResource(
@@ -861,19 +879,7 @@ fun ProManage(
                     // that subscription cannot be cancelled through the grant's provider, so Cancel is
                     // left out.
                     if (!data.providerData.isStfGrant()) {
-                        IconActionRowItem(
-                            title = annotatedStringResource(
-                                Phrase.from(LocalContext.current, R.string.cancelAccess)
-                                    .format().toString()
-                            ),
-                            titleColor = LocalColors.current.danger,
-                            icon = R.drawable.ic_circle_x_custom,
-                            iconColor = LocalColors.current.danger,
-                            qaTag = R.string.qa_pro_settings_action_cancel_plan,
-                            onClick = {
-                                sendCommand(GoToCancel)
-                            }
-                        )
+                        cancelButton()
                         Divider()
                     }
                     refundButton()
@@ -883,11 +889,16 @@ fun ProManage(
                     refundButton()
                 }
 
-                // Entitled from a local proof, with no plan detail yet. Every action here needs plan
-                // detail a response has not supplied — there is no plan to cancel and no payment to
-                // refund — so nothing is offered. This screen fetches on arrival, so it is a transient
-                // state, and the refresh indicator elsewhere is what explains it.
-                ProStatus.Active.FromLocalState -> Unit
+                // Active from synced config, before a status response has said which provider the
+                // plan is from. The rows show as they will once one has, so the layout does not move
+                // when it lands, and a tap answers with the loading or error modal until then.
+                ProStatus.Active.FromLocalState -> {
+                    if (autoRenewing) {
+                        cancelButton()
+                        Divider()
+                    }
+                    refundButton()
+                }
 
                 is ProStatus.NeverSubscribed -> {
                     recoverButton()
@@ -957,6 +968,7 @@ fun ProManage(
 @Composable
 fun ProSettingsFooter(
     proStatus: ProStatus,
+    autoRenewing: Boolean,
     subscriptionRefreshState: State<Unit>,
     inSheet: Boolean,
     sendCommand: (ProSettingsViewModel.Commands) -> Unit,
@@ -968,6 +980,7 @@ fun ProSettingsFooter(
         Spacer(Modifier.height(LocalDimensions.current.smallSpacing))
         ProManage(
             data = proStatus,
+            autoRenewing = autoRenewing,
             inSheet = inSheet,
             subscriptionRefreshState = subscriptionRefreshState,
             sendCommand = sendCommand,

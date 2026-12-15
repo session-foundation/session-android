@@ -532,14 +532,20 @@ class ProSettingsViewModel @AssistedInject constructor(
 
             Commands.GoToRefund -> {
                 val sub = _proSettingsUIState.value.proDataState.type
-                if(sub !is ProStatus.Active.WithPlan) return
+                if(sub !is ProStatus.Active.WithPlan) {
+                    showPlanDetailNotLoadedDialog()
+                    return
+                }
 
                 navigateTo(ProSettingsDestination.RefundSubscription)
             }
 
             Commands.GoToCancel -> {
                 val sub = _proSettingsUIState.value.proDataState.type
-                if(sub !is ProStatus.Active.WithPlan) return
+                if(sub !is ProStatus.Active.WithPlan) {
+                    showPlanDetailNotLoadedDialog()
+                    return
+                }
 
                 navigateTo(ProSettingsDestination.CancelSubscription)
             }
@@ -830,6 +836,35 @@ class ProSettingsViewModel @AssistedInject constructor(
      */
     private fun ProStatus.forPurchaseFlow(): ProStatus =
         if (this is ProStatus.Active.WithPlan && providerData.isStfGrant()) ProStatus.NeverSubscribed else this
+
+    /**
+     * Answers a tap on Cancel or Request Refund made before a status response has said which provider
+     * the plan is from, which decides the screen. It shows the modal Update Pro Access shows for an
+     * active plan in the same state: still loading, or the load failed with Retry and Support.
+     */
+    private fun showPlanDetailNotLoadedDialog() {
+        val dialog = if (_proSettingsUIState.value.proDataState.refreshState is State.Error) {
+            SimpleDialogData(
+                title = Phrase.from(context.getText(R.string.proAccessError)).format().toString(),
+                message = Phrase.from(context.getText(R.string.proAccessNetworkLoadError)).format(),
+                positiveText = context.getString(R.string.retry),
+                negativeText = context.getString(R.string.helpSupport),
+                positiveStyleDanger = false,
+                showXIcon = true,
+                onPositive = { refreshProStatus(true) },
+                onNegative = { onCommand(ShowOpenUrlDialog(ProUrls.SUPPORT)) }
+            )
+        } else {
+            SimpleDialogData(
+                title = Phrase.from(context.getText(R.string.proAccessLoading)).format().toString(),
+                message = Phrase.from(context.getText(R.string.proAccessLoadingDescription)).format(),
+                positiveText = context.getString(R.string.okay),
+                positiveStyleDanger = false,
+            )
+        }
+
+        _dialogState.update { it.copy(showSimpleDialog = dialog) }
+    }
 
     private fun getSelectedPlan(): ProPlan? {
         return (_choosePlanState.value as? State.Success)?.value?.plans?.firstOrNull { it.selected }
