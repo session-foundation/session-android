@@ -321,6 +321,7 @@ class ProSettingsViewModel @AssistedInject constructor(
             val subType = _proSettingsUIState.value.proDataState.type
 
             // first check if the user has a valid subscription and billing
+            subscriptionCoordinator.getCurrentManager().refreshBillingConnection()
             val hasBillingCapacity = subscriptionCoordinator.getCurrentManager().supportsBilling.value
             // The override is what makes "same platform, different store account" expressible; without it
             // this always reports the signed-in account as the buyer on a mocked fixture.

@@ -79,6 +79,12 @@ abstract class SubscriptionManager(
     open suspend fun hasPendingPurchase(): Boolean = false
 
     /**
+     * Connects to the store's billing service again if the connection was lost or never made, so that
+     * [supportsBilling] reflects the store as it is now.
+     */
+    open suspend fun refreshBillingConnection() {}
+
+    /**
      * Gets a list of pricing for the subscriptions
      * @throws Exception in case of errors fetching prices
      */

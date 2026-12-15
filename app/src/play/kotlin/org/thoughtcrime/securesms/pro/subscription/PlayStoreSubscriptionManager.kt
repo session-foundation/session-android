@@ -27,6 +27,10 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import network.loki.messenger.libsession_util.pro.BackendRequests.PAYMENT_PROVIDER_GOOGLE_PLAY
 import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsignal.utilities.Log
@@ -39,6 +43,7 @@ import org.thoughtcrime.securesms.util.CurrentActivityObserver
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
 
 /**
  * The Google Play Store implementation of our subscription manager
@@ -73,7 +78,21 @@ class PlayStoreSubscriptionManager @Inject constructor(
         }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
-    private val billingClient by lazy {
+    private val connectionMutex = Mutex()
+
+    @Volatile
+    private var currentBillingClient: BillingClient? = null
+
+    /**
+     * The current billing client, built on first use. It is replaced after a failed setup, because a
+     * client that has been through `endConnection()` cannot be connected again.
+     */
+    private val billingClient: BillingClient
+        get() = synchronized(this) {
+            currentBillingClient ?: buildBillingClient().also { currentBillingClient = it }
+        }
+
+    private fun buildBillingClient(): BillingClient =
         BillingClient.newBuilder(application)
             .setListener { result, purchases ->
                 // Order IDs are not logged: they identify a payment in the store's records.
@@ -137,7 +156,6 @@ class PlayStoreSubscriptionManager @Inject constructor(
                     .build()
             )
             .build()
-    }
 
     override val availablePlans: List<ProSubscriptionDuration> =
         ProSubscriptionDuration.entries.toList()
@@ -147,6 +165,8 @@ class PlayStoreSubscriptionManager @Inject constructor(
             val activity = checkNotNull(currentActivityObserver.currentActivity.value) {
                 "No current activity available to launch the billing flow"
             }
+
+            check(connectBilling()) { "Play Billing is not connected" }
 
             val result = getProductDetails()
 
@@ -255,29 +275,64 @@ class PlayStoreSubscriptionManager @Inject constructor(
     override fun onPostAppStarted() {
         super.onPostAppStarted()
 
+        scope.launch {
+            if (connectBilling()) claimPurchaseMissedWhileClosed()
+        }
+    }
+
+    override suspend fun refreshBillingConnection() {
+        connectBilling()
+    }
+
+    /**
+     * Connects the billing client if it is not connected, and returns whether it is.
+     *
+     * Automatic service reconnection is enabled on the client, which restores a dropped connection when
+     * a billing call is made. It does not help when the first setup fails, so this is called again when
+     * the plan screen opens and before a purchase is launched. A failed setup ends that client and the
+     * next call builds a new one.
+     */
+    private suspend fun connectBilling(): Boolean = connectionMutex.withLock {
         if (!hasPlayServices() || !hasPlayStore()) {
             _playBillingAvailable.update { false }
             Log.w(DebugLogGroup.PRO_SUBSCRIPTION.label, "Play Billing unavailable (GMS/Play Store missing).")
-            return
+            return@withLock false
         }
 
-        billingClient.startConnection(object : BillingClientStateListener {
-            override fun onBillingServiceDisconnected() {
+        val client = billingClient
+        if (client.isReady) {
+            _playBillingAvailable.update { true }
+            return@withLock true
+        }
 
-                _playBillingAvailable.update { false }
-            }
+        val result = withTimeoutOrNull(BILLING_SETUP_TIMEOUT_MS) {
+            suspendCancellableCoroutine { continuation ->
+                client.startConnection(object : BillingClientStateListener {
+                    override fun onBillingServiceDisconnected() {
+                        _playBillingAvailable.update { false }
+                    }
 
-            override fun onBillingSetupFinished(result: BillingResult) {
-                Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "onBillingSetupFinished with $result")
-                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                    _playBillingAvailable.update { true }
-                    claimPurchaseMissedWhileClosed()
-                } else {
-                    _playBillingAvailable.update { false }
-                    runCatching { billingClient.endConnection() }
-                }
+                    // This can be called again after a later reconnection, after the continuation
+                    // has already resumed, so it updates availability itself rather than only
+                    // resuming.
+                    override fun onBillingSetupFinished(result: BillingResult) {
+                        Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "onBillingSetupFinished with $result")
+                        _playBillingAvailable.update { result.responseCode == BillingClient.BillingResponseCode.OK }
+                        if (continuation.isActive) continuation.resume(result)
+                    }
+                })
             }
-        })
+        }
+
+        val connected = result?.responseCode == BillingClient.BillingResponseCode.OK
+        if (!connected) {
+            _playBillingAvailable.update { false }
+            runCatching { client.endConnection() }
+            synchronized(this) {
+                if (currentBillingClient === client) currentBillingClient = null
+            }
+        }
+        connected
     }
 
     /**
@@ -405,5 +460,7 @@ class PlayStoreSubscriptionManager @Inject constructor(
 
     companion object {
         private const val TAG = "PlayStoreSubscriptionManager"
+
+        private const val BILLING_SETUP_TIMEOUT_MS = 30_000L
     }
 }
