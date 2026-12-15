@@ -828,8 +828,8 @@ class ProStatusManager @Inject constructor(
      * carried `E` before the proof has a plan to describe, and consulting the proof first would describe
      * it as never having subscribed.
      *
-     * The ordering is also the only one that can express a valid proof under a past `E`: display expired,
-     * access still granted until the proof lapses. A proof-first check short-circuits to active and the
+     * The ordering is also the only one that can express a valid proof under a past coverage end, `E + G`:
+     * display expired, access still granted until the proof lapses. A proof-first check short-circuits to active and the
      * state becomes unrepresentable.
      *
      * Status only. The variants returned here carry no dates, because `E`, `G` and the provider metadata
@@ -839,13 +839,15 @@ class ProStatusManager @Inject constructor(
      * a revoked proof still describes a subscription that exists.
      */
     private fun seedDisplayStatusFromConfig(): ProStatus {
-        val (accessExpiry, proofExpirySeconds) = configFactory.get().withUserConfigs { configs ->
-            configs.userProfile.getProAccessExpiry()?.let(Instant::ofEpochSecond) to
-                configs.userProfile.getProConfig()?.proProof?.expirySeconds
+        val (coverageEnd, proofExpirySeconds) = configFactory.get().withUserConfigs { configs ->
+            // `E` and `G` are read under one lock because coverage is only meaningful as their sum.
+            configs.userProfile.getProAccessExpiry()?.let { accessExpiry ->
+                Instant.ofEpochSecond(accessExpiry).plus(configs.userProfile.getProGracePeriod())
+            } to configs.userProfile.getProConfig()?.proProof?.expirySeconds
         }
 
         return seededDisplayStatus(
-            accessExpiry = accessExpiry,
+            coverageEnd = coverageEnd,
             proofExpiry = proofExpirySeconds?.let(Instant::ofEpochSecond),
             now = snodeClock.currentTime(),
         )
@@ -1085,13 +1087,21 @@ class ProStatusManager @Inject constructor(
          * Both rungs compare against the one [now] passed in. Reading a clock per branch can straddle
          * them, pairing `E` at one instant with the proof at another — a combination no account is in.
          */
+        /**
+         * Returns the plan state implied by synced config alone.
+         *
+         * [coverageEnd] is the access expiry plus the grace period, `E + G`, because `E` is the
+         * payment-due date and the backend keeps reporting the plan as active until `E + G`. An
+         * auto-renewing subscriber whose payment is being retried is therefore still active here,
+         * matching what a status response says for the same instant.
+         */
         internal fun seededDisplayStatus(
-            accessExpiry: Instant?,
+            coverageEnd: Instant?,
             proofExpiry: Instant?,
             now: Instant,
         ): ProStatus = when {
-            accessExpiry != null ->
-                if (now.isBefore(accessExpiry)) ProStatus.Active.FromLocalState
+            coverageEnd != null ->
+                if (now.isBefore(coverageEnd)) ProStatus.Active.FromLocalState
                 else ProStatus.Expired.FromLocalState
 
             proofExpiry != null ->
