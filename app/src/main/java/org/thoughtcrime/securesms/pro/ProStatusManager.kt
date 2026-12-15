@@ -872,9 +872,9 @@ class ProStatusManager @Inject constructor(
      * carried `E` before the proof has a plan to describe, and consulting the proof first would describe
      * it as never having subscribed.
      *
-     * The ordering is also the only one that can express a valid proof under a past coverage end, `E + G`:
-     * display expired, access still granted until the proof lapses. A proof-first check short-circuits to active and the
-     * state becomes unrepresentable.
+     * The ordering is also the only one that can express a valid proof under a past coverage end,
+     * `E + G`: the display says expired while access is still granted until the proof lapses. A
+     * proof-first check would short-circuit to active and make that state unrepresentable.
      *
      * Status only. The variants returned here carry no dates, because `E`, `G` and the provider metadata
      * that a rendered date must agree with are settled together by a response.
@@ -1152,17 +1152,23 @@ class ProStatusManager @Inject constructor(
         private val WAKE_SLACK: Duration = Duration.ofSeconds(30)
 
         /**
-         * The plan state implied by synced config alone, for display before any response has been
-         * persisted. Pure over plain values so it can be tested without a clock or config.
+         * Returns the plan state implied by synced config alone, for display before any status response
+         * has been persisted. It is pure over plain values so that it can be tested without a clock or
+         * config.
          *
-         * The access expiry is consulted before the proof because the two answer different questions:
+         * [coverageEnd] is the access expiry plus the grace period, `E + G`. `E` is the payment-due date,
+         * and the backend keeps reporting the plan as active until `E + G` while the store retries the
+         * charge, so this follows the backend: an auto-renewing subscriber inside the grace period is
+         * active here, as a status response for the same instant would say.
+         *
+         * The coverage end is consulted before the proof because the two answer different questions.
          * `E` is backend-derived plan state that arrived by config sync, so its presence is evidence the
          * ACCOUNT has a plan, while the proof is evidence about THIS DEVICE's credential. A device whose
          * config carried `E` before the proof has a plan to describe.
          *
-         * The ordering is also what makes a valid proof under a past `E` expressible — display expired,
-         * access still granted until the proof lapses. Consulting the proof first collapses that state
-         * into active.
+         * The ordering is also what makes a valid proof under a past coverage end expressible: the display
+         * says expired while access is still granted until the proof lapses. Consulting the proof first
+         * would collapse that state into active.
          *
          * The second rung compares the proof's expiry directly, rather than calling
          * [currentUserProProofForAccess] or [currentUserHasProAccess]. Both of those are revocation-aware
@@ -1172,15 +1178,8 @@ class ProStatusManager @Inject constructor(
          * the menu row says, which would make the two values separate in name only.
          *
          * Both rungs compare against the one [now] passed in. Reading a clock per branch can straddle
-         * them, pairing `E` at one instant with the proof at another — a combination no account is in.
-         */
-        /**
-         * Returns the plan state implied by synced config alone.
-         *
-         * [coverageEnd] is the access expiry plus the grace period, `E + G`, because `E` is the
-         * payment-due date and the backend keeps reporting the plan as active until `E + G`. An
-         * auto-renewing subscriber whose payment is being retried is therefore still active here,
-         * matching what a status response says for the same instant.
+         * them, pairing the coverage end at one instant with the proof at another, which is a combination
+         * no account is in.
          */
         internal fun seededDisplayStatus(
             coverageEnd: Instant?,
