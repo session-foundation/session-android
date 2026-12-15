@@ -131,6 +131,12 @@ class ProDatabase @Inject constructor(
         Log.d(TAG, "Pruned ${pruned.size} expired pro revocations")
     }
 
+    /**
+     * Returns whether [revocationTag] is revoked at [now], which must be the current time.
+     *
+     * A cached hit is trusted without comparing it with the entry's effective time, which is only correct
+     * for an instant at or after the one the hit was cached at. Use [isRevokedAt] for an earlier instant.
+     */
     fun isRevoked(revocationTag: String, now: Instant): Boolean {
         if (cache[revocationTag] != null) {
             return true
@@ -150,6 +156,26 @@ class ProDatabase @Inject constructor(
             }
             return false
         }
+    }
+
+    /**
+     * Returns whether [revocationTag] was revoked at [at], an instant that may be in the past, such as the
+     * time a message was sent.
+     *
+     * This reads the stored list rather than the cache that [isRevoked] uses, because a cached tag is
+     * known to be revoked now but not when its revocation took effect, so a cache hit would also mark an
+     * instant before the effective time as revoked.
+     */
+    fun isRevokedAt(revocationTag: String, at: Instant): Boolean {
+        //language=roomsql
+        val effectiveTs = readableDatabase.query("""
+            SELECT effective_ts FROM pro_revocations
+            WHERE revocation_tag = ?1
+            LIMIT 1
+        """, arrayOf<Any>(revocationTag)).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) else null
+        }
+        return isRevokedAt(effectiveTs, at)
     }
 
     private val mutableProStatusChangeNotification = MutableSharedFlow<Unit>(
@@ -320,6 +346,14 @@ class ProDatabase @Inject constructor(
 
     companion object {
         private const val TAG = "ProRevocationDatabase"
+
+        /**
+         * Returns whether an entry with [effectiveTs], in unix seconds, or no entry when it is null, has
+         * revoked its proof at [at]. A revocation applies from its effective second onwards, so an instant
+         * part-way through that second is already revoked.
+         */
+        internal fun isRevokedAt(effectiveTs: Long?, at: Instant): Boolean =
+            effectiveTs != null && at.epochSecond >= effectiveTs
 
         private const val STATE_NAME_LAST_TICKET = "last_ticket"
 
