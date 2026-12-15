@@ -284,18 +284,7 @@ class PlayStoreSubscriptionManager @Inject constructor(
 
         scope.launch {
             try {
-                val expected = obfuscatedProId() ?: return@launch
-
-                val owned = billingClient.queryPurchasesAsync(
-                    QueryPurchasesParams.newBuilder()
-                        .setProductType(BillingClient.ProductType.SUBS)
-                        .build()
-                ).purchasesList.any {
-                    it.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                        it.accountIdentifiers?.obfuscatedAccountId == expected
-                }
-
-                if (owned) {
+                if (getExistingSubscription() != null) {
                     proStatusManager.onStorePurchaseFoundAtLaunch()
                 }
             } catch (e: CancellationException) {
@@ -321,11 +310,18 @@ class PlayStoreSubscriptionManager @Inject constructor(
     }
 
     /**
-     * Gets the user's existing active subscription if one exists.
-     * Returns null if no active subscription is found.
+     * Returns the active subscription that the signed-in Google account holds for this Session account,
+     * or null if there is none.
+     *
+     * The backend binds a Play purchase to the Session account named in its `obfuscatedAccountId`, so a
+     * subscription the same Google account bought for a different Session account is not this
+     * account's. Treating it as this account's would let a purchase here replace that account's
+     * subscription, and would offer to manage a plan this account does not have.
      */
     private suspend fun getExistingSubscription(): Purchase? {
         if(!billingClient.isReady || !_playBillingAvailable.value) return null
+
+        val accountId = obfuscatedProId() ?: return null
 
         return try {
             val params = QueryPurchasesParams.newBuilder()
@@ -334,10 +330,12 @@ class PlayStoreSubscriptionManager @Inject constructor(
 
             val result = billingClient.queryPurchasesAsync(params)
 
-            // Return the first active subscription
             result.purchasesList.firstOrNull {
-                it.purchaseState == Purchase.PurchaseState.PURCHASED
+                it.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                    it.accountIdentifiers?.obfuscatedAccountId == accountId
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(DebugLogGroup.PRO_SUBSCRIPTION.label, "Error querying existing subscription", e)
             null
