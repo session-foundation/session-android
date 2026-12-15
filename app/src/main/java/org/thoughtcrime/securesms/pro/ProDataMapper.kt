@@ -146,6 +146,33 @@ fun PaymentProviderMetadata.isFromAnotherPlatform(): Boolean {
     return slug != PAYMENT_PROVIDER_GOOGLE_PLAY
 }
 
+/** Whether the payment was made through a store (the App Store or Google Play), which can cancel it. */
+fun PaymentProviderMetadata.isStorePayment(): Boolean {
+    return slug == PAYMENT_PROVIDER_APP_STORE || slug == PAYMENT_PROVIDER_GOOGLE_PLAY
+}
+
+/**
+ * Returns whether Manage Pro offers Cancel: while the plan is active, config says it renews
+ * automatically and no refund is pending. A grant alone never renews, so needs no rule of its own.
+ */
+fun showsCancel(status: ProStatus, autoRenewing: Boolean, refundRequested: Boolean): Boolean {
+    return status is ProStatus.Active && autoRenewing && !refundRequested
+}
+
+/**
+ * Returns the provider whose plan a Cancel tap cancels, or null when it cannot be told.
+ *
+ * The status response names only the latest payment, so when that is not a store's (a grant made while
+ * a store subscription renews) the renewing plan is looked for in this device's store, Google Play,
+ * which [playRenews] reports.
+ */
+fun cancelProviderSlug(latestPaymentSlug: String, playRenews: Boolean): String? = when {
+    latestPaymentSlug == PAYMENT_PROVIDER_APP_STORE || latestPaymentSlug == PAYMENT_PROVIDER_GOOGLE_PLAY ->
+        latestPaymentSlug
+    playRenews -> PAYMENT_PROVIDER_GOOGLE_PLAY
+    else -> null
+}
+
 /**
  * Whether the plan is a grant from the Session Technology Foundation rather than a store purchase. A
  * grant has no store, website or subscription to manage, so the screens that point at one are replaced

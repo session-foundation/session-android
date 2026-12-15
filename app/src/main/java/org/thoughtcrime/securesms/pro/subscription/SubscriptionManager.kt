@@ -79,6 +79,13 @@ abstract class SubscriptionManager(
     open suspend fun hasPendingPurchase(): Boolean = false
 
     /**
+     * Returns whether the store holds a subscription for the current user that renews automatically. It
+     * finds the store plan behind an account whose latest payment is not a store's, such as a grant made
+     * while a store subscription renews.
+     */
+    open suspend fun hasAutoRenewingSubscription(): Boolean = false
+
+    /**
      * Connects to the store's billing service again if the connection was lost or never made, so that
      * [supportsBilling] reflects the store as it is now.
      */

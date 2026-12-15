@@ -52,11 +52,14 @@ import org.thoughtcrime.securesms.debugmenu.DebugMenuViewModel
 import org.thoughtcrime.securesms.preferences.prosettings.ProSettingsViewModel.Commands.ShowOpenUrlDialog
 import org.thoughtcrime.securesms.pro.ProDataState
 import org.thoughtcrime.securesms.pro.ProStatusRepository
+import org.thoughtcrime.securesms.pro.PaymentProviderMetadata
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.pro.getDefaultSubscriptionStateData
 import org.thoughtcrime.securesms.pro.isFromAnotherPlatform
 import org.thoughtcrime.securesms.pro.isStfGrant
+import org.thoughtcrime.securesms.pro.isStorePayment
+import org.thoughtcrime.securesms.pro.cancelProviderSlug
 import org.thoughtcrime.securesms.pro.providerMetadata
 import org.thoughtcrime.securesms.pro.subscription.ProPlanPeriod
 import org.thoughtcrime.securesms.pro.subscription.ProSubscriptionDuration
@@ -106,6 +109,9 @@ class ProSettingsViewModel @AssistedInject constructor(
 
     private val _refundPlanState: MutableStateFlow<State<RefundPlanState>> = MutableStateFlow(State.Loading)
     val refundPlanState: StateFlow<State<RefundPlanState>> = _refundPlanState
+
+    // The provider found for the last Cancel tap, for the cancel screen it opens.
+    private var cancelProvider: PaymentProviderMetadata? = null
 
     private val _cancelPlanState: MutableStateFlow<State<CancelPlanState>> = MutableStateFlow(State.Loading)
     val cancelPlanState: StateFlow<State<CancelPlanState>> = _cancelPlanState
@@ -381,11 +387,29 @@ class ProSettingsViewModel @AssistedInject constructor(
                 State.Success(
                     CancelPlanState(
                         proStatus = sub,
+                        providerData = cancelProvider ?: sub.providerData,
                         hasValidSubscription = hasValidSubscription
                     )
                 )
             }
         }
+    }
+
+    /**
+     * Returns the provider of the plan a Cancel tap cancels, or null when it cannot be told.
+     *
+     * The status response names only the latest payment. When that is not a store's, as for a grant made
+     * while a store subscription renews, the renewing plan is looked for in Play Billing on this device.
+     * The backend's payment history would also name it, but the libsession wrapper this app uses does not
+     * offer that request.
+     */
+    private suspend fun findCancelProvider(plan: ProStatus.Active.WithPlan): PaymentProviderMetadata? {
+        if (plan.providerData.isStorePayment()) return plan.providerData
+
+        val manager = subscriptionCoordinator.getCurrentManager()
+        manager.refreshBillingConnection()
+        return cancelProviderSlug(plan.providerData.slug, playRenews = manager.hasAutoRenewingSubscription())
+            ?.let { providerMetadata(it, context) }
     }
 
     fun ensureRefundState(){
@@ -547,7 +571,15 @@ class ProSettingsViewModel @AssistedInject constructor(
                     return
                 }
 
-                navigateTo(ProSettingsDestination.CancelSubscription)
+                viewModelScope.launch {
+                    val provider = findCancelProvider(sub)
+                    if (provider == null) {
+                        showPlanDetailNotLoadedDialog()
+                    } else {
+                        cancelProvider = provider
+                        navigateTo(ProSettingsDestination.CancelSubscription)
+                    }
+                }
             }
 
             Commands.OnPostPlanConfirmation -> {
@@ -558,8 +590,9 @@ class ProSettingsViewModel @AssistedInject constructor(
             }
 
             Commands.OpenCancelSubscriptionPage -> {
-                val subUrl = (_proSettingsUIState.value.proDataState.type as? ProStatus.Active.WithPlan)
-                    ?.providerData?.cancelSubscriptionUrl
+                val subUrl = ((_cancelPlanState.value as? State.Success)?.value?.providerData
+                    ?: (_proSettingsUIState.value.proDataState.type as? ProStatus.Active.WithPlan)?.providerData)
+                    ?.cancelSubscriptionUrl
                 if(!subUrl.isNullOrEmpty()){
                     viewModelScope.launch {
                         navigator.navigateToIntent(
@@ -838,12 +871,13 @@ class ProSettingsViewModel @AssistedInject constructor(
         if (this is ProStatus.Active.WithPlan && providerData.isStfGrant()) ProStatus.NeverSubscribed else this
 
     /**
-     * Answers a tap on Cancel or Request Refund made before a status response has said which provider
-     * the plan is from, which decides the screen. It shows the modal Update Pro Access shows for an
-     * active plan in the same state: still loading, or the load failed with Retry and Support.
+     * Answers a tap on Cancel or Request Refund when the provider that decides the screen is not known:
+     * before a status response has named it, or when the plan to cancel could not be found. It shows the
+     * modal Update Pro Access shows for an active plan: still loading while a fetch runs, otherwise the
+     * load failed with Retry and Support.
      */
     private fun showPlanDetailNotLoadedDialog() {
-        val dialog = if (_proSettingsUIState.value.proDataState.refreshState is State.Error) {
+        val dialog = if (_proSettingsUIState.value.proDataState.refreshState !is State.Loading) {
             SimpleDialogData(
                 title = Phrase.from(context.getText(R.string.proAccessError)).format().toString(),
                 message = Phrase.from(context.getText(R.string.proAccessNetworkLoadError)).format(),
@@ -1117,6 +1151,8 @@ class ProSettingsViewModel @AssistedInject constructor(
 
     data class CancelPlanState(
         val proStatus: ProStatus.Active.WithPlan,
+        // The provider of the plan being cancelled, which is not the latest payment's when that is a grant.
+        val providerData: PaymentProviderMetadata,
         val hasValidSubscription: Boolean,  // true is there is a current subscription AND the available subscription manager on this device has an account which matches the product id we got from libsession
     )
 

@@ -411,6 +411,9 @@ class PlayStoreSubscriptionManager @Inject constructor(
     override suspend fun hasPendingPurchase(): Boolean =
         getOwnSubscriptions().any { it.purchaseState == Purchase.PurchaseState.PENDING }
 
+    override suspend fun hasAutoRenewingSubscription(): Boolean =
+        getOwnSubscriptions().any { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.isAutoRenewing }
+
     override suspend fun hasValidSubscription(): Boolean {
         // if in debug mode, always return true
         return if(prefs.forceCurrentUserAsPro()) true

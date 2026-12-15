@@ -61,7 +61,7 @@ import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.pro.previewAutoRenewingApple
 import org.thoughtcrime.securesms.pro.previewExpiredApple
 import org.thoughtcrime.securesms.pro.ProUrls
-import org.thoughtcrime.securesms.pro.isStfGrant
+import org.thoughtcrime.securesms.pro.showsCancel
 import org.thoughtcrime.securesms.ui.ActionRowItem
 import org.thoughtcrime.securesms.ui.CategoryCell
 import org.thoughtcrime.securesms.ui.Divider
@@ -816,6 +816,7 @@ fun ProManage(
     modifier: Modifier = Modifier,
     data: ProStatus,
     autoRenewing: Boolean = false,
+    refundRequested: Boolean = false,
     inSheet: Boolean,
     subscriptionRefreshState: State<Unit>,
     sendCommand: (ProSettingsViewModel.Commands) -> Unit,
@@ -875,29 +876,20 @@ fun ProManage(
 
             when(data){
                 // Cancel follows config's auto-renewing flag rather than the response's: they agree once
-                // a response lands, and config also carries a cancel made on another device since.
+                // a response lands, and config also carries a cancel made on another device since. A grant
+                // beside a renewing store plan shows it too, and the tap looks for that store plan.
                 //
-                // A grant from the Session Technology Foundation has nothing to cancel. The backend reports
-                // a grant as auto-renewing when a store subscription renews beside it, and that
-                // subscription cannot be cancelled through the grant's provider, so Cancel is left out.
-                is ProStatus.Active.WithPlan -> {
-                    if (autoRenewing && !data.providerData.isStfGrant()) {
+                // Before a status response has said which provider the plan is from (FromLocalState),
+                // the rows show as they will once one has, so the layout does not move when it lands,
+                // and a tap answers with the loading or error modal until then.
+                is ProStatus.Active -> {
+                    if (showsCancel(data, autoRenewing, refundRequested)) {
                         cancelButton()
                         Divider()
                     }
                     refundButton()
                 }
 
-                // Active from synced config, before a status response has said which provider the
-                // plan is from. The rows show as they will once one has, so the layout does not move
-                // when it lands, and a tap answers with the loading or error modal until then.
-                ProStatus.Active.FromLocalState -> {
-                    if (autoRenewing) {
-                        cancelButton()
-                        Divider()
-                    }
-                    refundButton()
-                }
 
                 is ProStatus.NeverSubscribed -> {
                     recoverButton()
@@ -982,6 +974,7 @@ fun ProSettingsFooter(
         ProManage(
             data = proStatus,
             autoRenewing = autoRenewing,
+            refundRequested = refundRequested,
             inSheet = inSheet,
             subscriptionRefreshState = subscriptionRefreshState,
             sendCommand = sendCommand,
