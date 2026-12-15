@@ -160,13 +160,14 @@ fun showsCancel(status: ProStatus, autoRenewing: Boolean, refundRequested: Boole
 }
 
 /**
- * Returns the provider whose plan a Cancel tap cancels, or null when it cannot be told.
+ * Returns the provider of the plan that renews, which Cancel cancels and the renewal-failed modal names,
+ * or null when it cannot be told.
  *
  * The status response names only the latest payment, so when that is not a store's (a grant made while
  * a store subscription renews) the renewing plan is looked for in this device's store, Google Play,
  * which [playRenews] reports.
  */
-fun cancelProviderSlug(latestPaymentSlug: String, playRenews: Boolean): String? = when {
+fun renewingPlanProviderSlug(latestPaymentSlug: String, playRenews: Boolean): String? = when {
     latestPaymentSlug == PAYMENT_PROVIDER_APP_STORE || latestPaymentSlug == PAYMENT_PROVIDER_GOOGLE_PLAY ->
         latestPaymentSlug
     playRenews -> PAYMENT_PROVIDER_GOOGLE_PLAY

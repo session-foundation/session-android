@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * When Manage Pro offers Cancel ([showsCancel]) and which provider's plan a tap cancels
- * ([cancelProviderSlug]), including a grant made while a store subscription renews.
+ * ([renewingPlanProviderSlug]), including a grant made while a store subscription renews.
  */
 class ProCancelRuleTest {
 
@@ -53,17 +53,17 @@ class ProCancelRuleTest {
 
     @Test
     fun `a store payment is cancelled with its own store`() {
-        assertEquals(PAYMENT_PROVIDER_APP_STORE, cancelProviderSlug(PAYMENT_PROVIDER_APP_STORE, playRenews = true))
-        assertEquals(PAYMENT_PROVIDER_GOOGLE_PLAY, cancelProviderSlug(PAYMENT_PROVIDER_GOOGLE_PLAY, playRenews = false))
+        assertEquals(PAYMENT_PROVIDER_APP_STORE, renewingPlanProviderSlug(PAYMENT_PROVIDER_APP_STORE, playRenews = true))
+        assertEquals(PAYMENT_PROVIDER_GOOGLE_PLAY, renewingPlanProviderSlug(PAYMENT_PROVIDER_GOOGLE_PLAY, playRenews = false))
     }
 
     @Test
     fun `a grant beside a plan that Play renews is cancelled with Google Play`() {
-        assertEquals(PAYMENT_PROVIDER_GOOGLE_PLAY, cancelProviderSlug(PAYMENT_PROVIDER_STF, playRenews = true))
+        assertEquals(PAYMENT_PROVIDER_GOOGLE_PLAY, renewingPlanProviderSlug(PAYMENT_PROVIDER_STF, playRenews = true))
     }
 
     @Test
     fun `a grant with no plan renewing in Play cannot be told`() {
-        assertNull(cancelProviderSlug(PAYMENT_PROVIDER_STF, playRenews = false))
+        assertNull(renewingPlanProviderSlug(PAYMENT_PROVIDER_STF, playRenews = false))
     }
 }

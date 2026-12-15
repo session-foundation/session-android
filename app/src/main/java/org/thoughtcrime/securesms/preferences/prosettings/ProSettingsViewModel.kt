@@ -59,7 +59,7 @@ import org.thoughtcrime.securesms.pro.getDefaultSubscriptionStateData
 import org.thoughtcrime.securesms.pro.isFromAnotherPlatform
 import org.thoughtcrime.securesms.pro.isStfGrant
 import org.thoughtcrime.securesms.pro.isStorePayment
-import org.thoughtcrime.securesms.pro.cancelProviderSlug
+import org.thoughtcrime.securesms.pro.renewingPlanProviderSlug
 import org.thoughtcrime.securesms.pro.providerMetadata
 import org.thoughtcrime.securesms.pro.subscription.ProPlanPeriod
 import org.thoughtcrime.securesms.pro.subscription.ProSubscriptionDuration
@@ -396,19 +396,19 @@ class ProSettingsViewModel @AssistedInject constructor(
     }
 
     /**
-     * Returns the provider of the plan a Cancel tap cancels, or null when it cannot be told.
+     * Returns the provider of the plan that renews, or null when it cannot be told.
      *
      * The status response names only the latest payment. When that is not a store's, as for a grant made
      * while a store subscription renews, the renewing plan is looked for in Play Billing on this device.
      * The backend's payment history would also name it, but the libsession wrapper this app uses does not
      * offer that request.
      */
-    private suspend fun findCancelProvider(plan: ProStatus.Active.WithPlan): PaymentProviderMetadata? {
+    private suspend fun findRenewingPlanProvider(plan: ProStatus.Active.WithPlan): PaymentProviderMetadata? {
         if (plan.providerData.isStorePayment()) return plan.providerData
 
         val manager = subscriptionCoordinator.getCurrentManager()
         manager.refreshBillingConnection()
-        return cancelProviderSlug(plan.providerData.slug, playRenews = manager.hasAutoRenewingSubscription())
+        return renewingPlanProviderSlug(plan.providerData.slug, playRenews = manager.hasAutoRenewingSubscription())
             ?.let { providerMetadata(it, context) }
     }
 
@@ -527,25 +527,35 @@ class ProSettingsViewModel @AssistedInject constructor(
                         }
 
                         // otherwise handle the "Choose Plan"
-                        val provider = (_proSettingsUIState.value.proDataState.type as? ProStatus.Active.WithPlan)?.providerData
-                        if(_proSettingsUIState.value.inGracePeriod){
-                            _dialogState.update {
-                                it.copy(
-                                    showSimpleDialog = SimpleDialogData(
-                                        title = Phrase.from(context, R.string.proRenewalUnsuccessfulTitle)
-                                            .format().toString(),
-                                        message = Phrase.from(context, R.string.proUnsuccessfulRenewalDescription)
-                                            .put(PLATFORM_ACCOUNT_KEY, provider?.platformAccount ?: "")
-                                            .put(PLATFORM_STORE_KEY, provider?.store ?: "")
-                                            .format(),
-                                        positiveText = context.getString(R.string.theContinue),
-                                        positiveStyleDanger = false,
-                                        onPositive = {
-                                            goToChoosePlan()
-                                        },
-                                        showXIcon = true
+                        val plan = _proSettingsUIState.value.proDataState.type as? ProStatus.Active.WithPlan
+                        if(_proSettingsUIState.value.inGracePeriod && plan != null) {
+                            viewModelScope.launch {
+                                // The modal names the store retrying the payment. A grant made while a store
+                                // plan renews is the latest payment, so that store is looked for, and where it
+                                // cannot be found the message names none rather than the grant's provider.
+                                val provider = findRenewingPlanProvider(plan)
+                                _dialogState.update {
+                                    it.copy(
+                                        showSimpleDialog = SimpleDialogData(
+                                            title = Phrase.from(context, R.string.proRenewalUnsuccessfulTitle)
+                                                .format().toString(),
+                                            message = if (provider != null) {
+                                                Phrase.from(context, R.string.proUnsuccessfulRenewalDescription)
+                                                    .put(PLATFORM_ACCOUNT_KEY, provider.platformAccount)
+                                                    .put(PLATFORM_STORE_KEY, provider.store)
+                                                    .format()
+                                            } else {
+                                                Phrase.from(context, R.string.proRenewalUnsuccessful).format()
+                                            },
+                                            positiveText = context.getString(R.string.theContinue),
+                                            positiveStyleDanger = false,
+                                            onPositive = {
+                                                goToChoosePlan()
+                                            },
+                                            showXIcon = true
+                                        )
                                     )
-                                )
+                                }
                             }
                         } else {
                             goToChoosePlan()
@@ -572,7 +582,7 @@ class ProSettingsViewModel @AssistedInject constructor(
                 }
 
                 viewModelScope.launch {
-                    val provider = findCancelProvider(sub)
+                    val provider = findRenewingPlanProvider(sub)
                     if (provider == null) {
                         showPlanDetailNotLoadedDialog()
                     } else {
