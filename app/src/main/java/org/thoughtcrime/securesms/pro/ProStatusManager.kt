@@ -4,6 +4,7 @@ import android.content.Context
 import android.app.Application
 import androidx.collection.ArraySet
 import androidx.collection.arraySetOf
+import androidx.work.ExistingWorkPolicy
 import dagger.Lazy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +37,7 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeoutOrNull
 import network.loki.messenger.BuildConfig
 import network.loki.messenger.libsession_util.ED25519
+import network.loki.messenger.libsession_util.ReadableUserProfile
 import network.loki.messenger.libsession_util.pro.BackendRequests
 import network.loki.messenger.libsession_util.pro.BackendRequests.PAYMENT_PROVIDER_APP_STORE
 import network.loki.messenger.libsession_util.pro.BackendRequests.PAYMENT_PROVIDER_GOOGLE_PLAY
@@ -682,51 +684,93 @@ class ProStatusManager @Inject constructor(
     }
 
     /**
-     * Drives proof acquisition/renewal purely from config, off libsession's `pro_renewal_target`.
+     * Drives proof acquisition and renewal off libsession's `pro_renewal_target`.
      *
-     * The inputs to `pro_renewal_target` — the stored proof, the access expiry (E) and the prepaid
-     * marker (I) — all live in the user profile, so watching them directly is sufficient. Do not drive
-     * this off a `get_pro_status` response: that makes the proof loop a downstream effect of a display
-     * fetch, so no fetch means no renewal.
+     * The inputs to `pro_renewal_target` are the stored proof, the access expiry (E) and the prepaid
+     * marker (I), and all three live in the user profile, so a change to any of them re-evaluates the
+     * target. The proof worker's own config writes re-enter here and schedule the next attempt, and a
+     * `null` target cancels the work outright.
      *
-     * The loop closes with no status fetch in it. The proof worker's own config writes re-enter here
-     * and schedule the next attempt; a `null` target cancels the work outright.
+     * A config change is not the only moment the answer can change, because the target also depends on
+     * the time. A proof that expires while `E` stays put (a store retrying a failed charge) changes the
+     * answer from "nothing to do" to "now" with no config write, and the loop would stay dormant for the
+     * rest of the process. So the target is also re-evaluated when the app comes to the foreground and
+     * after every status fetch settles. Those are extra wakes, not the driver: without any status fetch
+     * the config changes still keep the loop going.
+     *
+     * Work is replaced only when the inputs differ from those last scheduled for. When they have not
+     * changed, the existing schedule already answers them, so a wake keeps any work that is waiting or
+     * running and only enqueues work when none is. Replacing it would cancel a proof request in flight
+     * on every foreground.
      */
     @OptIn(FlowPreview::class)
     private suspend fun manageProofRenewalScheduling() {
-        configFactory.get()
+        val configInputsChanged = configFactory.get()
             .userConfigsChanged(EnumSet.of(UserConfigType.USER_PROFILE))
             .castAwayType()
             .onStart { emit(Unit) }
-            .map {
-                configFactory.get().withUserConfigs { configs ->
-                    // Only the three inputs to pro_renewal_target, so an unrelated profile edit
-                    // (name, avatar) doesn't take the config lock again to recompute the same answer.
-                    Triple(
-                        configs.userProfile.getProConfig()?.proProof?.expirySeconds,
-                        configs.userProfile.getProAccessExpiry(),
-                        configs.userProfile.getProPrepaid(),
-                    )
-                }
-            }
+            // Only the three inputs to pro_renewal_target, so an unrelated profile edit (name, avatar)
+            // does not re-evaluate the same answer.
+            .map { readProofRenewalInputs() }
             .distinctUntilChanged()
+
+        val statusFetchSettled = proStatusRepository.get().loadState
+            .filter { it is ProStatusRepository.LoadState.Loaded || it is ProStatusRepository.LoadState.Error }
+
+        var scheduledFor: ProofRenewalInputs? = null
+
+        merge(
+            configInputsChanged.castAwayType(),
+            appVisibilityManager.isAppVisible.filter { it }.castAwayType(),
+            statusFetchSettled.castAwayType(),
+        )
             .debounce(500.milliseconds)
             .collectLatest {
                 val nowSeconds = snodeClock.currentTime().epochSecond
-                val target = configFactory.get()
-                    .withUserConfigs { it.userProfile.getProRenewalTarget(nowSeconds) }
+                val (inputs, target) = configFactory.get().withUserConfigs { configs ->
+                    readProofRenewalInputs(configs.userProfile) to
+                        configs.userProfile.getProRenewalTarget(nowSeconds)
+                }
 
                 if (target == null) {
                     Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "No Pro proof renewal needed; cancelling any scheduled work")
                     ProProofGenerationWorker.cancel(application)
+                    scheduledFor = null
                     return@collectLatest
                 }
 
+                val inputsChanged = inputs != scheduledFor
+
                 val delay = Duration.ofSeconds((target - nowSeconds).coerceAtLeast(0L))
-                Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Pro proof renewal due in $delay; scheduling")
-                ProProofGenerationWorker.schedule(application, delay.takeIf { !it.isZero })
+                Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Pro proof renewal due in $delay; scheduling (inputs changed: $inputsChanged)")
+                ProProofGenerationWorker.schedule(
+                    context = application,
+                    delay = delay.takeIf { !it.isZero },
+                    policy = if (inputsChanged) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+                )
+                // The inputs are recorded only after the schedule call returns. `collectLatest` can cancel
+                // this block part way, and a record made before the call would make the next wake keep
+                // work that was never replaced.
+                scheduledFor = inputs
             }
     }
+
+    /** The three inputs to `pro_renewal_target`. */
+    private data class ProofRenewalInputs(
+        val proofExpirySeconds: Long?,
+        val accessExpirySeconds: Long?,
+        val prepaidSeconds: Long?,
+    )
+
+    private fun readProofRenewalInputs(): ProofRenewalInputs =
+        configFactory.get().withUserConfigs { readProofRenewalInputs(it.userProfile) }
+
+    private fun readProofRenewalInputs(userProfile: ReadableUserProfile): ProofRenewalInputs =
+        ProofRenewalInputs(
+            proofExpirySeconds = userProfile.getProConfig()?.proProof?.expirySeconds,
+            accessExpirySeconds = userProfile.getProAccessExpiry(),
+            prepaidSeconds = userProfile.getProPrepaid(),
+        )
 
     private suspend fun manageCurrentProProofRevocation() {
         combine(

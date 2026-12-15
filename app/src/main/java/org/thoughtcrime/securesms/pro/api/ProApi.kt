@@ -91,9 +91,17 @@ data class ProApiError(
     val errorCode: String?,
     val error: String?,
 ) {
-    /** A backend fault is safe to retry as-is; so is a not-yet-visible payment (a transient race). */
+    /**
+     * Returns whether the same request may succeed later. A backend fault may clear. A `stale_request`
+     * says the request's timestamp fell outside the backend's window, and a later attempt carries a new
+     * one. A `rate_limited` says the account has been issued too many proofs for now while its
+     * entitlement is intact, so the existing proof is kept and the request is made again later. Every
+     * other `fail` answers the request itself, and repeating it unchanged gets the same answer.
+     */
     val isRetryable: Boolean
-        get() = status == ProResponseStatus.Error || errorCode == ProErrorCode.UNKNOWN_PAYMENT
+        get() = status == ProResponseStatus.Error ||
+            errorCode == ProErrorCode.STALE_REQUEST ||
+            errorCode == ProErrorCode.RATE_LIMITED
 }
 
 /**
@@ -104,10 +112,10 @@ object ProErrorCode {
     const val INVALID_REQUEST = "invalid_request"
     const val BAD_SIGNATURE = "bad_signature"
     const val STALE_REQUEST = "stale_request"
-    const val UNKNOWN_PAYMENT = "unknown_payment"
     const val SUBSCRIPTION_EXPIRED = "subscription_expired"
     const val NOT_SUBSCRIBED = "not_subscribed"
     const val REVOKED = "revoked"
+    const val RATE_LIMITED = "rate_limited"
     const val INTERNAL_ERROR = "internal_error"
 }
 

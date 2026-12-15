@@ -368,10 +368,14 @@ class ProProofGenerationWorker @AssistedInject constructor(
         @Volatile private var lastProofRequestAt = 0L
         @Volatile private var darkAttempt = 0
 
-        suspend fun schedule(context: Context, delay: Duration? = null) {
+        suspend fun schedule(
+            context: Context,
+            delay: Duration? = null,
+            policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
+        ) {
             WorkManager.getInstance(context)
                 .enqueueUniqueWork(WORK_NAME,
-                    ExistingWorkPolicy.REPLACE,
+                    policy,
                     OneTimeWorkRequestBuilder<ProProofGenerationWorker>()
                         .apply {
                             if (delay != null) {
