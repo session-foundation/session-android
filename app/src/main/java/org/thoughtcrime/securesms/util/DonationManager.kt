@@ -9,6 +9,7 @@ import org.thoughtcrime.securesms.debugmenu.DebugMenuViewModel.Companion.TRUE
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 
 @Singleton
 class DonationManager @Inject constructor(
@@ -56,6 +57,15 @@ class DonationManager @Inject constructor(
 
         return elapsed >= required
 
+    }
+
+    /**
+     * Returns whether the donation CTA was last shown less than [duration] ago. Other prompts on the
+     * home screen use it so that they do not open straight after the CTA.
+     */
+    fun wasDonationCTAShownWithin(duration: Duration): Boolean {
+        val lastSeen = prefs.lastSeenDonationCTA()
+        return lastSeen > 0 && System.currentTimeMillis() - lastSeen < duration.inWholeMilliseconds
     }
 
     fun onDonationCTAViewed(){

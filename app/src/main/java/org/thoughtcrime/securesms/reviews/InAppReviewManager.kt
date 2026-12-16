@@ -12,6 +12,7 @@ import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.APP_REVIEW_SENT_MESSAGE_THRESHOLD
 import org.thoughtcrime.securesms.onboarding.SentMessageThreshold
+import org.thoughtcrime.securesms.util.DonationManager
 import org.thoughtcrime.securesms.util.appFirstInstallTime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,6 +25,7 @@ class InAppReviewManager @Inject constructor(
     private val json: Json,
     private val storeReviewManager: StoreReviewManager,
     private val sentMessageThreshold: SentMessageThreshold,
+    private val donationManager: DonationManager,
 ) {
     private val claimLock = Mutex()
 
@@ -56,6 +58,7 @@ class InAppReviewManager @Inject constructor(
     private suspend fun claimRequest(): Boolean = claimLock.withLock {
         if (!storeReviewManager.supportsReviewFlow || hasBeenRequested()) return@withLock false
         if (!isInstalledLongEnough()) return@withLock false
+        if (isDonationPromptDueOrRecent()) return@withLock false
         val hasSentEnough = withContext(Dispatchers.IO) {
             sentMessageThreshold.hasSentAtLeast(APP_REVIEW_SENT_MESSAGE_THRESHOLD)
         }
@@ -68,6 +71,16 @@ class InAppReviewManager @Inject constructor(
 
     private fun isInstalledLongEnough(): Boolean =
         System.currentTimeMillis() - context.appFirstInstallTime() >= MIN_INSTALL_AGE.inWholeMilliseconds
+
+    /**
+     * Returns whether the donations prompt is due or was shown within the last day. The home screen
+     * shows the donations prompt on its own schedule, and its first showing falls due 7 days after
+     * installing, the same as this prompt. This prompt gives way to it and then waits a day after it
+     * was shown, so this prompt never opens while the donations prompt is open or straight after it.
+     */
+    private fun isDonationPromptDueOrRecent(): Boolean =
+        donationManager.shouldShowDonationCTA() ||
+                donationManager.wasDonationCTAShownWithin(DONATION_PROMPT_GAP)
 
     private fun hasBeenRequested(): Boolean = when (prefs.reviewState) {
         InAppReviewState.DismissedForever, is InAppReviewState.DismissedUntil -> true
@@ -88,5 +101,7 @@ class InAppReviewManager @Inject constructor(
         private const val TAG = "InAppReviewManager"
 
         private val MIN_INSTALL_AGE = 7.days
+
+        private val DONATION_PROMPT_GAP = 1.days
     }
 }

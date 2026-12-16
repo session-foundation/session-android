@@ -21,6 +21,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verifyBlocking
+import org.thoughtcrime.securesms.util.DonationManager
 import org.thoughtcrime.securesms.util.MockLoggingRule
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -54,6 +55,26 @@ class InAppReviewManagerTest {
     @Test
     fun `nothing is requested within 7 days of installing`() = runTest {
         val fixture = Fixture(installedAgo = 7.days - 1.hours)
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
+        assertEquals(null, fixture.storedState)
+    }
+
+    @Test
+    fun `nothing is requested while the donations prompt is due`() = runTest {
+        val fixture = Fixture(donationManager = mockDonationManager(isDue = true))
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
+        assertEquals(null, fixture.storedState)
+    }
+
+    @Test
+    fun `nothing is requested within a day of the donations prompt being shown`() = runTest {
+        val fixture = Fixture(donationManager = mockDonationManager(wasShownWithinADay = true))
 
         fixture.manager.requestReviewIfDue()
 
@@ -182,6 +203,7 @@ class InAppReviewManagerTest {
     private class Fixture(
         sentMessages: () -> Int = { 10 },
         installedAgo: Duration = 30.days,
+        donationManager: DonationManager = mockDonationManager(),
         val storeReviewManager: StoreReviewManager = mockStoreReviewManager(),
         initialState: String? = null,
     ) {
@@ -203,6 +225,7 @@ class InAppReviewManagerTest {
             sentMessageThreshold = mock {
                 on { hasSentAtLeast(any()) } doAnswer { sentMessages() >= it.arguments[0] as Int }
             },
+            donationManager = donationManager,
         )
     }
 
@@ -221,6 +244,14 @@ private fun mockContextInstalledAgo(installedAgo: Duration): Context {
         on { this.packageManager } doReturn packageManager
         on { packageName } doReturn "network.loki.messenger"
     }
+}
+
+private fun mockDonationManager(
+    isDue: Boolean = false,
+    wasShownWithinADay: Boolean = false,
+): DonationManager = mock {
+    on { shouldShowDonationCTA() } doReturn isDue
+    on { wasDonationCTAShownWithin(1.days) } doReturn wasShownWithinADay
 }
 
 fun mockStoreReviewManager(supportsReviewFlow: Boolean = true): StoreReviewManager = mock {

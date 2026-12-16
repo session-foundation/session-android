@@ -16,6 +16,8 @@ import org.mockito.kotlin.verify
 import org.session.libsession.utilities.TextSecurePreferences
 import org.thoughtcrime.securesms.debugmenu.DebugMenuViewModel.Companion.TRUE
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 
 @RunWith(JUnit4::class)
 class DonationManagerTest {
@@ -67,15 +69,39 @@ class DonationManagerTest {
         assertFalse(manager.shouldShowDonationCTA())
     }
 
+    @Test
+    fun `a CTA that was never shown was not shown within a day`() {
+        val manager = manager(prefs(), installedDaysAgo = 30, enabled = true)
+
+        assertFalse(manager.wasDonationCTAShownWithin(1.days))
+    }
+
+    @Test
+    fun `a CTA shown an hour ago was shown within a day`() {
+        val prefs = prefs(lastSeen = System.currentTimeMillis() - 1.hours.inWholeMilliseconds)
+        val manager = manager(prefs, installedDaysAgo = 30, enabled = true)
+
+        assertTrue(manager.wasDonationCTAShownWithin(1.days))
+    }
+
+    @Test
+    fun `a CTA shown two days ago was not shown within a day`() {
+        val prefs = prefs(lastSeen = System.currentTimeMillis() - 2.days.inWholeMilliseconds)
+        val manager = manager(prefs, installedDaysAgo = 30, enabled = true)
+
+        assertFalse(manager.wasDonationCTAShownWithin(1.days))
+    }
+
     private fun prefs(
         forceDebug: String? = null,
         hasDonated: Boolean = false,
+        lastSeen: Long = 0L,
     ): TextSecurePreferences = mock {
         on { forceDonationCTADebug() } doReturn forceDebug
         on { hasDonated() } doReturn hasDonated
         on { hasCopiedDonationURL() } doReturn false
         on { seenDonationCTAAmount() } doReturn 0
-        on { lastSeenDonationCTA() } doReturn 0L
+        on { lastSeenDonationCTA() } doReturn lastSeen
     }
 
     private fun manager(
