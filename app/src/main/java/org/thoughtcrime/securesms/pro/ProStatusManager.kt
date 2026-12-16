@@ -2,16 +2,20 @@ package org.thoughtcrime.securesms.pro
 
 import android.content.Context
 import android.app.Application
+import android.widget.Toast
 import androidx.collection.ArraySet
 import androidx.collection.arraySetOf
 import androidx.work.ExistingWorkPolicy
 import dagger.Lazy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeoutOrNull
 import network.loki.messenger.BuildConfig
+import network.loki.messenger.R
 import network.loki.messenger.libsession_util.ED25519
 import network.loki.messenger.libsession_util.ReadableUserProfile
 import network.loki.messenger.libsession_util.pro.BackendRequests
@@ -735,6 +740,9 @@ class ProStatusManager @Inject constructor(
      * unexpired proof as covering. The old proof is kept until the replacement lands. So the stored list
      * is one of the inputs, and a poll that changes it is another wake; this only reads the stored list,
      * so the backend is contacted only when our tag is listed.
+     *
+     * A proof check asked for through [requestProofCheck] is also due now while this device holds no
+     * unexpired proof, whatever libsession's target says, and asking for one is another wake.
      */
     @OptIn(FlowPreview::class)
     private suspend fun manageProofRenewalScheduling() {
@@ -759,6 +767,7 @@ class ProStatusManager @Inject constructor(
             revocationListChanged.castAwayType(),
             appVisibilityManager.isAppVisible.filter { it }.castAwayType(),
             statusFetchSettled.castAwayType(),
+            proofCheckRequests,
         )
             .debounce(500.milliseconds)
             .collectLatest {
@@ -767,8 +776,10 @@ class ProStatusManager @Inject constructor(
                     readProofRenewalInputs(configs.userProfile) to
                         configs.userProfile.getProRenewalTarget(nowSeconds)
                 }
-                val inputs = configInputs.withReplacementWanted()
-                val target = if (inputs.replacementWanted) nowSeconds else renewalTarget
+                val inputs = configInputs.withReplacementWanted().copy(
+                    proofCheckDue = ProProofGenerationWorker.proofCheckDue(configInputs.proofExpirySeconds, nowSeconds),
+                )
+                val target = if (inputs.replacementWanted || inputs.proofCheckDue) nowSeconds else renewalTarget
 
                 if (target == null) {
                     Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "No Pro proof renewal needed; cancelling any scheduled work")
@@ -794,8 +805,8 @@ class ProStatusManager @Inject constructor(
     }
 
     /**
-     * The three inputs to `pro_renewal_target`, and whether our proof is on the revocation list and
-     * wants replacing.
+     * The three inputs to `pro_renewal_target`, whether our proof is on the revocation list and wants
+     * replacing, and whether a proof check is due.
      */
     private data class ProofRenewalInputs(
         val proofExpirySeconds: Long?,
@@ -803,7 +814,56 @@ class ProStatusManager @Inject constructor(
         val prepaidSeconds: Long?,
         val proofRevocationTag: String?,
         val replacementWanted: Boolean = false,
+        val proofCheckDue: Boolean = false,
     )
+
+    private val proofCheckRequests = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /**
+     * Asks for one proof request now, even when libsession says none is due, while this device holds no
+     * unexpired proof. The request keeps the proof worker's pacing and any `rate_limited` wait, so
+     * calling this repeatedly adds no requests.
+     */
+    fun requestProofCheck() {
+        ProProofGenerationWorker.requestProofCheck()
+        proofCheckRequests.tryEmit(Unit)
+    }
+
+    /**
+     * Returns how to explain a Pro feature that was refused, and shows the "checking your Pro status"
+     * toast when that is the answer. [hasProAccess] is whether this device has Pro access, read when
+     * the feature was refused.
+     *
+     * Every gate on a Pro feature reads ACCESS and refuses without a usable proof, while the plan can
+     * read active before the proof arrives: just after a purchase, after a lapse while the app was
+     * closed, while a proof request is failing, or for a device with no proof during the grace period.
+     * In that state the Pro CTA would sell the subscriber a plan they hold, and a silent refusal looks
+     * broken. The toast says that the check is under way, and this also asks for a proof request so
+     * that the check really happens, because nothing else asks for a proof during the grace period.
+     *
+     * The caller keeps whatever the user had composed or chosen, so that the feature can be used again
+     * once the proof arrives.
+     */
+    fun explainProFeatureRefusal(hasProAccess: Boolean): ProFeatureRefusal {
+        val refusal = proFeatureRefusal(
+            postPro = isPostPro(),
+            hasProAccess = hasProAccess,
+            planActive = proDataState.value.type is ProStatus.Active,
+        )
+
+        if (refusal == ProFeatureRefusal.CHECKING_PRO_STATUS) {
+            Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Pro feature refused while the plan reads active without a usable proof; asking for a proof")
+            scope.launch(Dispatchers.Main) {
+                Toast.makeText(application, R.string.checkingProStatusContinue, Toast.LENGTH_LONG).show()
+            }
+            requestProofCheck()
+        }
+
+        return refusal
+    }
 
     private fun readProofRenewalInputs(): ProofRenewalInputs =
         configFactory.get().withUserConfigs { readProofRenewalInputs(it.userProfile) }.withReplacementWanted()

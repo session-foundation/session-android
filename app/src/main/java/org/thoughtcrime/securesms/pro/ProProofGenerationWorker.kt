@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.pro
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -94,7 +95,13 @@ class ProProofGenerationWorker @AssistedInject constructor(
         // libsession's renewal target, which does not consider revocation, still treats it as covering.
         val listedTag = proof?.revocationTagHex?.takeIf { replacementWanted(it, proDatabase) }
 
-        if (renewalTarget == null && listedTag == null) {
+        // A proof check asked for by a refused Pro feature is made even when libsession's target says no
+        // proof is due. It is dropped once a proof covers this device, so it never rotates a valid proof.
+        val covered = proof?.let { it.expirySeconds > now.epochSecond } == true
+        if (covered) proofCheckWanted = false
+        val checkWanted = proofCheckDue(proof?.expirySeconds, now.epochSecond)
+
+        if (renewalTarget == null && listedTag == null && !checkWanted) {
             Log.d(WORK_NAME, "No Pro proof renewal is due; nothing to generate")
             return Result.success()
         }
@@ -108,7 +115,6 @@ class ProProofGenerationWorker @AssistedInject constructor(
         // Mirrors iOS `SessionProManager.reconcileProofRenewal` and Desktop `ducks/proBackendData.ts`,
         // constants included. Note it RE-ARMS rather than skipping: `target <= now` is the normal
         // "renewal due" signal, so dropping the work would break real renewals.
-        val covered = proof?.let { it.expirySeconds > now.epochSecond } == true
 
         // A wait on the `rate_limited` schedule holds back every proof request until it has passed,
         // whatever woke this worker, because the scheduler may have replaced the re-armed work with its
@@ -142,6 +148,9 @@ class ProProofGenerationWorker @AssistedInject constructor(
         // Count the attempt before making it, so one that fails still advances the backoff.
         lastProofRequestAt = now.epochSecond
         if (!covered) darkAttempt++
+        // A proof check asks for one request, whatever its answer, so a failure is not retried on its
+        // behalf.
+        proofCheckWanted = false
 
         return try {
             // Rotating key is the deterministic seed derived from the Pro master key for the current
@@ -456,6 +465,39 @@ class ProProofGenerationWorker @AssistedInject constructor(
          */
         @Volatile private var rateLimitedStep = 0
         @Volatile private var rateLimitedUntil = 0L
+
+        /**
+         * Whether a proof check has been asked for by [requestProofCheck] and no proof request has been
+         * made since. It is held in memory, like the pacing state above.
+         */
+        @Volatile private var proofCheckWanted = false
+
+        /**
+         * Asks for one proof request even when libsession's renewal target says none is due, as long as
+         * this device holds no unexpired proof. A refused Pro feature asks for one when the plan reads
+         * active and no usable proof is held. The renewal target asks for no proof once the access expiry
+         * has passed, so without this a device with no proof would get none during the grace period
+         * until the store renews.
+         *
+         * The request keeps the worker's pacing and any `rate_limited` wait, so asking again before it
+         * is made adds nothing. The caller must also wake [ProStatusManager.manageProofRenewalScheduling],
+         * which schedules the work.
+         */
+        internal fun requestProofCheck() {
+            proofCheckWanted = true
+        }
+
+        /**
+         * Returns whether a proof check is waiting and the proof it would replace, whose expiry is
+         * [proofExpirySeconds], has expired or is absent at [nowSeconds].
+         */
+        internal fun proofCheckDue(proofExpirySeconds: Long?, nowSeconds: Long): Boolean =
+            proofCheckWanted && (proofExpirySeconds == null || proofExpirySeconds <= nowSeconds)
+
+        @VisibleForTesting
+        internal fun clearProofCheck() {
+            proofCheckWanted = false
+        }
 
         /**
          * The revocation tag of a listed proof whose replacement the backend refused in this process. It
