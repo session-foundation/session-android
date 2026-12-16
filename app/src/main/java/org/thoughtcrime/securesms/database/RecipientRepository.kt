@@ -770,8 +770,7 @@ class RecipientRepository @Inject constructor(
                     GroupMemberComparator(loginStateRepository.requireLocalAccountId())
 
                 configFactory.withGroupConfigs(address.accountId) { configs ->
-                    val limits = groupMemberLimits.get()
-                    val memberLimit = runCatching { limits.statusOf(configs) }
+                    val memberLimit = runCatching { groupMemberLimits.get().statusOf(configs) }
                         .onFailure { Log.w(TAG, "Couldn't work out the member limit of a group", it) }
                         .getOrNull()
 
@@ -780,8 +779,8 @@ class RecipientRepository @Inject constructor(
                         expiryMode = configs.groupInfo.expiryMode,
                         name = configs.groupInfo.getName() ?: groupInfo.name,
                         memberLimit = memberLimit,
-                        //todo LARGE GROUP hiding group pro status until we enable large groups
-                        //proData = null, // final ProData will be calculated later
+                        proData = RecipientData.ProData(showProBadge = true)
+                            .takeIf { memberLimit?.pro == true },
                         description = configs.groupInfo.getDescription(),
                         members = configs.groupMembers.all()
                             .asSequence()
@@ -883,11 +882,13 @@ class RecipientRepository @Inject constructor(
         return Recipient(
             address = address,
             data = configData.copy(
+                // The group's own Pro status comes from the admin proofs stored in its config, so
+                // the members' Pro data isn't passed up to the group.
                 firstMember = configData.members.firstOrNull()?.let { member ->
-                    fetchGroupMember(proDataContext, member, settingsFetcher)
+                    fetchGroupMember(null, member, settingsFetcher)
                 } ?: getSelf(), // Fallback to have self as first member if no members are present
                 secondMember = configData.members.getOrNull(1)?.let { member ->
-                    fetchGroupMember(proDataContext, member, settingsFetcher)
+                    fetchGroupMember(null, member, settingsFetcher)
                 },
             ),
             mutedUntil = settings?.muteUntil,

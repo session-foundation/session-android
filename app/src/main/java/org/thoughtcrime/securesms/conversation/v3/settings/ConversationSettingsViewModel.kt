@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import network.loki.messenger.R
+import network.loki.messenger.libsession_util.util.GroupMemberLimit
 import network.loki.messenger.libsession_util.PRIORITY_HIDDEN
 import network.loki.messenger.libsession_util.PRIORITY_VISIBLE
 import network.loki.messenger.libsession_util.util.ExpiryMode
@@ -37,8 +38,10 @@ import org.session.libsession.messaging.open_groups.GroupMemberRole
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.ExpirationUtil
+import org.session.libsession.utilities.StringSubstitutionConstants.COUNT_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.COMMUNITY_NAME_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.GROUP_NAME_KEY
+import org.session.libsession.utilities.StringSubstitutionConstants.LIMIT_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.NAME_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.TIME_KEY
 import org.session.libsession.utilities.getGroup
@@ -245,11 +248,20 @@ class ConversationSettingsViewModel @AssistedInject constructor(
     }
 
     // Groups
-    private val optionGroupMembers: OptionsItem by lazy{
-        OptionsItem(
+    private fun optionGroupMembers(memberLimit: GroupMemberLimit?): OptionsItem {
+        return OptionsItem(
             name = context.getString(R.string.groupMembers),
             icon = R.drawable.ic_users_round,
             qaTag = R.string.qa_conversation_settings_group_members,
+            subtitle = memberLimit?.let {
+                Phrase.from(context, R.string.groupMemberCount)
+                    .put(COUNT_KEY, it.count)
+                    .put(LIMIT_KEY, it.limit)
+                    .format()
+                    .toString()
+            },
+            subtitleQaTag = memberLimit?.let { R.string.qa_group_member_count },
+            memberLimit = memberLimit,
             onClick = {
                 (address as? Address.Group)?.let {
                     navigateTo(ConversationV3Destination.RouteGroupMembers(it))
@@ -578,7 +590,7 @@ class ConversationSettingsViewModel @AssistedInject constructor(
                         listOf(
                             if (pinned) optionUnpin else optionPin,
                             optionNotifications(notificationIconRes, notificationSubtitle),
-                            optionGroupMembers,
+                            optionGroupMembers((conversation.data as RecipientData.Group).memberLimit),
                             optionAttachments,
                         )
                     )
@@ -703,6 +715,11 @@ class ConversationSettingsViewModel @AssistedInject constructor(
                 categories = optionData,
                 showProBadge = showProBadge,
                 proBadgeClickable = proBadgeClickable,
+                proBadgeQaTag = if (conversation.isGroupV2Recipient) {
+                    context.getString(R.string.qa_group_settings_pro_badge)
+                } else {
+                    null
+                },
                 displayAccountIdHeader = accountIdHeader,
                 qrAddress = qrAddress,
             )
@@ -1563,6 +1580,7 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         val showLoading: Boolean = false,
         val showProBadge: Boolean = false,
         val proBadgeClickable: Boolean = false,
+        val proBadgeQaTag: String? = null,
         val editCommand: Commands? = null,
 
         val displayAccountIdHeader: String? = null,
@@ -1589,6 +1607,8 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         @StringRes val qaTag: Int? = null,
         val subtitle: String? = null,
         @StringRes val subtitleQaTag: Int? = null,
+        /** When set, the subtitle is the group's member count, coloured by how full the group is. */
+        val memberLimit: GroupMemberLimit? = null,
         val enabled: Boolean = true,
         val onClick: () -> Unit
     )

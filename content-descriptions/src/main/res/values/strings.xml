@@ -457,5 +457,9 @@
     <string name="qa_open_url_dialog">open-url-dialog</string>
     <string name="qa_open_url_description">open-url-description</string>
     <string name="qa_open_url_confirm_button">open-url-confirm-button</string>
+    <!-- Group member limits. Same strings as iOS, and as Desktop's data-testid. -->
+    <string name="qa_group_member_count">group-member-count</string>
+    <string name="qa_group_member_count_bar">group-member-count-bar</string>
+    <string name="qa_group_settings_pro_badge">group-settings-pro-badge</string>
 
 </resources>

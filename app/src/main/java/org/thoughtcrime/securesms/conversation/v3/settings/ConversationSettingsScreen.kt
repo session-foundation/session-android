@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import network.loki.messenger.R
+import org.thoughtcrime.securesms.groups.compose.groupMemberCountColor
 import org.thoughtcrime.securesms.conversation.v3.settings.ConversationSettingsViewModel.Commands.*
 import org.thoughtcrime.securesms.ui.AccountIdHeader
 import org.thoughtcrime.securesms.ui.AvatarQrWidget
@@ -161,6 +162,7 @@ fun ConversationSettings(
                 onIconClick = if(data.proBadgeClickable) {{
                     sendCommand(ShowProBadgeCTA)
                 }} else null,
+                iconQaTag = data.proBadgeQaTag,
                 iconSize = 58.sp to 24.sp,
                 style = LocalType.current.h4,
             )
@@ -302,6 +304,7 @@ fun ConversationSettingsSubCategory(
                     text = annotatedStringResource(option.name),
                     subtitle = option.subtitle,
                     subtitleQaTag = option.subtitleQaTag,
+                    subtitleColor = option.memberLimit?.let { groupMemberCountColor(it.count, it.limit) },
                     enabled = option.enabled,
                     iconRes = option.icon,
                     shape = when (index) {

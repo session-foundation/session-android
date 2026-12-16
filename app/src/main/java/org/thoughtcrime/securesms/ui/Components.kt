@@ -300,6 +300,7 @@ fun ItemButton(
     iconSize: Dp = LocalDimensions.current.iconMedium,
     subtitle: String? = null,
     @StringRes subtitleQaTag: Int? = null,
+    subtitleColor: Color? = null,
     enabled: Boolean = true,
     minHeight: Dp = LocalDimensions.current.minItemButtonHeight,
     colors: ButtonColors = transparentButtonColors(),
@@ -311,6 +312,7 @@ fun ItemButton(
         modifier = modifier,
         subtitle = subtitle,
         subtitleQaTag = subtitleQaTag,
+        subtitleColor = subtitleColor,
         enabled = enabled,
         minHeight = minHeight,
         icon = {
@@ -350,6 +352,8 @@ fun ItemButton(
      * state the item is in are only reachable through this.
      */
     @StringRes textQaTag: Int? = null,
+    /** The subtitle's own colour, when it shouldn't follow the button's content colour. */
+    subtitleColor: Color? = null,
     enabled: Boolean = true,
     minHeight: Dp = LocalDimensions.current.minItemButtonHeight,
     textStyle: TextStyle = LocalType.current.h8,
@@ -398,6 +402,7 @@ fun ItemButton(
                         .fillMaxWidth()
                         .qaTag(subtitleQaTag),
                     style = LocalType.current.small,
+                    color = subtitleColor ?: Color.Unspecified,
                 )
             }
         }

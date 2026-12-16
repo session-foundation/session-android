@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -168,6 +169,7 @@ import org.thoughtcrime.securesms.conversation.v2.utilities.ResendMessageUtiliti
 import org.thoughtcrime.securesms.conversation.v3.ConversationActivityV3
 import org.thoughtcrime.securesms.conversation.v3.ConversationV3Destination
 import org.thoughtcrime.securesms.conversation.v3.settings.ConversationSettingsActivity
+import org.thoughtcrime.securesms.conversation.v3.settings.GroupActivatedProCTA
 import org.thoughtcrime.securesms.conversation.v3.settings.notification.NotificationSettingsActivity
 import org.thoughtcrime.securesms.crypto.MnemonicUtilities
 import org.thoughtcrime.securesms.database.GroupDatabase
@@ -1059,6 +1061,8 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
         binding.conversationAppBar.setThemedContent {
             val data by viewModel.appBarData.collectAsState()
             val query by searchViewModel.searchQuery.collectAsState()
+            val recipient by viewModel.recipientFlow.collectAsState()
+            var showGroupActivated by remember { mutableStateOf(false) }
 
             ConversationAppBar(
                 data = data,
@@ -1076,8 +1080,20 @@ class ConversationActivityV2 : ScreenLockActionBarActivity(), InputBarDelegate,
                 onAvatarPressed = {
                     val intent = ConversationSettingsActivity.createIntent(this, address)
                     settingsLauncher.launch(intent)
-                }
+                },
+                // Only a group's badge has an action of its own: the Group Activated modal that the
+                // group's settings also show. Any other badge stays part of the title, which opens
+                // the conversation settings.
+                onProBadgePressed = if (recipient.isGroupV2Recipient) {
+                    { showGroupActivated = true }
+                } else {
+                    null
+                },
             )
+
+            if (showGroupActivated) {
+                GroupActivatedProCTA(onDismissRequest = { showGroupActivated = false })
+            }
         }
     }
 

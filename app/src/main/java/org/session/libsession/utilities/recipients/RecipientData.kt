@@ -193,6 +193,8 @@ sealed interface RecipientData {
          * they couldn't be read.
          */
         val memberLimit: GroupMemberLimit? = null,
+        /** Set while the group is Pro and Session Pro is enabled, so the group shows the PRO badge. */
+        override val proData: ProData? = null,
     ) : RecipientData, GroupLike {
         val approved: Boolean get() = !groupInfo.invited
         override val priority: Long get() = groupInfo.priority
@@ -200,7 +202,6 @@ sealed interface RecipientData {
         val kicked: Boolean get() = groupInfo.kicked
         val destroyed: Boolean get() = groupInfo.destroyed
         val shouldPoll: Boolean get() = groupInfo.shouldPoll
-        override val proData: ProData? get() = null //todo LARGE GROUP hiding group pro status until we enable large groups
         val joinedAt: Instant get() = Instant.ofEpochSecond(groupInfo.joinedAtSecs)
 
         override val profileUpdatedAt: Instant?
@@ -214,8 +215,7 @@ sealed interface RecipientData {
             return hasAdmin(user)
         }
 
-        //todo LARGE GROUP hiding group pro status until we enable large groups
-        override fun setProData(proData: ProData): Group = this //copy(proData = proData)
+        override fun setProData(proData: ProData): Group = copy(proData = proData)
     }
 
     data class LegacyGroup(

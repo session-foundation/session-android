@@ -255,31 +255,35 @@ fun ConversationSettingsDialogs(
         }
 
         is ConversationSettingsViewModel.ProBadgeCTA.Group -> {
-            SessionProCTA(
-                title = stringResource(R.string.proGroupActivated),
-                badgeAtStart = true,
-                textContent = {
-                    AnnotatedTextWithIcon(
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        text = stringResource(R.string.proGroupActivatedDescription),
-                        iconRes = R.drawable.ic_pro_badge,
-                        iconSize = 40.sp to 18.sp,
-                        style = LocalType.current.large,
-                        textQaTag = stringResource(R.string.qa_cta_body)
-                    )
-                },
-                content = { CTAImage(heroImage = R.drawable.cta_hero_group) },
-                positiveButtonText = null,
-                negativeButtonText = stringResource(R.string.close),
-                onCancel = {
-                    sendCommand(HideProBadgeCTA)
-                }
-            )
+            GroupActivatedProCTA(onDismissRequest = { sendCommand(HideProBadgeCTA) })
         }
 
         else -> {}
     }
+}
+
+/** The "Group Activated" modal, shown when the PRO badge of a Pro group is tapped. */
+@Composable
+fun GroupActivatedProCTA(onDismissRequest: () -> Unit) {
+    SessionProCTA(
+        title = stringResource(R.string.proGroupActivated),
+        badgeAtStart = true,
+        textContent = {
+            AnnotatedTextWithIcon(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                text = stringResource(R.string.proGroupActivatedDescription),
+                iconRes = R.drawable.ic_pro_badge,
+                iconSize = 40.sp to 18.sp,
+                style = LocalType.current.large,
+                textQaTag = stringResource(R.string.qa_cta_body)
+            )
+        },
+        content = { CTAImage(heroImage = R.drawable.cta_hero_group) },
+        positiveButtonText = null,
+        negativeButtonText = stringResource(R.string.close),
+        onCancel = onDismissRequest,
+    )
 }
 
 @Composable

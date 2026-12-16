@@ -28,6 +28,7 @@ import org.thoughtcrime.securesms.ui.theme.LocalColors
 import org.thoughtcrime.securesms.ui.theme.LocalDimensions
 import org.thoughtcrime.securesms.ui.theme.PreviewTheme
 import org.thoughtcrime.securesms.ui.theme.primaryBlue
+import network.loki.messenger.libsession_util.util.GroupMemberLimit
 import org.thoughtcrime.securesms.util.AvatarUIData
 import org.thoughtcrime.securesms.util.AvatarUIElement
 
@@ -45,6 +46,7 @@ fun GroupMembersScreen(
     GroupMembers(
         onBack = onBack,
         members = viewModel.members.collectAsState().value,
+        memberLimit = viewModel.memberLimit.collectAsState().value,
         searchQuery = viewModel.searchQuery.collectAsState().value,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
         onSearchQueryClear = {viewModel.onSearchQueryChanged("") },
@@ -62,6 +64,7 @@ fun GroupMembers(
     onSearchQueryChanged: (String) -> Unit,
     onSearchQueryClear: () -> Unit,
     onMemberClicked: (AccountId) -> Unit,
+    memberLimit: GroupMemberLimit? = null,
 ) {
     Scaffold(
         topBar = {
@@ -77,6 +80,14 @@ fun GroupMembers(
                 .consumeWindowInsets(paddingValues),
             verticalArrangement = Arrangement.spacedBy(LocalDimensions.current.smallSpacing)
         ) {
+            memberLimit?.let {
+                GroupMemberCapacity(
+                    count = it.count,
+                    limit = it.limit,
+                    modifier = Modifier.padding(horizontal = LocalDimensions.current.smallSpacing),
+                )
+            }
+
             SearchBar(
                 query = searchQuery,
                 onValueChanged = onSearchQueryChanged,

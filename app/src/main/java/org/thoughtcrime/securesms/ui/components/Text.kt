@@ -261,7 +261,8 @@ fun AnnotatedTextWithIcon(
     textQaTag: String? = null,
     iconSize: Pair<TextUnit, TextUnit> = 12.sp to 12.sp,
     iconPaddingValues: PaddingValues = PaddingValues(start = style.lineHeight.value.dp * 0.2f),
-    onIconClick: (() -> Unit)? = null
+    onIconClick: (() -> Unit)? = null,
+    iconQaTag: String? = null,
 ) {
     AnnotatedTextWithIcon(
         text = text,
@@ -276,7 +277,8 @@ fun AnnotatedTextWithIcon(
 
                 Icon(
                     modifier = iconModifier.fillMaxSize()
-                        .padding(iconPaddingValues),
+                        .padding(iconPaddingValues)
+                        .qaTag(iconQaTag),
                     painter = painterResource(id = iconRes),
                     contentDescription = null,
                     tint = color

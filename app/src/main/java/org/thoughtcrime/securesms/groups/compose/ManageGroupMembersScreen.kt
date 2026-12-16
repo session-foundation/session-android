@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import network.loki.messenger.R
 import network.loki.messenger.libsession_util.util.GroupMember
+import network.loki.messenger.libsession_util.util.GroupMemberLimit
 import org.session.libsignal.utilities.AccountId
 import org.thoughtcrime.securesms.groups.GroupMemberState
 import org.thoughtcrime.securesms.groups.ManageGroupMembersViewModel
@@ -85,6 +86,7 @@ fun ManageGroupMembersScreen(
         onBack = onBack,
         uiState = viewModel.uiState.collectAsState().value,
         members = viewModel.nonAdminMembers.collectAsState().value,
+        memberLimit = viewModel.memberLimit.collectAsState().value,
         hasMembers = viewModel.hasNonAdminMembers.collectAsState().value,
         selectedMembers = viewModel.selectedMembers.collectAsState().value,
         showAddMembers = viewModel.showAddMembers.collectAsState().value,
@@ -104,6 +106,7 @@ fun ManageMembers(
     selectedMembers: Set<GroupMemberState> = emptySet(),
     showAddMembers: Boolean,
     sendCommand: (command: ManageGroupMembersViewModel.Commands) -> Unit,
+    memberLimit: GroupMemberLimit? = null,
 ) {
 
     val searchFocused = uiState.isSearchFocused
@@ -125,6 +128,20 @@ fun ManageMembers(
                 text = LocalResources.current.getString(R.string.membersNonAdmins),
                 style = LocalType.current.base,
                 color = LocalColors.current.textSecondary
+            )
+        }
+    }
+
+    // Sits directly above the search field, as on the other screens that show the group's size.
+    val capacity: @Composable () -> Unit = {
+        if (memberLimit != null && !searchFocused) {
+            GroupMemberCapacity(
+                count = memberLimit.count,
+                limit = memberLimit.limit,
+                modifier = Modifier.padding(
+                    horizontal = LocalDimensions.current.smallSpacing,
+                    vertical = LocalDimensions.current.xxsSpacing,
+                ),
             )
         }
     }
@@ -176,6 +193,7 @@ fun ManageMembers(
 
             if (hasMembers) {
                 if (!isLandscape) {
+                    capacity()
                     searchLabel(Modifier)
                     header(Modifier)
                 }
@@ -194,6 +212,7 @@ fun ManageMembers(
                             )
                         }
 
+                        item { capacity() }
                         item { searchLabel(Modifier) }
                         stickyHeader {
                             header(Modifier)
@@ -224,6 +243,8 @@ fun ManageMembers(
                             options = uiState.options
                         )
                     }
+
+                    capacity()
 
                     Text(
                         modifier = Modifier
