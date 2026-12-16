@@ -288,7 +288,12 @@ class SettingsViewModel @Inject constructor(
             ?: return Toast.makeText(context, R.string.profileErrorUpdate, Toast.LENGTH_LONG).show()
 
         // if the selected avatar is animated but the user isn't pro, show the animated pro CTA
-        if (tempAvatar.isAnimated && !selfRecipient.value.isPro && proStatusManager.isPostPro()) {
+        val allowed = animatedAvatarAllowed(
+            postPro = proStatusManager.isPostPro(),
+            hasProAccess = selfRecipient.value.isPro,
+            planActive = proStatusManager.proDataState.value.type is ProStatus.Active,
+        )
+        if (tempAvatar.isAnimated && !allowed) {
             showAnimatedProCTA()
             return
         }
@@ -758,5 +763,19 @@ class SettingsViewModel @Inject constructor(
 
         data class OnLinkOpened(val url: String) : Commands
         data class OnLinkCopied(val url: String) : Commands
+    }
+
+    companion object {
+        /**
+         * Returns whether an animated display picture may be saved: before Pro launches ([postPro] false),
+         * with Pro access ([hasProAccess]), or while the plan reads active ([planActive]).
+         *
+         * The plan's state is enough because neither the upload nor the profile's animated flag needs the
+         * proof, and a peer animates the picture only once a message from us carries a valid proof. A
+         * subscriber whose proof has not arrived yet is therefore not refused, and is never shown the CTA
+         * that says they already have Pro.
+         */
+        internal fun animatedAvatarAllowed(postPro: Boolean, hasProAccess: Boolean, planActive: Boolean): Boolean =
+            !postPro || hasProAccess || planActive
     }
 }
