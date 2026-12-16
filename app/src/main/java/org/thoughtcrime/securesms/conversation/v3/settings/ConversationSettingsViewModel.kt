@@ -24,6 +24,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -344,11 +346,11 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         viewModelScope.launch {
             combine(
                 recipientRepository.observeRecipient(address),
-                recipientRepository.observeSelf(),
+                proStatusManager.proDataState.map { it.type is ProStatus.Active }.distinctUntilChanged(),
                 ::Pair
-            ).collect { (r, self) ->
+            ).collect { (r, planActive) ->
                 recipient = r
-                getStateFromRecipient(r, self)
+                getStateFromRecipient(r, planActive)
             }
         }
     }
@@ -394,7 +396,7 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         }
     }
 
-    private fun getStateFromRecipient(conversation: Recipient, myself: Recipient) {
+    private fun getStateFromRecipient(conversation: Recipient, planActive: Boolean) {
         // admin
         val isAdmin: Boolean = conversation.takeIf { it.isGroupV2Recipient || it.isCommunityRecipient }
             ?.currentUserRole?.canModerate == true
@@ -681,9 +683,11 @@ class ConversationSettingsViewModel @AssistedInject constructor(
 
         val showProBadge = conversation.shouldShowProBadge && !conversation.isLocalNumber
 
-        // if it's a one on one convo and the user isn't pro themselves
-        val proBadgeClickable = if(conversation.is1on1 && myself.isPro) false
-        else showProBadge // otherwise whenever the badge is shown
+        val proBadgeClickable = proBadgeClickable(
+            showProBadge = showProBadge,
+            is1on1 = conversation.is1on1,
+            planActive = planActive,
+        )
 
         val avatarData = avatarUtils.getUIDataFromRecipient(conversation)
         _uiState.update {
@@ -1626,4 +1630,16 @@ class ConversationSettingsViewModel @AssistedInject constructor(
     data class GroupAdminClearMessageDialog(
         val groupName: String
     )
+
+    companion object {
+        /**
+         * Returns whether the Pro badge in the header opens a CTA when tapped.
+         *
+         * In a one-to-one conversation the badge opens the generic CTA, which sells Pro to us, so it is
+         * inert while our plan reads active ([planActive]). This reads the plan rather than Pro access,
+         * because a subscriber whose proof has not arrived yet must not be offered the plan they hold.
+         */
+        internal fun proBadgeClickable(showProBadge: Boolean, is1on1: Boolean, planActive: Boolean): Boolean =
+            showProBadge && !(is1on1 && planActive)
+    }
 }
