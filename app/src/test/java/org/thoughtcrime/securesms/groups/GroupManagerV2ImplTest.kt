@@ -17,6 +17,7 @@ import network.loki.messenger.libsession_util.ReadableUserGroupsConfig
 import network.loki.messenger.libsession_util.util.Bytes
 import network.loki.messenger.libsession_util.util.GroupInfo
 import network.loki.messenger.libsession_util.util.GroupMember
+import network.loki.messenger.libsession_util.util.GroupMemberLimit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +27,7 @@ import org.robolectric.annotation.Config
 import network.loki.messenger.libsession_util.util.KeyPair
 import org.session.libsession.database.StorageProtocol
 import org.session.libsession.messaging.groups.GroupInviteException
+import org.session.libsession.messaging.groups.GroupMemberLimitException
 import org.session.libsession.messaging.groups.GroupScope
 import org.session.libsession.messaging.jobs.JobQueue
 import org.session.libsession.messaging.sending_receiving.MessageSender
@@ -36,6 +38,7 @@ import org.thoughtcrime.securesms.api.snode.SnodeApi
 import org.thoughtcrime.securesms.api.snode.StoreMessageApi
 import org.thoughtcrime.securesms.api.swarm.SwarmApiExecutor
 import org.session.libsession.utilities.ConfigUpdateNotification
+import org.session.libsession.utilities.GroupConfigs
 import org.session.libsession.utilities.MutableGroupConfigs
 import org.session.libsession.utilities.MutableUserConfigs
 import org.session.libsession.utilities.UserConfigs
@@ -88,6 +91,10 @@ class GroupManagerV2ImplTest {
         }
     }
     private val jobQueue: JobQueue = mock()
+    private var memberLimit = GroupMemberLimit(count = 10, limit = 50, pro = false, proUntil = null)
+    private val groupMemberLimits: GroupMemberLimits = mock {
+        on { statusOf(any<GroupConfigs>()) } doAnswer { memberLimit }
+    }
     private val events = mutableListOf<String>()
     private var membersConfigStored = false
 
@@ -164,6 +171,7 @@ class GroupManagerV2ImplTest {
             unrevokeSubKeyApiFactory = mock(),
             batchApiFactory = batchApiFactory,
             jobQueue = { jobQueue },
+            groupMemberLimits = groupMemberLimits,
         ).also { it.groupKeysNamespace = { GROUP_KEYS_NAMESPACE } }
     }
 
@@ -373,6 +381,44 @@ class GroupManagerV2ImplTest {
 
         assertThat(failure).isInstanceOf(GroupInviteException::class.java)
         assertThat(events).isEmpty()
+    }
+
+    /** Inviting someone new to a full group is refused before anything is written or sent. */
+    @Test
+    fun `an invite past the member limit adds nobody`() = runTest {
+        val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        val manager = manager(scope = scope, existingGroup = administeredGroup)
+        memberLimit = GroupMemberLimit(count = 50, limit = 50, pro = false, proUntil = null)
+        val members: MutableGroupMembersConfig = mock()
+        val groupConfigs: MutableGroupConfigs = mock {
+            on { groupMembers } doReturn members
+            on { groupInfo } doReturn mock()
+            on { groupKeys } doReturn mock()
+        }
+        whenever(configFactory.dangerouslyAccessMutableGroupConfigs(groupId)).thenReturn(groupConfigs to {})
+
+        val failure = runCatching {
+            manager.inviteMembers(groupId, listOf(newMember), shareHistory = true, isReinvite = false)
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(GroupMemberLimitException::class.java)
+        assertThat((failure as GroupMemberLimitException).limit).isEqualTo(50)
+        verify(members, never()).set(any())
+        verify(members, never()).getOrConstruct(any())
+        assertThat(batched).isEmpty()
+    }
+
+    /** A member already in a full group adds nothing to it, so re-inviting them goes ahead. */
+    @Test
+    fun `re-inviting a member of a full group is not refused`() = runTest {
+        val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        val manager = manager(scope = scope, existingGroup = administeredGroup)
+        memberLimit = GroupMemberLimit(count = 50, limit = 50, pro = false, proUntil = null)
+        givenGroupConfigs(scope, uploaderStoresMembers = true)
+
+        manager.reinviteMembers(groupId, listOf(MemberInvite(newMember, shareHistory = true)))
+
+        assertThat(batched.first()).isSameInstanceAs(supplementalStore)
     }
 
     private val administeredGroup get() = joinedGroup.copy(adminKey = Bytes(ByteArray(64) { 3 }))

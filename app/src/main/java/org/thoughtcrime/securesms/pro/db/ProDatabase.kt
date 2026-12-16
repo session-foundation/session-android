@@ -131,6 +131,21 @@ class ProDatabase @Inject constructor(
         Log.d(TAG, "Pruned ${pruned.size} expired pro revocations")
     }
 
+    /**
+     * Returns every revocation held, whether or not it has taken effect yet. libsession judges each
+     * entry's effective time itself when it decides whether a group is Pro.
+     */
+    fun getRevocations(): List<ProRevocationItem> {
+        //language=roomsql
+        return readableDatabase.query("""
+            SELECT revocation_tag, effective_ts FROM pro_revocations
+        """).use { cursor ->
+            cursor.asSequence()
+                .map { ProRevocationItem(revocationTagHex = it.getString(0), effectiveUnixTs = it.getLong(1)) }
+                .toList()
+        }
+    }
+
     fun isRevoked(revocationTag: String, now: Instant): Boolean {
         if (cache[revocationTag] != null) {
             return true

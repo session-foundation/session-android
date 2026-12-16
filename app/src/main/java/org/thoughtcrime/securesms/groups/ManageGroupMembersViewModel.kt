@@ -25,6 +25,7 @@ import network.loki.messenger.libsession_util.getOrNull
 import org.session.libsession.database.StorageProtocol
 import org.session.libsession.messaging.groups.GroupInviteException
 import org.session.libsession.messaging.groups.GroupManagerV2
+import org.session.libsession.messaging.groups.GroupMemberLimitException
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.StringSubstitutionConstants.COUNT_KEY
@@ -51,6 +52,7 @@ class ManageGroupMembersViewModel @AssistedInject constructor(
     private val groupManager: GroupManagerV2,
     private val recipientRepository: RecipientRepository,
     avatarUtils: AvatarUtils,
+    private val groupMemberLimits: GroupMemberLimits,
 ) : BaseGroupMembersViewModel(groupAddress, context, storage, configFactory, avatarUtils, recipientRepository) {
     private val groupId = groupAddress.accountId
 
@@ -130,7 +132,37 @@ class ManageGroupMembersViewModel @AssistedInject constructor(
         _uiState.update { it.copy(isSearchFocused = isFocused) }
     }
 
+    /**
+     * Returns whether the group has room for at least one more member. When it hasn't, this offers
+     * the admin Pro if buying it would raise the limit, and otherwise says what the limit is.
+     */
+    private fun checkRoomForInvites(): Boolean {
+        // The invite itself checks the limit again, so a status that isn't known yet lets the
+        // admin carry on.
+        val status = memberLimit.value ?: return true
+        if (status.room > 0) return true
+
+        val canRaise = canRaiseGroupLimit(
+            isAdmin = groupInfo.value?.first?.isUserAdmin == true,
+            proEnabled = groupMemberLimits.proEnabled,
+            groupIsPro = status.pro,
+            planActive = groupMemberLimits.planActive,
+        )
+        if (canRaise) {
+            _uiState.update {
+                it.copy(largerGroupsCTA = LargerGroupsCTAState(
+                    expired = groupMemberLimits.planExpired,
+                    limit = status.limit,
+                ))
+            }
+        } else {
+            showToast(groupMemberLimitMessage(context, status.limit))
+        }
+        return false
+    }
+
     private fun navigateToInviteContacts() {
+        if (!checkRoomForInvites()) return
         viewModelScope.launch {
             navigator.navigate(
                 ConversationV3Destination.RouteInviteToGroup(
@@ -142,6 +174,7 @@ class ManageGroupMembersViewModel @AssistedInject constructor(
     }
 
     private fun navigateToInviteAccountId(){
+        if (!checkRoomForInvites()) return
         viewModelScope.launch {
             navigator.navigate(
                 ConversationV3Destination.RouteInviteAccountIdToGroup(
@@ -165,10 +198,10 @@ class ManageGroupMembersViewModel @AssistedInject constructor(
             showLoading = false,
             setLoading = ::setLoading,
             errorMessage = { err ->
-                if (err is GroupInviteException) {
-                    err.format(context, recipientRepository).toString()
-                } else {
-                    null
+                when (err) {
+                    is GroupInviteException -> err.format(context, recipientRepository).toString()
+                    is GroupMemberLimitException -> groupMemberLimitMessage(context, err.limit)
+                    else -> null
                 }
             }
         ) {
@@ -294,6 +327,8 @@ class ManageGroupMembersViewModel @AssistedInject constructor(
             is Commands.SearchQueryChange -> onSearchQueryChanged(command.query)
 
             is Commands.SendInvites -> onSendInviteClicked(command.address, command.shareHistory)
+
+            is Commands.HideLargerGroupsCTA -> _uiState.update { it.copy(largerGroupsCTA = null) }
         }
     }
 
@@ -393,7 +428,9 @@ class ManageGroupMembersViewModel @AssistedInject constructor(
         val removeMembersDialog: RemoveMembersDialogState = RemoveMembersDialogState(),
 
         //Collapsible footer
-        val footer: CollapsibleFooterState = CollapsibleFooterState()
+        val footer: CollapsibleFooterState = CollapsibleFooterState(),
+
+        val largerGroupsCTA: LargerGroupsCTAState? = null,
     )
 
     data class CollapsibleFooterState(
@@ -437,6 +474,8 @@ class ManageGroupMembersViewModel @AssistedInject constructor(
         data class RemoveMembers(val removeMessages: Boolean) : Commands
 
         data class MemberClick(val member: GroupMemberState) : Commands
+
+        data object HideLargerGroupsCTA : Commands
     }
 
     @AssistedFactory

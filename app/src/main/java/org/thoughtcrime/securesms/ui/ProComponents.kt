@@ -673,6 +673,37 @@ fun AnimatedProfilePicProCTA(
 }
 
 /**
+ * Offers Pro to a group admin who can't add more members because the group is at its limit. [limit]
+ * is the group's current limit.
+ */
+@Composable
+fun LargerGroupsProCTA(
+    expired: Boolean,
+    limit: Int,
+    onDismissRequest: () -> Unit,
+){
+    val context = LocalContext.current
+
+    SimpleSessionProCTA(
+        heroImage = R.drawable.cta_hero_group,
+        title = if(expired) stringResource(R.string.renew)
+        else stringResource(R.string.upgradeTo),
+        text = Phrase.from(context, if (expired) R.string.proRenewLargerGroups else R.string.proCallToActionLargerGroups)
+            .put(LIMIT_KEY, limit.toString())
+            .format()
+            .toString(),
+        features = listOf(
+            CTAFeature.Icon(stringResource(R.string.proFeatureListLargerGroups)),
+            CTAFeature.Icon(stringResource(R.string.proFeatureListLongerMessages)),
+            CTAFeature.RainbowIcon(stringResource(R.string.proFeatureListLoadsMore)),
+        ),
+        onCancel = {
+            onDismissRequest()
+        }
+    )
+}
+
+/**
  * Added here for reusability since multiple screens need this dialog
  */
 @Composable

@@ -41,6 +41,7 @@ import org.thoughtcrime.securesms.groups.ManageGroupMembersViewModel
 import org.thoughtcrime.securesms.groups.ManageGroupMembersViewModel.CollapsibleFooterState
 import org.thoughtcrime.securesms.groups.ManageGroupMembersViewModel.Commands.CloseFooter
 import org.thoughtcrime.securesms.groups.ManageGroupMembersViewModel.Commands.DismissRemoveMembersDialog
+import org.thoughtcrime.securesms.groups.ManageGroupMembersViewModel.Commands.HideLargerGroupsCTA
 import org.thoughtcrime.securesms.groups.ManageGroupMembersViewModel.Commands.MemberClick
 import org.thoughtcrime.securesms.groups.ManageGroupMembersViewModel.Commands.RemoveMembers
 import org.thoughtcrime.securesms.groups.ManageGroupMembersViewModel.Commands.RemoveSearchState
@@ -56,6 +57,7 @@ import org.thoughtcrime.securesms.ui.dialog.DialogButtonData
 import org.thoughtcrime.securesms.ui.Divider
 import org.thoughtcrime.securesms.ui.GetString
 import org.thoughtcrime.securesms.ui.ItemButton
+import org.thoughtcrime.securesms.ui.LargerGroupsProCTA
 import org.thoughtcrime.securesms.ui.dialog.LoadingDialog
 import org.thoughtcrime.securesms.ui.RadioOption
 import org.thoughtcrime.securesms.ui.adaptive.getAdaptiveInfo
@@ -242,6 +244,14 @@ fun ManageMembers(
         RemoveMembersDialog(
             state = uiState.removeMembersDialog,
             sendCommand = sendCommand
+        )
+    }
+
+    uiState.largerGroupsCTA?.let { cta ->
+        LargerGroupsProCTA(
+            expired = cta.expired,
+            limit = cta.limit,
+            onDismissRequest = { sendCommand(HideLargerGroupsCTA) }
         )
     }
 

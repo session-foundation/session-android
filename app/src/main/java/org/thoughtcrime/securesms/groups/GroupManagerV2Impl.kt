@@ -29,6 +29,7 @@ import org.session.libsession.database.StorageProtocol
 import org.session.libsession.database.userAuth
 import org.session.libsession.messaging.groups.GroupInviteException
 import org.session.libsession.messaging.groups.GroupManagerV2
+import org.session.libsession.messaging.groups.GroupMemberLimitException
 import org.session.libsession.messaging.groups.GroupScope
 import org.session.libsession.messaging.jobs.InviteContactsJob
 import org.session.libsession.messaging.jobs.JobQueue
@@ -137,6 +138,7 @@ class GroupManagerV2Impl @Inject constructor(
     private val unrevokeSubKeyApiFactory: UnrevokeSubKeyApi.Factory,
     private val batchApiFactory: BatchApi.Factory,
     private val jobQueue: Provider<JobQueue>,
+    private val groupMemberLimits: GroupMemberLimits,
 ) : GroupManagerV2 {
     private val dispatcher = Dispatchers.Default
 
@@ -222,6 +224,11 @@ class GroupManagerV2Impl @Inject constructor(
                     setPromotionAccepted()
                 }
             )
+
+            val limit = groupMemberLimits.statusOf(newGroupConfigs)
+            if (limit.count > limit.limit) {
+                throw GroupMemberLimitException(limit = limit.limit)
+            }
 
             // Manually re-key to prevent issue with linked admin devices
             newGroupConfigs.rekey()
@@ -309,10 +316,21 @@ class GroupManagerV2Impl @Inject constructor(
         var supplemental: ByteArray? = null
 
         val subAccountTokens = configFactory.withMutableGroupConfigs(group) { configs ->
+            val existingMembers = memberInvites.associate { invite ->
+                invite.id.hexString to configs.groupMembers.get(invite.id.hexString)
+            }
+            val newlyCounting = newlyCountingMembers(existingMembers.keys) { hex ->
+                existingMembers[hex]?.let(configs.groupMembers::status)
+            }
+            val limit = groupMemberLimits.statusOf(configs)
+            if (!limit.canAdd(newlyCounting)) {
+                throw GroupMemberLimitException(limit = limit.limit)
+            }
+
             for ((id, shareHistory) in memberInvites) {
                 val hex = id.hexString
 
-                val existing = configs.groupMembers.get(hex)
+                val existing = existingMembers[hex]
                 val existingStatus = existing?.let(configs.groupMembers::status)
 
                 val toSet = existing
