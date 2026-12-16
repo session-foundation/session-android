@@ -686,6 +686,11 @@ fun SpeechBubbleTooltip(
     modifier: Modifier = Modifier,
     maxWidth: Dp = LocalDimensions.current.maxTooltipWidth,
     tooltipState: TooltipState = rememberTooltipState(),
+    /**
+     * Space kept clear on each side of the bubble. The popup is pushed back inside the window when
+     * its anchor is near an edge, so without this a bubble beside an edge touches it.
+     */
+    edgeMargin: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
     TooltipBox(
@@ -696,7 +701,9 @@ fun SpeechBubbleTooltip(
             val bubbleColor = LocalColors.current.backgroundBubbleReceived
 
             Card(
-                modifier = Modifier.widthIn(max = maxWidth),
+                modifier = Modifier
+                    .padding(horizontal = edgeMargin)
+                    .widthIn(max = maxWidth),
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = bubbleColor),
                 elevation = CardDefaults.elevatedCardElevation(4.dp)

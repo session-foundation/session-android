@@ -445,7 +445,6 @@ fun ProStats(
                         else ""
                     ).trim(),
                     icon = R.drawable.ic_users_group_custom,
-                    disabled = true,
                     loading = data !is State.Success,
                     tooltip = stringResource(R.string.proLargerGroupsTooltip)
 
@@ -461,14 +460,11 @@ fun ProStatItem(
     modifier: Modifier = Modifier,
     title: String,
     @DrawableRes icon: Int,
-    disabled: Boolean = false,
     loading: Boolean = false,
     tooltip: String? = null,
 ){
     val scope = rememberCoroutineScope()
     val tooltipState = rememberTooltipState(isPersistent = true)
-
-    val disabledState = disabled && !loading
 
     Row(
         modifier = modifier.then(
@@ -494,9 +490,7 @@ fun ProStatItem(
                 painter = painterResource(id = icon),
                 contentDescription = null,
                 modifier = Modifier.size(32.dp),
-                colorFilter = ColorFilter.tint(
-                    if (disabledState) LocalColors.current.textSecondary else LocalColors.current.accent
-                )
+                colorFilter = ColorFilter.tint(LocalColors.current.accent)
             )
         }
 
@@ -509,13 +503,15 @@ fun ProStatItem(
             modifier = Modifier.weight(1f).qaTag(R.string.qa_pro_stats_value),
             text = title,
             style = LocalType.current.h9,
-            color = if(disabledState) LocalColors.current.textSecondary else LocalColors.current.text
+            color = LocalColors.current.text
         )
 
         if(tooltip != null && !loading){
             SpeechBubbleTooltip(
                 text = tooltip,
-                tooltipState = tooltipState
+                tooltipState = tooltipState,
+                // The help icon is close to the right edge of the screen, which the bubble would touch.
+                edgeMargin = LocalDimensions.current.smallSpacing,
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_circle_help),
