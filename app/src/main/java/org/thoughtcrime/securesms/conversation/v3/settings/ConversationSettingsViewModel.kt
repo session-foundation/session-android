@@ -61,6 +61,7 @@ import org.thoughtcrime.securesms.dependencies.ConfigFactory.Companion.MAX_GROUP
 import org.thoughtcrime.securesms.dependencies.ConfigFactory.Companion.MAX_NAME_BYTES
 import org.thoughtcrime.securesms.groups.OpenGroupManager
 import org.thoughtcrime.securesms.home.HomeActivity
+import org.thoughtcrime.securesms.pro.ProFeatureRefusal
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.repository.ConversationRepository
@@ -735,30 +736,21 @@ class ConversationSettingsViewModel @AssistedInject constructor(
     }
 
     private fun pinConversation(){
-        // check the pin limit before continuing
         val totalPins = storage.getTotalPinned()
-        // ENFORCEMENT: the ACCESS function, called at the moment of the decision. The pin limit is
-        // implemented in TWO ViewModels (see HomeViewModel.setPinned) and both must go through the one
-        // ACCESS function — a second route to "am I Pro" is how one of them ends up honouring a
-        // revocation while the other does not.
-        val maxPins =
-            proStatusManager.getPinnedConversationLimit(proStatusManager.currentUserHasProAccess())
-        if (totalPins >= maxPins) {
-            // No upsell when the plan already reads active — see HomeViewModel.setPinned. The pin limit
-            // is implemented in both ViewModels, so the condition has to exist in both.
-            if (proStatusManager.proDataState.value.type is ProStatus.Active) return
-            // the user has reached the pin limit, show the CTA
-            _dialogState.update {
+        when (proStatusManager.pinRefusal(totalPins)) {
+            null -> viewModelScope.launch {
+                storage.setPinned(address, true)
+            }
+
+            ProFeatureRefusal.CHECKING_PRO_STATUS -> Unit
+
+            ProFeatureRefusal.FEATURE_LIMIT, ProFeatureRefusal.OFFER_PRO -> _dialogState.update {
                 it.copy(
                     pinCTA = PinProCTA(
-                        overTheLimit = totalPins > maxPins,
+                        overTheLimit = totalPins > ProStatusManager.MAX_PIN_REGULAR,
                         proSubscription = proStatusManager.proDataState.value.type
                     )
                 )
-            }
-        } else {
-            viewModelScope.launch {
-                storage.setPinned(address, true)
             }
         }
     }

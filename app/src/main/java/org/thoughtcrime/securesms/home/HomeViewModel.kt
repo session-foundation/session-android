@@ -56,6 +56,7 @@ import org.thoughtcrime.securesms.preferences.AppPreferences
 import org.thoughtcrime.securesms.preferences.PreferenceStorage
 import org.thoughtcrime.securesms.preferences.prosettings.ProSettingsDestination
 import org.thoughtcrime.securesms.pro.ProRefreshWindows
+import org.thoughtcrime.securesms.pro.ProFeatureRefusal
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.repository.ConversationRepository
@@ -375,31 +376,22 @@ class HomeViewModel @Inject constructor(
     }
 
     fun setPinned(address: Address, pinned: Boolean) {
-        // check the pin limit before continuing
         val totalPins = storage.getTotalPinned()
-        // ENFORCEMENT: the ACCESS function, called at the moment of the decision. Was a full
-        // `getSelf().isPro` resolve, which reaches the same answer but by a second route — one function
-        // means a revocation or expiry cannot be honoured here and missed on the send path.
-        val maxPins =
-            proStatusManager.getPinnedConversationLimit(proStatusManager.currentUserHasProAccess())
-        if (pinned && totalPins >= maxPins) {
-            // No upsell when the plan already reads active. The pin was refused above on access, and
-            // a subscriber whose proof has not arrived would otherwise be offered the plan they hold.
-            // The refusal is therefore silent: the copy that would explain it without offering a
-            // purchase does not exist, and a silent refusal is the lesser of the two.
-            if (proStatusManager.proDataState.value.type is ProStatus.Active) return
-            // the user has reached the pin limit, show the CTA
-            _dialogsState.update {
+        val refusal = if (pinned) proStatusManager.pinRefusal(totalPins) else null
+        when (refusal) {
+            null -> viewModelScope.launch(Dispatchers.Default) {
+                storage.setPinned(address, pinned)
+            }
+
+            ProFeatureRefusal.CHECKING_PRO_STATUS -> Unit
+
+            ProFeatureRefusal.FEATURE_LIMIT, ProFeatureRefusal.OFFER_PRO -> _dialogsState.update {
                 it.copy(
                     pinCTA = PinProCTA(
-                        overTheLimit = totalPins > maxPins,
+                        overTheLimit = totalPins > ProStatusManager.MAX_PIN_REGULAR,
                         proSubscription = proStatusManager.proDataState.value.type
                     )
                 )
-            }
-        } else {
-            viewModelScope.launch(Dispatchers.Default) {
-                storage.setPinned(address, pinned)
             }
         }
     }

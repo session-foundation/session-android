@@ -1095,6 +1095,20 @@ class ProStatusManager @Inject constructor(
     }
 
     /**
+     * Returns null when one more conversation may be pinned while [totalPins] are pinned, or else how to
+     * explain the refusal, as [explainProFeatureRefusal] does.
+     *
+     * Every screen that pins a conversation calls this, so that the limit reads ACCESS through one
+     * function at the moment of the decision. A second route to "am I Pro" is how one screen ends up
+     * honouring a revocation while another does not.
+     */
+    fun pinRefusal(totalPins: Int): ProFeatureRefusal? {
+        val hasProAccess = currentUserHasProAccess()
+        if (totalPins < getPinnedConversationLimit(hasProAccess)) return null
+        return explainProFeatureRefusal(hasProAccess)
+    }
+
+    /**
      * This will get the list of Pro features from an incoming message
      */
     fun getMessageProFeatures(message: MessageRecord): Set<ProFeature> {

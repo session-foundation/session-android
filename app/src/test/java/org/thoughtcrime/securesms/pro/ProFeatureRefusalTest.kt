@@ -11,6 +11,7 @@ import network.loki.messenger.R
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -139,6 +140,48 @@ class ProFeatureRefusalTest {
         assertEquals(ProFeatureRefusal.OFFER_PRO, refusal)
         assertFalse(checkingToastShown())
         assertFalse(proofCheckWanted())
+    }
+
+    @Test
+    fun `a pin under the limit is allowed`() {
+        val manager = manager(planActive = true, hasProAccess = false)
+
+        assertNull(manager.pinRefusal(totalPins = ProStatusManager.MAX_PIN_REGULAR - 1))
+        assertFalse(checkingToastShown())
+    }
+
+    @Test
+    fun `a pin over the limit with the plan active and no proof gets the checking toast`() {
+        val manager = manager(planActive = true, hasProAccess = false)
+
+        assertEquals(
+            ProFeatureRefusal.CHECKING_PRO_STATUS,
+            manager.pinRefusal(totalPins = ProStatusManager.MAX_PIN_REGULAR),
+        )
+        assertTrue(checkingToastShown())
+        assertTrue(proofCheckWanted())
+    }
+
+    @Test
+    fun `a pin over the limit without an active plan is offered Pro`() {
+        val manager = manager(planActive = false, hasProAccess = false)
+
+        assertEquals(ProFeatureRefusal.OFFER_PRO, manager.pinRefusal(totalPins = ProStatusManager.MAX_PIN_REGULAR))
+        assertFalse(checkingToastShown())
+    }
+
+    @Test
+    fun `a pin with Pro access has no limit`() {
+        val manager = manager(planActive = true, hasProAccess = true)
+
+        assertNull(manager.pinRefusal(totalPins = ProStatusManager.MAX_PIN_REGULAR + 10))
+    }
+
+    @Test
+    fun `before Pro launches a pin has no limit`() {
+        val manager = manager(planActive = false, hasProAccess = false, postPro = false)
+
+        assertNull(manager.pinRefusal(totalPins = ProStatusManager.MAX_PIN_REGULAR + 10))
     }
 
     @Test
