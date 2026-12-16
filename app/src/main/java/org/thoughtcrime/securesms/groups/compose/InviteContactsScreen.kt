@@ -92,7 +92,8 @@ fun InviteContacts(
             buttonLabel = GetString(
                 when (addAction) {
                     AddMembersAction.Add -> resources.getString(R.string.membersInviteTitle)
-                    is AddMembersAction.UpgradeToPro -> resources.getString(R.string.upgradeTo)
+                    is AddMembersAction.UpgradeToPro,
+                    is AddMembersAction.ProLoading -> resources.getString(R.string.upgradeTo)
                     is AddMembersAction.OverLimit -> resources.getQuantityString(
                         R.plurals.groupMemberLimitOver, addAction.over, addAction.over
                     )
@@ -102,7 +103,7 @@ fun InviteContacts(
             enabled = addAction !is AddMembersAction.OverLimit,
             // UI tests find the button by one id, whatever its label says.
             buttonQaSuffix = "invite",
-            showProBadge = addAction is AddMembersAction.UpgradeToPro,
+            showProBadge = addAction is AddMembersAction.UpgradeToPro || addAction is AddMembersAction.ProLoading,
             onClick = {
                 if (forCommunity) onDoneClicked(false) // Community does not need the dialog
                 else sendCommand(InviteClicked)

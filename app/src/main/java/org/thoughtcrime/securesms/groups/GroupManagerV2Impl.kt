@@ -1,5 +1,6 @@
 package org.thoughtcrime.securesms.groups
 
+import androidx.annotation.VisibleForTesting
 import android.content.Context
 import com.google.protobuf.ByteString
 import org.session.libsession.utilities.Phrase
@@ -200,19 +201,7 @@ class GroupManagerV2Impl @Inject constructor(
             newGroupConfigs.groupInfo.setName(groupName)
             newGroupConfigs.groupInfo.setDescription(groupDescription)
 
-            // Add members
-            for (member in memberAsRecipients) {
-                newGroupConfigs.groupMembers.set(
-                    newGroupConfigs.groupMembers.getOrConstruct(member.address.toString()).apply {
-                        // Must use the contact's original name because we are setting this info
-                        // for other gorup members to see.
-                        setName((member.data as? RecipientData.Contact)?.name.orEmpty())
-                        setProfilePic(member.avatar?.toUserPic() ?: UserPic.DEFAULT)
-                    }
-                )
-            }
-
-            // Add ourselves as admin
+            // Add ourselves as admin first: libsession counts a proof only for a current admin.
             val (ourName, ourPic) = configFactory.withUserConfigs { configs ->
                 configs.userProfile.getName().orEmpty() to configs.userProfile.getPic()
             }
@@ -224,6 +213,20 @@ class GroupManagerV2Impl @Inject constructor(
                     setPromotionAccepted()
                 }
             )
+
+            writeCreatorProofIfNeeded(newGroupConfigs, ourAccountId, totalMembers = members.size + 1)
+
+            // Add members
+            for (member in memberAsRecipients) {
+                newGroupConfigs.groupMembers.set(
+                    newGroupConfigs.groupMembers.getOrConstruct(member.address.toString()).apply {
+                        // Must use the contact's original name because we are setting this info
+                        // for other gorup members to see.
+                        setName((member.data as? RecipientData.Contact)?.name.orEmpty())
+                        setProfilePic(member.avatar?.toUserPic() ?: UserPic.DEFAULT)
+                    }
+                )
+            }
 
             val limit = groupMemberLimits.statusOf(newGroupConfigs)
             if (limit.count > limit.limit) {
@@ -282,6 +285,34 @@ class GroupManagerV2Impl @Inject constructor(
 
             throw e
         }
+    }
+
+    /**
+     * Writes our proof into a group being created when its [totalMembers], ourselves included, need
+     * the Pro limit. Choosing that many is the explicit request to create the group as Pro. We must
+     * already be an admin of [configs], and no other member should be added yet.
+     *
+     * @return whether the proof was written.
+     */
+    @VisibleForTesting
+    internal fun writeCreatorProofIfNeeded(configs: MutableGroupConfigs, ourAccountId: String, totalMembers: Int): Boolean {
+        val ownProConfig = groupMemberLimits.ownProConfigForGroups()
+        if (ownProConfig == null || !shouldUpgradeNewGroup(
+                proEnabled = groupMemberLimits.proEnabled,
+                hasProConfig = true,
+                totalMembers = totalMembers,
+                standardLimit = groupMemberLimits.standardLimit,
+            )
+        ) {
+            return false
+        }
+
+        configs.groupInfo.setAdminProProof(
+            adminSessionId = ourAccountId,
+            proof = ownProConfig.proProof,
+            rotatingPrivateKey = ownProConfig.rotatingPrivateKey.data,
+        )
+        return true
     }
 
     override suspend fun inviteMembers(

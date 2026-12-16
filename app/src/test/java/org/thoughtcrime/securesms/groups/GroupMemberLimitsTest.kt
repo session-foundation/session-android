@@ -83,4 +83,132 @@ class GroupMemberLimitsTest {
             .isEqualTo(AddMembersAction.OverLimit(over = 78, room = 0))
     }
 
+    @Test
+    fun `a new group is created as Pro only when its selection needs the Pro limit`() {
+        assertThat(shouldUpgradeNewGroup(proEnabled = true, hasProConfig = true, totalMembers = 51, standardLimit = 50)).isTrue()
+        assertThat(shouldUpgradeNewGroup(proEnabled = true, hasProConfig = true, totalMembers = 50, standardLimit = 50)).isFalse()
+        assertThat(shouldUpgradeNewGroup(proEnabled = true, hasProConfig = false, totalMembers = 51, standardLimit = 50)).isFalse()
+        assertThat(shouldUpgradeNewGroup(proEnabled = false, hasProConfig = true, totalMembers = 51, standardLimit = 50)).isFalse()
+    }
+
+    private fun newGroup(selected: Int, proEnabled: Boolean = true, hasProConfig: Boolean = false, planActive: Boolean = false) =
+        newGroupLimitState(selected, proEnabled, hasProConfig, planActive, preProLimit = 100, standardLimit = 50, proLimit = 300)
+
+    @Test
+    fun `a new group counts its creator`() {
+        val state = newGroup(selected = 49)
+        assertThat(state.count).isEqualTo(50)
+        assertThat(state.limit).isEqualTo(50)
+        assertThat(state.createAsPro).isFalse()
+        assertThat(state.action).isEqualTo(AddMembersAction.Add)
+    }
+
+    @Test
+    fun `a creator with a proof who chooses past the standard limit creates a Pro group`() {
+        val state = newGroup(selected = 50, hasProConfig = true, planActive = true)
+        assertThat(state.createAsPro).isTrue()
+        assertThat(state.limit).isEqualTo(300)
+        assertThat(state.action).isEqualTo(AddMembersAction.Add)
+    }
+
+    @Test
+    fun `a Pro creator sees the standard limit until the selection passes it`() {
+        val within = newGroup(selected = 49, hasProConfig = true, planActive = true)
+        assertThat(within.count).isEqualTo(50)
+        assertThat(within.limit).isEqualTo(50)
+        assertThat(within.createAsPro).isFalse()
+
+        val past = newGroup(selected = 50, hasProConfig = true, planActive = true)
+        assertThat(past.count).isEqualTo(51)
+        assertThat(past.limit).isEqualTo(300)
+        assertThat(past.createAsPro).isTrue()
+    }
+
+    @Test
+    fun `a Pro creator at or below the standard limit is told that choosing more creates a Pro group`() {
+        val hint = CreateGroupProNote.Hint(limit = 50)
+        assertThat(newGroup(selected = 0, hasProConfig = true, planActive = true).proNote).isEqualTo(hint)
+        assertThat(newGroup(selected = 49, hasProConfig = true, planActive = true).proNote).isEqualTo(hint)
+        assertThat(newGroup(selected = 49, hasProConfig = true).proNote).isEqualTo(hint)
+        assertThat(newGroup(selected = 49, planActive = true).proNote).isEqualTo(hint)
+    }
+
+    @Test
+    fun `a Pro creator past the standard limit is told that members will see they have Pro`() {
+        assertThat(newGroup(selected = 50, hasProConfig = true, planActive = true).proNote)
+            .isEqualTo(CreateGroupProNote.Visibility)
+        assertThat(newGroup(selected = 299, hasProConfig = true).proNote).isEqualTo(CreateGroupProNote.Visibility)
+        assertThat(newGroup(selected = 50, planActive = true).proNote).isEqualTo(CreateGroupProNote.Visibility)
+    }
+
+    @Test
+    fun `a creator without Pro sees no Pro line`() {
+        assertThat(newGroup(selected = 10).proNote).isNull()
+        assertThat(newGroup(selected = 52).proNote).isNull()
+        assertThat(newGroup(selected = 300).proNote).isNull()
+        assertThat(newGroup(selected = 10, proEnabled = false, hasProConfig = true, planActive = true).proNote).isNull()
+    }
+
+    @Test
+    fun `a selection past even the Pro limit shows no Pro line`() {
+        assertThat(newGroup(selected = 300, hasProConfig = true, planActive = true).proNote).isNull()
+        assertThat(newGroup(selected = 300, planActive = true).proNote).isNull()
+    }
+
+    @Test
+    fun `the QA proof mock can hide our proof from the group screens but never grant one`() {
+        assertThat(proofUsableForGroups(accessOverride = null, hasRealProof = true)).isTrue()
+        assertThat(proofUsableForGroups(accessOverride = false, hasRealProof = true)).isFalse()
+        assertThat(proofUsableForGroups(accessOverride = true, hasRealProof = false)).isFalse()
+        assertThat(proofUsableForGroups(accessOverride = null, hasRealProof = false)).isFalse()
+    }
+
+    @Test
+    fun `a creator without Pro who chooses past the standard limit is offered Pro`() {
+        assertThat(newGroup(selected = 52).action).isEqualTo(AddMembersAction.UpgradeToPro(over = 3))
+    }
+
+    @Test
+    fun `a creator whose plan is active but has no proof yet is told Pro is being checked, not offered it`() {
+        val state = newGroup(selected = 52, planActive = true)
+        assertThat(state.action).isEqualTo(AddMembersAction.ProLoading(over = 3))
+        assertThat(state.createAsPro).isFalse()
+        assertThat(state.limit).isEqualTo(50)
+    }
+
+    @Test
+    fun `a selection past even the Pro limit is over the limit, whether or not the proof is loading`() {
+        assertThat(newGroup(selected = 300, planActive = true).action)
+            .isEqualTo(AddMembersAction.OverLimit(over = 251, room = 49))
+    }
+
+    @Test
+    fun `only an admin with an active plan and no usable proof waits on it to raise a non-Pro group`() {
+        fun pending(isAdmin: Boolean = true, proEnabled: Boolean = true, groupIsPro: Boolean = false,
+                    hasProConfig: Boolean = false, planActive: Boolean = true) =
+            pendingGroupUpgradeLimit(isAdmin, proEnabled, groupIsPro, hasProConfig, planActive, proLimit = 300)
+
+        assertThat(pending()).isEqualTo(300)
+        assertThat(pending(isAdmin = false)).isNull()
+        assertThat(pending(proEnabled = false)).isNull()
+        assertThat(pending(groupIsPro = true)).isNull()
+        assertThat(pending(hasProConfig = true)).isNull()
+        assertThat(pending(planActive = false)).isNull()
+    }
+
+    @Test
+    fun `a selection past the limit says Pro is being checked when our proof would make it fit`() {
+        assertThat(addMembersAction(status(count = 49, limit = 50), selected = 3, canRaise = false, pendingUpgradeLimit = 300))
+            .isEqualTo(AddMembersAction.ProLoading(over = 2))
+        assertThat(addMembersAction(status(count = 299, limit = 50), selected = 3, canRaise = false, pendingUpgradeLimit = 300))
+            .isEqualTo(AddMembersAction.OverLimit(over = 252, room = 0))
+    }
+
+    @Test
+    fun `a new group has the pre-Pro limit and no Pro offer while Pro is disabled`() {
+        val state = newGroup(selected = 100, proEnabled = false, hasProConfig = true)
+        assertThat(state.limit).isEqualTo(100)
+        assertThat(state.createAsPro).isFalse()
+        assertThat(state.action).isEqualTo(AddMembersAction.OverLimit(over = 1, room = 99))
+    }
 }

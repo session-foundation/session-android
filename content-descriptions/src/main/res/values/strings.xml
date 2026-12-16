@@ -461,5 +461,8 @@
     <string name="qa_group_member_count">group-member-count</string>
     <string name="qa_group_member_count_bar">group-member-count-bar</string>
     <string name="qa_group_settings_pro_badge">group-settings-pro-badge</string>
+    <string name="qa_create_group_pro_badge">create-group-pro-badge</string>
+    <string name="qa_create_pro_group_description">create-pro-group-description</string>
+    <string name="qa_create_pro_group_hint">create-pro-group-hint</string>
 
 </resources>

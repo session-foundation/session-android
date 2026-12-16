@@ -43,6 +43,7 @@ class GroupMemberLimitsStatusTest {
         snodeClock = { mock<SnodeClock> { on { currentTime() } doReturn now } },
         proDatabase = mock<ProDatabase> { on { getRevocations() } doReturn emptyList() },
         proBackendConfig = { devBackend },
+        prefs = mock(),
     )
 
     @Test

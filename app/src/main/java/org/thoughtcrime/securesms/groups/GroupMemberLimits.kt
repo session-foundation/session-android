@@ -11,6 +11,7 @@ import org.session.libsession.network.SnodeClock
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.GroupConfigs
 import org.session.libsession.utilities.Phrase
+import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsession.utilities.StringSubstitutionConstants.LIMIT_KEY
 import org.session.libsession.utilities.withGroupConfigs
 import org.session.libsession.utilities.withUserConfigs
@@ -34,6 +35,7 @@ class GroupMemberLimits @Inject constructor(
     private val snodeClock: Lazy<SnodeClock>,
     private val proDatabase: ProDatabase,
     private val proBackendConfig: Provider<ProBackendConfig>,
+    private val prefs: TextSecurePreferences,
 ) {
     val proEnabled: Boolean get() = proStatusManager.get().isPostPro()
 
@@ -70,6 +72,17 @@ class GroupMemberLimits @Inject constructor(
     }
 
     /**
+     * Returns whether we hold a proof we could write into a group, for deciding what the group
+     * screens offer.
+     *
+     * A QA build can mock our proof as absent, which makes a plan that reads active look like one
+     * whose proof is still loading. The mock changes only this decision: whatever writes a proof
+     * reads the real one through [ownProConfigForGroups], so a mocked proof is never stored.
+     */
+    fun hasProofForGroups(): Boolean =
+        proofUsableForGroups(prefs.getDebugProAccessOverride(), hasRealProof = ownProConfigForGroups() != null)
+
+    /**
      * Returns whether our plan reads as active. An admin whose plan is active is never offered Pro to
      * raise a group's limit, even when their proof isn't usable yet.
      */
@@ -78,10 +91,12 @@ class GroupMemberLimits @Inject constructor(
     /** Returns whether our plan has expired, which picks the renew wording of the Pro CTA. */
     val planExpired: Boolean get() = proStatusManager.get().proDataState.value.type is ProStatus.Expired
 
-    /** The member limit that libsession will give a group we create now. */
-    fun newGroupLimit(creatorHasPro: Boolean): Int = newGroupMemberLimit(
+    /** How [selected] members, the creator not included, stand against a new group's limit. */
+    fun newGroupState(selected: Int): NewGroupLimitState = newGroupLimitState(
+        selected = selected,
         proEnabled = proEnabled,
-        creatorHasPro = creatorHasPro,
+        hasProConfig = hasProofForGroups(),
+        planActive = planActive,
         preProLimit = SessionProtocol.PRE_PRO_GROUP_MEMBER_LIMIT,
         standardLimit = SessionProtocol.STANDARD_GROUP_MEMBER_LIMIT,
         proLimit = SessionProtocol.PRO_GROUP_MEMBER_LIMIT,
@@ -89,6 +104,13 @@ class GroupMemberLimits @Inject constructor(
 
     val standardLimit: Int get() = SessionProtocol.STANDARD_GROUP_MEMBER_LIMIT
 }
+
+/**
+ * Returns whether the group screens may treat our proof as usable: we hold a real one, and the QA
+ * access mock, when set, doesn't deny it.
+ */
+fun proofUsableForGroups(accessOverride: Boolean?, hasRealProof: Boolean): Boolean =
+    accessOverride != false && hasRealProof
 
 /**
  * Returns the limit a group created now will have: the pre-Pro limit while Pro is disabled, and
@@ -153,19 +175,65 @@ sealed interface AddMembersAction {
     /** The selection goes [over] the limit, and buying Pro would let us raise it. */
     data class UpgradeToPro(val over: Int) : AddMembersAction
 
+    /**
+     * The selection goes [over] the limit, and our Pro would raise it, but our plan is active while
+     * our proof isn't usable yet, for instance while it is being fetched or renewed. Offering Pro to
+     * someone already paying would look broken, so this says our Pro status is still being checked
+     * instead.
+     */
+    data class ProLoading(val over: Int) : AddMembersAction
+
     /** The selection goes [over] the limit, which only has [room] left. */
     data class OverLimit(val over: Int, val room: Int) : AddMembersAction
 }
 
 /**
  * Returns what adding [selected] members that will all newly count does to a group with [status].
+ * [pendingUpgradeLimit] is the limit our Pro would give the group once our proof is usable, or null
+ * when that isn't what stands in the way, and [canRaise] says whether buying Pro would raise the
+ * limit.
  */
-fun addMembersAction(status: GroupMemberLimit, selected: Int, canRaise: Boolean): AddMembersAction {
+fun addMembersAction(
+    status: GroupMemberLimit,
+    selected: Int,
+    canRaise: Boolean,
+    pendingUpgradeLimit: Int? = null,
+): AddMembersAction {
     if (status.canAdd(selected)) return AddMembersAction.Add
-    val over = status.count + selected - status.limit
-    return if (canRaise) AddMembersAction.UpgradeToPro(over)
-    else AddMembersAction.OverLimit(over = over, room = status.room)
+    val total = status.count + selected
+    val over = total - status.limit
+    return when {
+        pendingUpgradeLimit != null && total <= pendingUpgradeLimit -> AddMembersAction.ProLoading(over)
+        canRaise -> AddMembersAction.UpgradeToPro(over)
+        else -> AddMembersAction.OverLimit(over = over, room = status.room)
+    }
 }
+
+/**
+ * Returns the limit our Pro would give a group once our proof is usable, when that is all that
+ * stands in the way: we are an admin, Pro is enabled, the group isn't Pro, and our plan reads as
+ * active while we hold no proof valid now. Returns null otherwise.
+ */
+fun pendingGroupUpgradeLimit(
+    isAdmin: Boolean,
+    proEnabled: Boolean,
+    groupIsPro: Boolean,
+    hasProConfig: Boolean,
+    planActive: Boolean,
+    proLimit: Int,
+): Int? = proLimit.takeIf { isAdmin && proEnabled && !groupIsPro && planActive && !hasProConfig }
+
+/**
+ * Returns whether a group being created with [totalMembers] members, the creator included, gets the
+ * creator's Pro proof at creation. That happens only when the selection needs the Pro limit and the
+ * creator has a proof to write.
+ */
+fun shouldUpgradeNewGroup(
+    proEnabled: Boolean,
+    hasProConfig: Boolean,
+    totalMembers: Int,
+    standardLimit: Int,
+): Boolean = proEnabled && hasProConfig && totalMembers > standardLimit
 
 /** Returns the message shown when members can't be added because of the group's [limit]. */
 fun groupMemberLimitMessage(context: Context, limit: Int): String =
@@ -176,3 +244,71 @@ fun groupMemberLimitMessage(context: Context, limit: Int): String =
 
 /** The larger-groups Pro CTA to show, with the group's current [limit]. */
 data class LargerGroupsCTAState(val expired: Boolean, val limit: Int)
+
+/** How the members chosen for a new group stand against the limit it will have. */
+data class NewGroupLimitState(
+    /** The members chosen plus the creator. */
+    val count: Int,
+    val limit: Int,
+    /** Whether the creator's proof goes into the group, which gives it the Pro limit. */
+    val createAsPro: Boolean,
+    val action: AddMembersAction,
+    /** The line above the create button, if any. */
+    val proNote: CreateGroupProNote? = null,
+)
+
+/** The line Create Group shows above its button for a creator with Pro. */
+sealed interface CreateGroupProNote {
+    /** The group is created as Pro, so members will see that the creator has Pro. */
+    data object Visibility : CreateGroupProNote
+
+    /** The selection fits [limit], the standard limit, and choosing more would create a Pro group. */
+    data class Hint(val limit: Int) : CreateGroupProNote
+}
+
+/**
+ * Returns how [selected] members, the creator not included, stand against the limit of a group
+ * created now. The creator's own Pro raises the limit when the selection needs it; otherwise a
+ * creator whose proof is still loading is told that their Pro status is being checked, and a
+ * creator who could buy Pro is offered it.
+ */
+fun newGroupLimitState(
+    selected: Int,
+    proEnabled: Boolean,
+    hasProConfig: Boolean,
+    planActive: Boolean,
+    preProLimit: Int,
+    standardLimit: Int,
+    proLimit: Int,
+): NewGroupLimitState {
+    val total = selected + 1
+    val asPro = shouldUpgradeNewGroup(proEnabled, hasProConfig, total, standardLimit)
+    val limit = newGroupMemberLimit(proEnabled, asPro, preProLimit, standardLimit, proLimit)
+    val creatorOnly = GroupMemberLimit(count = 1, limit = limit, pro = asPro, proUntil = null)
+    val canRaise = canRaiseGroupLimit(isAdmin = true, proEnabled = proEnabled, groupIsPro = asPro, planActive = planActive)
+    val pendingUpgradeLimit = pendingGroupUpgradeLimit(
+        isAdmin = true,
+        proEnabled = proEnabled,
+        groupIsPro = asPro,
+        hasProConfig = hasProConfig,
+        planActive = planActive,
+        proLimit = proLimit,
+    )
+    val action = addMembersAction(creatorOnly, selected, canRaise, pendingUpgradeLimit = pendingUpgradeLimit)
+    // A creator whose plan is active but whose proof is still loading counts as a Pro creator: past
+    // the standard limit they see the Pro button, so below it they get the hint too.
+    val proCreator = proEnabled && (hasProConfig || planActive)
+    val proNote = when {
+        action is AddMembersAction.OverLimit -> null
+        asPro || action is AddMembersAction.ProLoading -> CreateGroupProNote.Visibility
+        proCreator && action == AddMembersAction.Add -> CreateGroupProNote.Hint(standardLimit)
+        else -> null
+    }
+    return NewGroupLimitState(
+        count = total,
+        limit = limit,
+        createAsPro = asPro,
+        action = action,
+        proNote = proNote,
+    )
+}

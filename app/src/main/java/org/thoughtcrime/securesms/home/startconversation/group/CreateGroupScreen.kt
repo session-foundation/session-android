@@ -2,7 +2,9 @@ package org.thoughtcrime.securesms.home.startconversation.group
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,17 +27,29 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import network.loki.messenger.R
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.Address.Companion.toConversableAddress
+import org.session.libsession.utilities.Phrase
+import org.session.libsession.utilities.StringSubstitutionConstants.ICON_KEY
+import org.session.libsession.utilities.StringSubstitutionConstants.LIMIT_KEY
+import org.thoughtcrime.securesms.groups.AddMembersAction
 import org.thoughtcrime.securesms.groups.ContactItem
+import org.thoughtcrime.securesms.groups.CreateGroupProNote
+import org.thoughtcrime.securesms.groups.NewGroupLimitState
+import org.thoughtcrime.securesms.groups.compose.GroupMemberCapacity
 import org.thoughtcrime.securesms.groups.compose.multiSelectMemberList
 import org.thoughtcrime.securesms.ui.BottomFadingEdgeBox
+import org.thoughtcrime.securesms.ui.LargerGroupsProCTA
 import org.thoughtcrime.securesms.ui.LoadingArcOr
+import org.thoughtcrime.securesms.ui.ProBadge
+import org.thoughtcrime.securesms.ui.ProBadgeText
 import org.thoughtcrime.securesms.ui.SearchBar
 import org.thoughtcrime.securesms.ui.components.AccentOutlineButton
 import org.thoughtcrime.securesms.ui.components.BackAppBar
@@ -92,7 +107,16 @@ fun CreateGroupScreen(
         hasContacts = viewModel.hasContacts.collectAsState().value,
         onCreateClicked = viewModel::onCreateClicked,
         onBack = onBack,
+        limitState = viewModel.limitState.collectAsState().value,
     )
+
+    viewModel.largerGroupsCTA.collectAsState().value?.let { cta ->
+        LargerGroupsProCTA(
+            expired = cta.expired,
+            limit = cta.limit,
+            onDismissRequest = viewModel::onDismissLargerGroupsCTA,
+        )
+    }
 
     // Dialogs
     val urlDialog by viewModel.urlDialog.collectAsState()
@@ -120,7 +144,8 @@ fun CreateGroup(
     hasContacts: Boolean?,
     onCreateClicked: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    limitState: NewGroupLimitState? = null,
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -155,6 +180,16 @@ fun CreateGroup(
             )
 
             Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
+
+            if (limitState != null) {
+                GroupMemberCapacity(
+                    count = limitState.count,
+                    limit = limitState.limit,
+                    modifier = Modifier.padding(horizontal = LocalDimensions.current.spacing),
+                )
+
+                Spacer(modifier = Modifier.height(LocalDimensions.current.xxsSpacing))
+            }
 
             SearchBar(
                 query = contactSearchQuery,
@@ -202,9 +237,42 @@ fun CreateGroup(
 
             Spacer(modifier = Modifier.height(LocalDimensions.current.xsSpacing))
 
+            val action = limitState?.action ?: AddMembersAction.Add
+            // A creator whose proof is still loading sees the button their Pro will give them, and is
+            // told on tapping it that their Pro status is being checked.
+            val createsProGroup = action is AddMembersAction.ProLoading || limitState?.createAsPro == true
+
+            val proNote = limitState?.proNote
+            if (proNote != null) {
+                Text(
+                    text = when (proNote) {
+                        CreateGroupProNote.Visibility -> stringResource(R.string.proGroupCreateDescription)
+                        is CreateGroupProNote.Hint -> Phrase.from(LocalContext.current, R.string.proGroupCreateHint)
+                            .put(LIMIT_KEY, proNote.limit)
+                            .format()
+                            .toString()
+                    },
+                    modifier = Modifier
+                        .padding(
+                            start = LocalDimensions.current.spacing,
+                            end = LocalDimensions.current.spacing,
+                            bottom = LocalDimensions.current.xxsSpacing,
+                        )
+                        .qaTag(
+                            when (proNote) {
+                                CreateGroupProNote.Visibility -> R.string.qa_create_pro_group_description
+                                is CreateGroupProNote.Hint -> R.string.qa_create_pro_group_hint
+                            }
+                        ),
+                    textAlign = TextAlign.Center,
+                    style = LocalType.current.small,
+                    color = LocalColors.current.textSecondary,
+                )
+            }
+
             AccentOutlineButton(
                 onClick = onCreateClicked,
-                enabled = !showLoading,
+                enabled = !showLoading && action !is AddMembersAction.OverLimit,
                 modifier = Modifier
                     .padding(horizontal = LocalDimensions.current.spacing)
                     .qaTag(R.string.AccessibilityId_groupCreate)
@@ -212,7 +280,17 @@ fun CreateGroup(
                 LoadingArcOr(
                     loading = showLoading
                 ) {
-                    Text(stringResource(R.string.create))
+                    when {
+                        action is AddMembersAction.OverLimit -> Text(
+                            pluralStringResource(R.plurals.groupMemberLimitOver, action.over, action.over)
+                        )
+                        action is AddMembersAction.UpgradeToPro -> ProBadgeText(
+                            text = stringResource(R.string.upgradeTo),
+                            textStyle = LocalTextStyle.current,
+                        )
+                        createsProGroup -> CreateProGroupLabel()
+                        else -> Text(stringResource(R.string.create))
+                    }
                 }
             }
 
@@ -323,3 +401,28 @@ private fun CreateEmptyGroupPreviewWithSearch(
     }
 }
 
+/** "Create [PRO] Group", with the PRO badge where the string places it. */
+@Composable
+private fun CreateProGroupLabel() {
+    val marker = "\uFFFC"
+    val label = Phrase.from(LocalContext.current, R.string.proGroupCreate)
+        .put(ICON_KEY, marker)
+        .format()
+        .toString()
+    val before = label.substringBefore(marker).trimEnd()
+    val after = label.substringAfter(marker, missingDelimiterValue = "").trimStart()
+    val style = LocalTextStyle.current
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(style.lineHeight.value.dp * 0.2f),
+    ) {
+        if (before.isNotEmpty()) Text(before)
+        ProBadge(
+            modifier = Modifier
+                .height(style.lineHeight.value.dp * 0.8f)
+                .qaTag(R.string.qa_create_group_pro_badge)
+        )
+        if (after.isNotEmpty()) Text(after)
+    }
+}

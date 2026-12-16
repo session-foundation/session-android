@@ -13,6 +13,8 @@ import network.loki.messenger.libsession_util.MutableGroupKeysConfig
 import network.loki.messenger.libsession_util.MutableGroupMembersConfig
 import network.loki.messenger.libsession_util.MutableUserGroupsConfig
 import network.loki.messenger.libsession_util.PRIORITY_VISIBLE
+import network.loki.messenger.libsession_util.pro.ProConfig
+import network.loki.messenger.libsession_util.pro.ProProof
 import network.loki.messenger.libsession_util.ReadableUserGroupsConfig
 import network.loki.messenger.libsession_util.util.Bytes
 import network.loki.messenger.libsession_util.util.GroupInfo
@@ -419,6 +421,56 @@ class GroupManagerV2ImplTest {
         manager.reinviteMembers(groupId, listOf(MemberInvite(newMember, shareHistory = true)))
 
         assertThat(batched.first()).isSameInstanceAs(supplementalStore)
+    }
+
+    private val ownProConfig = ProConfig(
+        proProof = ProProof(
+            revocationTag = ByteArray(32) { 1 },
+            rotatingPubKey = ByteArray(32) { 2 },
+            expirySeconds = 1_800_000_000L,
+            signature = ByteArray(64) { 3 },
+        ),
+        rotatingPrivateKey = Bytes(ByteArray(64) { 4 }),
+    )
+
+    private val ourAccountId = "05" + "ef".repeat(32)
+
+    /** A new group's configs, built by a creator whose own proof is [ownProConfig]. */
+    private fun givenNewGroup(ownProConfig: ProConfig?): MutableGroupConfigs {
+        groupMemberLimits.stub {
+            on { proEnabled } doReturn true
+            on { standardLimit } doReturn 50
+            on { ownProConfigForGroups() } doReturn ownProConfig
+        }
+        return mock { on { groupInfo } doReturn mock() }
+    }
+
+    /** Fifty members and the creator are one more than a group without Pro can have. */
+    @Test
+    fun `a Pro creator choosing past the standard limit writes their proof into the new group`() = runTest {
+        val manager = manager(scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)), existingGroup = null)
+        val configs = givenNewGroup(ownProConfig)
+
+        assertThat(manager.writeCreatorProofIfNeeded(configs, ourAccountId, totalMembers = 51)).isTrue()
+        verify(configs.groupInfo).setAdminProProof(ourAccountId, ownProConfig.proProof, ownProConfig.rotatingPrivateKey.data)
+    }
+
+    @Test
+    fun `a creator without a proof creates the group without one`() = runTest {
+        val manager = manager(scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)), existingGroup = null)
+        val configs = givenNewGroup(ownProConfig = null)
+
+        assertThat(manager.writeCreatorProofIfNeeded(configs, ourAccountId, totalMembers = 51)).isFalse()
+        verify(configs.groupInfo, never()).setAdminProProof(any(), any(), any())
+    }
+
+    @Test
+    fun `a group within the standard limit is created without the creator's proof`() = runTest {
+        val manager = manager(scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)), existingGroup = null)
+        val configs = givenNewGroup(ownProConfig)
+
+        assertThat(manager.writeCreatorProofIfNeeded(configs, ourAccountId, totalMembers = 50)).isFalse()
+        verify(configs.groupInfo, never()).setAdminProProof(any(), any(), any())
     }
 
     private val administeredGroup get() = joinedGroup.copy(adminKey = Bytes(ByteArray(64) { 3 }))

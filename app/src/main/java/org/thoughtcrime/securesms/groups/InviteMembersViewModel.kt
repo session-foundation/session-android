@@ -178,6 +178,12 @@ class InviteMembersViewModel @AssistedInject constructor(
                 it.copy(largerGroupsCTA = LargerGroupsCTAState(expired = groupMemberLimits.planExpired, limit = limit))
             }
 
+            is AddMembersAction.ProLoading -> Toast.makeText(
+                context,
+                R.string.checkingProStatusContinue,
+                Toast.LENGTH_SHORT
+            ).show()
+
             // The picker's button is disabled over the limit, so only an account ID entered on its
             // own screen, which has no such button, gets here.
             is AddMembersAction.OverLimit -> Toast.makeText(
