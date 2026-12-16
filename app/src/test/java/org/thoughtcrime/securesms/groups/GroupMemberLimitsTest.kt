@@ -269,4 +269,43 @@ class GroupMemberLimitsTest {
     fun `a selection that fits once the CTA closes is invited`() {
         assertThat(afterLargerGroupsCTA(AddMembersAction.Add)).isEqualTo(AfterLargerGroupsCTA.INVITE)
     }
+
+    private fun row(proEnabled: Boolean = true, groupIsPro: Boolean = false, isAdmin: Boolean = true,
+                    ownProofStored: Boolean = false, hasProConfig: Boolean = true, planActive: Boolean = true,
+                    nearlyFull: Boolean = false) =
+        groupProRow(proEnabled, groupIsPro, isAdmin, ownProofStored, hasProConfig, planActive, nearlyFull)
+
+    @Test
+    fun `the Pro row never shows while Pro is disabled`() {
+        assertThat(row(proEnabled = false)).isEqualTo(GroupProRow.HIDDEN)
+        assertThat(row(proEnabled = false, groupIsPro = true, ownProofStored = true)).isEqualTo(GroupProRow.HIDDEN)
+        assertThat(row(proEnabled = false, isAdmin = false, nearlyFull = true)).isEqualTo(GroupProRow.HIDDEN)
+    }
+
+    @Test
+    fun `every admin of a group that isn't Pro can upgrade it, however full it is`() {
+        assertThat(row(nearlyFull = false)).isEqualTo(GroupProRow.UPGRADE)
+        assertThat(row(hasProConfig = false, planActive = false)).isEqualTo(GroupProRow.OFFER_PRO)
+    }
+
+    @Test
+    fun `an admin whose plan is active but whose proof isn't usable sees the row, which says Pro is being checked`() {
+        assertThat(row(hasProConfig = false, planActive = true)).isEqualTo(GroupProRow.UPGRADE_LOADING)
+    }
+
+    @Test
+    fun `an admin can remove Pro only from a Pro group that stores their own proof`() {
+        assertThat(row(groupIsPro = true, ownProofStored = true)).isEqualTo(GroupProRow.REMOVE_PRO)
+        assertThat(row(groupIsPro = true, ownProofStored = true, hasProConfig = false, planActive = false))
+            .isEqualTo(GroupProRow.REMOVE_PRO)
+        assertThat(row(groupIsPro = true, ownProofStored = false)).isEqualTo(GroupProRow.HIDDEN)
+        assertThat(row(groupIsPro = true, ownProofStored = true, isAdmin = false)).isEqualTo(GroupProRow.HIDDEN)
+    }
+
+    @Test
+    fun `a member who isn't an admin is pointed to the admins once a group that isn't Pro is nearly full`() {
+        assertThat(row(isAdmin = false, nearlyFull = true)).isEqualTo(GroupProRow.ASK_ADMIN)
+        assertThat(row(isAdmin = false, nearlyFull = false)).isEqualTo(GroupProRow.HIDDEN)
+        assertThat(row(isAdmin = false, nearlyFull = true, groupIsPro = true)).isEqualTo(GroupProRow.HIDDEN)
+    }
 }

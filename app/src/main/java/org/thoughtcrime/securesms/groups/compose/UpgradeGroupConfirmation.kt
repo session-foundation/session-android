@@ -44,3 +44,36 @@ fun UpgradeGroupConfirmation(
         ),
     )
 }
+
+/**
+ * Asks an admin to confirm removing their Pro from a group. [limit] is the limit the group returns to
+ * unless another admin's proof keeps it Pro.
+ */
+@Composable
+fun RemoveGroupProConfirmation(
+    limit: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = annotatedStringResource(R.string.proGroupRemove),
+        text = annotatedStringResource(
+            Phrase.from(LocalContext.current, R.string.proGroupRemoveDescription)
+                .put(LIMIT_KEY, limit)
+                .format()
+        ),
+        buttons = listOf(
+            DialogButtonData(
+                text = GetString(stringResource(R.string.remove)),
+                qaTag = stringResource(R.string.qa_remove_group_pro_confirm_button),
+                color = LocalColors.current.danger,
+                onClick = onConfirm,
+            ),
+            DialogButtonData(
+                text = GetString(stringResource(R.string.cancel)),
+                onClick = onDismiss,
+            ),
+        ),
+    )
+}

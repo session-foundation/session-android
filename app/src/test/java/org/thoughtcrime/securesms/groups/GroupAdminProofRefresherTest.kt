@@ -234,4 +234,26 @@ class GroupAdminProofRefresherTest {
         assertThat(update(own = null, planActive = true)).isNull()
         assertThat(update(own = null, planActive = false, planInGracePeriod = true)).isNull()
     }
+
+    @Test
+    fun `removing Pro erases our own proof from a group we administer`() {
+        val refresher = refresher(stored = oldProof)
+        org.mockito.kotlin.whenever(info.eraseAdminProProof(ourId.hexString)).thenReturn(true)
+
+        assertThat(refresher.removeOwnProof(groupId)).isTrue()
+        verify(info).eraseAdminProProof(ourId.hexString)
+    }
+
+    @Test
+    fun `removing Pro erases nothing in a group we no longer administer`() {
+        assertThat(refresher(stored = oldProof, isAdmin = false).removeOwnProof(groupId)).isFalse()
+
+        verify(info, never()).eraseAdminProProof(any())
+    }
+
+    @Test
+    fun `a group holds our proof only while an entry of ours is stored`() {
+        assertThat(refresher(stored = oldProof).holdsOwnProof(groupId)).isTrue()
+        assertThat(refresher(stored = null).holdsOwnProof(groupId)).isFalse()
+    }
 }

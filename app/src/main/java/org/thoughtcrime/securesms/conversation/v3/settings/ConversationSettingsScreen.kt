@@ -2,6 +2,7 @@ package org.thoughtcrime.securesms.conversation.v3.settings
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -63,6 +66,7 @@ import org.thoughtcrime.securesms.ui.theme.LocalType
 import org.thoughtcrime.securesms.ui.theme.PreviewTheme
 import org.thoughtcrime.securesms.ui.theme.bold
 import org.thoughtcrime.securesms.ui.theme.dangerButtonColors
+import org.thoughtcrime.securesms.ui.theme.accentTextButtonColors
 import org.thoughtcrime.securesms.ui.theme.monospace
 import org.thoughtcrime.securesms.ui.theme.primaryBlue
 import org.thoughtcrime.securesms.ui.theme.transparentButtonColors
@@ -299,6 +303,12 @@ fun ConversationSettingsSubCategory(
     ) {
         Column {
             data.items.forEachIndexed { index, option ->
+                val colors = when {
+                    data.danger -> dangerButtonColors()
+                    option.color == ConversationSettingsViewModel.OptionColor.DANGER -> dangerButtonColors()
+                    option.color == ConversationSettingsViewModel.OptionColor.ACCENT -> accentTextButtonColors()
+                    else -> transparentButtonColors()
+                }
                 ItemButton(
                     modifier = Modifier.qaTag(option.qaTag),
                     text = annotatedStringResource(option.name),
@@ -306,14 +316,33 @@ fun ConversationSettingsSubCategory(
                     subtitleQaTag = option.subtitleQaTag,
                     subtitleColor = option.memberLimit?.let { groupMemberCountColor(it.count, it.limit) },
                     enabled = option.enabled,
-                    iconRes = option.icon,
+                    icon = {
+                        // Sized like the PRO badge of the Session Pro row in the app's settings.
+                        if (option.proBadgeIcon) {
+                            Image(
+                                painter = painterResource(option.icon),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .size(LocalDimensions.current.iconLargeAvatar),
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(option.icon),
+                                contentDescription = null,
+                                tint = colors.contentColor,
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .size(LocalDimensions.current.iconMedium),
+                            )
+                        }
+                    },
                     shape = when (index) {
                         0 -> getCellTopShape()
                         data.items.lastIndex -> getCellBottomShape()
                         else -> RectangleShape
                     },
-                    colors = if(data.danger) dangerButtonColors()
-                    else transparentButtonColors(),
+                    colors = colors,
                     onClick = option.onClick,
                 )
 

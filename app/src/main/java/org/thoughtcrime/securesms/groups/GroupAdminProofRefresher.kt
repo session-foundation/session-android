@@ -90,6 +90,40 @@ class GroupAdminProofRefresher @Inject constructor(
         }
     }
 
+    /** Returns whether [groupId] stores a proof of ours, valid or not. */
+    fun holdsOwnProof(groupId: AccountId): Boolean {
+        val ourId = loginStateRepository.requireLocalAccountId().hexString
+        return try {
+            configFactory.withGroupConfigs(groupId) { it.groupInfo.getAdminProProof(ourId) != null }
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't read our Pro proof in a group", e)
+            false
+        }
+    }
+
+    /**
+     * Erases our proof from [groupId], so its members no longer see that we have Pro. The change is
+     * pushed like any other info change; no rekey is needed. The group stays Pro if another admin's
+     * proof is stored, and its members are never removed, even if it is now over its limit.
+     *
+     * Only an admin can write the group's info, so this does nothing in a group we don't administer.
+     *
+     * @return whether a proof of ours was stored and has been erased.
+     */
+    fun removeOwnProof(groupId: AccountId): Boolean {
+        val isAdmin = configFactory.withUserConfigs { it.userGroups.getClosedGroup(groupId.hexString) }
+            ?.hasAdminKey() == true
+        if (!isAdmin) return false
+
+        val ourId = loginStateRepository.requireLocalAccountId().hexString
+        return try {
+            configFactory.withMutableGroupConfigs(groupId) { it.groupInfo.eraseAdminProProof(ourId) }
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't remove our Pro proof from a group", e)
+            false
+        }
+    }
+
     private fun refresh(groupId: AccountId, ourId: AccountId, own: ProConfig?) {
         try {
             val stored = configFactory.withGroupConfigs(groupId) {

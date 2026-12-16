@@ -1,5 +1,11 @@
 package org.thoughtcrime.securesms.conversation.v3.settings
 
+import org.thoughtcrime.securesms.ui.LargerGroupsProCTA
+import org.thoughtcrime.securesms.groups.compose.UpgradeGroupConfirmation
+import org.thoughtcrime.securesms.groups.compose.RemoveGroupProConfirmation
+import org.thoughtcrime.securesms.ui.SimpleSessionProCTA
+import org.session.libsession.utilities.StringSubstitutionConstants.LIMIT_KEY
+import network.loki.messenger.libsession_util.protocol.SessionProtocol
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -259,6 +265,45 @@ fun ConversationSettingsDialogs(
         }
 
         else -> {}
+    }
+
+    dialogsState.upgradeGroupConfirmation?.let { limit ->
+        UpgradeGroupConfirmation(
+            limit = limit,
+            onConfirm = { sendCommand(ConversationSettingsViewModel.Commands.ConfirmUpgradeGroup) },
+            onDismiss = { sendCommand(ConversationSettingsViewModel.Commands.HideUpgradeGroupDialogs) },
+        )
+    }
+
+    dialogsState.removeGroupProConfirmation?.let { limit ->
+        RemoveGroupProConfirmation(
+            limit = limit,
+            onConfirm = { sendCommand(ConversationSettingsViewModel.Commands.ConfirmRemoveGroupPro) },
+            onDismiss = { sendCommand(ConversationSettingsViewModel.Commands.HideUpgradeGroupDialogs) },
+        )
+    }
+
+    dialogsState.largerGroupsCTA?.let { cta ->
+        LargerGroupsProCTA(
+            expired = cta.expired,
+            limit = cta.limit,
+            onDismissRequest = { sendCommand(ConversationSettingsViewModel.Commands.HideUpgradeGroupDialogs) }
+        )
+    }
+
+    if (dialogsState.askAdminToUpgradeGroup) {
+        SimpleSessionProCTA(
+            heroImage = R.drawable.cta_hero_group,
+            title = stringResource(R.string.proGroupUpgrade),
+            showProBadge = false,
+            text = Phrase.from(LocalContext.current, R.string.proGroupUpgradeNonAdmin)
+                .put(LIMIT_KEY, SessionProtocol.PRO_GROUP_MEMBER_LIMIT)
+                .format()
+                .toString(),
+            positiveButtonText = null,
+            negativeButtonText = stringResource(R.string.close),
+            onCancel = { sendCommand(ConversationSettingsViewModel.Commands.HideUpgradeGroupDialogs) }
+        )
     }
 }
 

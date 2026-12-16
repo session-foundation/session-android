@@ -374,3 +374,52 @@ fun newGroupLimitState(
         proNote = proNote,
     )
 }
+
+/** What the Pro row in a group's settings shows, if anything. */
+enum class GroupProRow {
+    HIDDEN,
+
+    /** "Upgrade Group", for an admin with a proof valid now. */
+    UPGRADE,
+
+    /**
+     * "Upgrade Group", for an admin whose plan is active but whose proof isn't usable yet. Tapping it
+     * says that our Pro status is being checked, rather than offering Pro to someone already
+     * paying.
+     */
+    UPGRADE_LOADING,
+
+    /** "Upgrade Group", offering Pro to an admin without an active plan. */
+    OFFER_PRO,
+
+    /** "Remove Pro", for an admin whose own proof is stored in a Pro group. */
+    REMOVE_PRO,
+
+    /** Tells a member that a group admin with Pro can raise the limit. */
+    ASK_ADMIN,
+}
+
+/**
+ * Returns what the Pro row in a group's settings shows. Nothing shows while Pro is disabled.
+ *
+ * In a Pro group, an admin whose own proof is stored can remove it. In a group that isn't Pro, every
+ * admin can upgrade it, and any other member is pointed to the admins once the group is
+ * [nearlyFull].
+ */
+fun groupProRow(
+    proEnabled: Boolean,
+    groupIsPro: Boolean,
+    isAdmin: Boolean,
+    ownProofStored: Boolean,
+    hasProConfig: Boolean,
+    planActive: Boolean,
+    nearlyFull: Boolean,
+): GroupProRow = when {
+    !proEnabled -> GroupProRow.HIDDEN
+    groupIsPro -> if (isAdmin && ownProofStored) GroupProRow.REMOVE_PRO else GroupProRow.HIDDEN
+    isAdmin && hasProConfig -> GroupProRow.UPGRADE
+    isAdmin && planActive -> GroupProRow.UPGRADE_LOADING
+    isAdmin -> GroupProRow.OFFER_PRO
+    nearlyFull -> GroupProRow.ASK_ADMIN
+    else -> GroupProRow.HIDDEN
+}

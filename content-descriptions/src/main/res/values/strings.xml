@@ -465,5 +465,9 @@
     <string name="qa_create_pro_group_description">create-pro-group-description</string>
     <string name="qa_create_pro_group_hint">create-pro-group-hint</string>
     <string name="qa_upgrade_group_confirm_button">upgrade-group-confirm-button</string>
+    <string name="qa_upgrade_group_menu_option">upgrade-group-menu-option</string>
+    <string name="qa_remove_group_pro_menu_option">remove-group-pro-menu-option</string>
+    <string name="qa_request_group_upgrade_menu_option">request-group-upgrade-menu-option</string>
+    <string name="qa_remove_group_pro_confirm_button">remove-group-pro-confirm-button</string>
 
 </resources>
