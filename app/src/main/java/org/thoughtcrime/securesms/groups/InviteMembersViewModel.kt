@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.groups
 
 import android.content.Context
+import android.widget.Toast
 import androidx.lifecycle.viewModelScope
 import org.session.libsession.utilities.Phrase
 import dagger.assisted.Assisted
@@ -9,8 +10,12 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import network.loki.messenger.R
@@ -18,6 +23,7 @@ import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.StringSubstitutionConstants.COUNT_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.NAME_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.OTHER_NAME_KEY
+import org.session.libsession.utilities.recipients.RecipientData
 import org.thoughtcrime.securesms.database.RecipientRepository
 import org.thoughtcrime.securesms.dependencies.ConfigFactory
 import org.thoughtcrime.securesms.pro.ProStatusManager
@@ -33,6 +39,7 @@ class InviteMembersViewModel @AssistedInject constructor(
     avatarUtils: AvatarUtils,
     proStatusManager: ProStatusManager,
     recipientRepository: RecipientRepository,
+    private val groupMemberLimits: GroupMemberLimits,
 ) : SelectContactsViewModel(
     configFactory = configFactory,
     excludingAccountIDs = excludingAccountIDs,
@@ -49,12 +56,26 @@ class InviteMembersViewModel @AssistedInject constructor(
     private val footerCollapsed = MutableStateFlow(false)
     private val showInviteContactsDialog = MutableStateFlow(false)
 
+    // Only inviting to a group has a member limit.
+    private val group: StateFlow<RecipientData.Group?> = (groupAddress
+        ?.let { address -> recipientRepository.observeRecipient(address).map { it.data as? RecipientData.Group } }
+        ?: flowOf(null))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     init {
         viewModelScope.launch {
             combine(selectedContacts, footerCollapsed) { selected, isCollapsed ->
                 buildFooterState(selected, isCollapsed)
             }.collect { footer ->
                 _uiState.update { it.copy(footer = footer) }
+            }
+        }
+
+        viewModelScope.launch {
+            combine(selectedContacts, group) { selected, group ->
+                limitState(selected.size, group)
+            }.collect { (capacity, action) ->
+                _uiState.update { it.copy(memberCount = capacity, addAction = action) }
             }
         }
 
@@ -132,6 +153,41 @@ class InviteMembersViewModel @AssistedInject constructor(
         footerCollapsed.update { !it }
     }
 
+    private fun limitState(selected: Int, group: RecipientData.Group?): Pair<GroupMemberCount?, AddMembersAction> {
+        val status = group?.memberLimit ?: return null to AddMembersAction.Add
+        val canRaise = canRaiseGroupLimit(
+            isAdmin = group.isAdmin,
+            proEnabled = groupMemberLimits.proEnabled,
+            groupIsPro = status.pro,
+            planActive = groupMemberLimits.planActive,
+        )
+        return GroupMemberCount(count = status.count + selected, limit = status.limit) to
+                addMembersAction(status, selected, canRaise)
+    }
+
+    private fun onInviteClicked() {
+        // Worked out again rather than read from the UI state, which an account ID entered just
+        // now hasn't reached yet.
+        val (memberCount, action) = limitState(selectedContacts.value.size, group.value)
+        val limit = memberCount?.limit ?: 0
+
+        when (action) {
+            AddMembersAction.Add -> toggleInviteContactsDialog(true)
+
+            is AddMembersAction.UpgradeToPro -> _uiState.update {
+                it.copy(largerGroupsCTA = LargerGroupsCTAState(expired = groupMemberLimits.planExpired, limit = limit))
+            }
+
+            // The picker's button is disabled over the limit, so only an account ID entered on its
+            // own screen, which has no such button, gets here.
+            is AddMembersAction.OverLimit -> Toast.makeText(
+                context,
+                groupMemberLimitMessage(context, limit),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     fun onSearchFocusChanged(isFocused: Boolean) {
         _uiState.update { it.copy(isSearchFocused = isFocused) }
     }
@@ -160,8 +216,12 @@ class InviteMembersViewModel @AssistedInject constructor(
 
             is Commands.HandleAccountId -> {
                 setManuallySelectedAddress(command.address)
-                toggleInviteContactsDialog(true)
+                onInviteClicked()
             }
+
+            is Commands.InviteClicked -> onInviteClicked()
+
+            is Commands.HideLargerGroupsCTA -> _uiState.update { it.copy(largerGroupsCTA = null) }
 
             is Commands.DismissSendInviteDialog -> toggleInviteContactsDialog(false)
 
@@ -186,6 +246,11 @@ class InviteMembersViewModel @AssistedInject constructor(
 
         data object ClearSelection : Commands
 
+        /** The invite button was tapped, which may be refused because of the member limit. */
+        data object InviteClicked : Commands
+
+        data object HideLargerGroupsCTA : Commands
+
         data class HandleAccountId(val address : Address.Conversable) : Commands
 
         data class ContactItemClick(val address: Address.Conversable) : Commands
@@ -203,8 +268,15 @@ class InviteMembersViewModel @AssistedInject constructor(
         val ongoingAction: String? = null,
 
         val inviteContactsDialog: InviteContactsDialogState = InviteContactsDialogState(),
-        val footer: CollapsibleFooterState = CollapsibleFooterState()
+        val footer: CollapsibleFooterState = CollapsibleFooterState(),
+
+        /** The group's size with the selection added, and its limit, when inviting to a group. */
+        val memberCount: GroupMemberCount? = null,
+        val addAction: AddMembersAction = AddMembersAction.Add,
+        val largerGroupsCTA: LargerGroupsCTAState? = null,
     )
+
+    data class GroupMemberCount(val count: Int, val limit: Int)
 
     data class InviteContactsDialogState(
         val visible: Boolean = false,

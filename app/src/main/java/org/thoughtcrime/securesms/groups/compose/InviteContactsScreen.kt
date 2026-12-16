@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import network.loki.messenger.R
 import org.session.libsession.utilities.Address.Companion.toConversableAddress
+import org.thoughtcrime.securesms.groups.AddMembersAction
 import org.thoughtcrime.securesms.groups.ContactItem
 import org.thoughtcrime.securesms.groups.InviteMembersViewModel
 import org.thoughtcrime.securesms.groups.InviteMembersViewModel.Commands.CloseFooter
@@ -29,10 +30,12 @@ import org.thoughtcrime.securesms.groups.InviteMembersViewModel.Commands.Dismiss
 import org.thoughtcrime.securesms.groups.InviteMembersViewModel.Commands.RemoveSearchState
 import org.thoughtcrime.securesms.groups.InviteMembersViewModel.Commands.SearchFocusChange
 import org.thoughtcrime.securesms.groups.InviteMembersViewModel.Commands.SearchQueryChange
-import org.thoughtcrime.securesms.groups.InviteMembersViewModel.Commands.ShowSendInviteDialog
+import org.thoughtcrime.securesms.groups.InviteMembersViewModel.Commands.HideLargerGroupsCTA
+import org.thoughtcrime.securesms.groups.InviteMembersViewModel.Commands.InviteClicked
 import org.thoughtcrime.securesms.groups.InviteMembersViewModel.Commands.ToggleFooter
 import org.thoughtcrime.securesms.ui.CollapsibleFooterActionData
 import org.thoughtcrime.securesms.ui.CollapsibleFooterItemData
+import org.thoughtcrime.securesms.ui.LargerGroupsProCTA
 import org.thoughtcrime.securesms.ui.GetString
 import org.thoughtcrime.securesms.ui.adaptive.getAdaptiveInfo
 import org.thoughtcrime.securesms.ui.theme.LocalColors
@@ -81,14 +84,28 @@ fun InviteContacts(
     val searchFocused = uiState.isSearchFocused
     val isLandscape = getAdaptiveInfo().isLandscape
 
+    val resources = LocalResources.current
+    val addAction = uiState.addAction
     val trayItems = listOf(
         CollapsibleFooterItemData(
-            label = GetString(LocalResources.current.getString(R.string.membersInvite)),
-            buttonLabel = GetString(LocalResources.current.getString(R.string.membersInviteTitle)),
+            label = GetString(resources.getString(R.string.membersInvite)),
+            buttonLabel = GetString(
+                when (addAction) {
+                    AddMembersAction.Add -> resources.getString(R.string.membersInviteTitle)
+                    is AddMembersAction.UpgradeToPro -> resources.getString(R.string.upgradeTo)
+                    is AddMembersAction.OverLimit -> resources.getQuantityString(
+                        R.plurals.groupMemberLimitOver, addAction.over, addAction.over
+                    )
+                }
+            ),
             isDanger = false,
+            enabled = addAction !is AddMembersAction.OverLimit,
+            // UI tests find the button by one id, whatever its label says.
+            buttonQaSuffix = "invite",
+            showProBadge = addAction is AddMembersAction.UpgradeToPro,
             onClick = {
                 if (forCommunity) onDoneClicked(false) // Community does not need the dialog
-                else sendCommand(ShowSendInviteDialog)
+                else sendCommand(InviteClicked)
             }
         )
     )
@@ -140,6 +157,18 @@ fun InviteContacts(
                 .consumeWindowInsets(paddingValues),
         ) {
 
+            uiState.memberCount?.takeIf { !searchFocused }?.let {
+                GroupMemberCapacity(
+                    count = it.count,
+                    limit = it.limit,
+                    modifier = Modifier.padding(
+                        start = LocalDimensions.current.smallSpacing,
+                        end = LocalDimensions.current.smallSpacing,
+                        bottom = LocalDimensions.current.smallSpacing,
+                    ),
+                )
+            }
+
             if (!isLandscape && hasContacts) {
                 header(Modifier)
             }
@@ -176,6 +205,14 @@ fun InviteContacts(
                 }
             }
         }
+    }
+
+    uiState.largerGroupsCTA?.let { cta ->
+        LargerGroupsProCTA(
+            expired = cta.expired,
+            limit = cta.limit,
+            onDismissRequest = { sendCommand(HideLargerGroupsCTA) }
+        )
     }
 
     if (uiState.inviteContactsDialog.visible) {

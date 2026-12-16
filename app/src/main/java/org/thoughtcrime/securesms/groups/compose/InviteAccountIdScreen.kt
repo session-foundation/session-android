@@ -18,6 +18,7 @@ import org.thoughtcrime.securesms.home.startconversation.newmessage.Callbacks
 import org.thoughtcrime.securesms.home.startconversation.newmessage.NewMessage
 import org.thoughtcrime.securesms.home.startconversation.newmessage.NewMessageViewModel
 import org.thoughtcrime.securesms.home.startconversation.newmessage.State
+import org.thoughtcrime.securesms.ui.LargerGroupsProCTA
 import org.thoughtcrime.securesms.ui.dialog.LinkAlertDialog
 import org.thoughtcrime.securesms.ui.dialog.OpenURLAlertDialog
 
@@ -45,6 +46,14 @@ internal fun InviteAccountIdScreen(
         onSendInvite = onSendInvite,
         onDismissInviteDialog = { viewModel.sendCommand(InviteMembersViewModel.Commands.DismissSendInviteDialog) }
     )
+
+    uiState.largerGroupsCTA?.let { cta ->
+        LargerGroupsProCTA(
+            expired = cta.expired,
+            limit = cta.limit,
+            onDismissRequest = { viewModel.sendCommand(InviteMembersViewModel.Commands.HideLargerGroupsCTA) }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
