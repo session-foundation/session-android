@@ -481,12 +481,15 @@ fun SimpleSessionProCTA(
 fun CTAImage(
     modifier: Modifier = Modifier,
     @DrawableRes heroImage: Int,
+    contentScale: ContentScale = ContentScale.FillWidth,
+    alignment: Alignment = Alignment.Center,
 ){
     AsyncImage(
         modifier = modifier
             .fillMaxWidth()
             .background(LocalColors.current.accent),
-        contentScale = ContentScale.FillWidth,
+        contentScale = contentScale,
+        alignment = alignment,
         model = ImageRequest.Builder(LocalContext.current)
             .data(heroImage)
             .build(),
