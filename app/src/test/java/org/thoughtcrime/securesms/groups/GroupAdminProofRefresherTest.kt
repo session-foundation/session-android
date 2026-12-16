@@ -189,6 +189,20 @@ class GroupAdminProofRefresherTest {
     }
 
     @Test
+    fun `upgrading a group writes our proof into it`() {
+        assertThat(refresher(stored = null).upgradeGroup(groupId)).isTrue()
+
+        verify(info).setAdminProProof(ourId.hexString, renewedProof, renewed.rotatingPrivateKey.data)
+    }
+
+    @Test
+    fun `a group can't be upgraded without a proof of our own that is valid now`() {
+        assertThat(refresher(stored = null, own = null).upgradeGroup(groupId)).isFalse()
+
+        verify(info, never()).setAdminProProof(any(), any(), any())
+    }
+
+    @Test
     fun `our entry is updated only where it is stored, and only by an admin`() {
         fun stored(proof: ProProof, valid: Boolean = true) = StoredAdminProof(proof, valid)
         fun update(isAdmin: Boolean = true, stored: StoredAdminProof?, own: ProProof?, planActive: Boolean = false) =

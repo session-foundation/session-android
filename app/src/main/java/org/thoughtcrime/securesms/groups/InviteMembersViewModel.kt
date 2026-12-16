@@ -14,10 +14,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import network.loki.messenger.R
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.StringSubstitutionConstants.COUNT_KEY
@@ -27,6 +30,7 @@ import org.session.libsession.utilities.recipients.RecipientData
 import org.thoughtcrime.securesms.database.RecipientRepository
 import org.thoughtcrime.securesms.dependencies.ConfigFactory
 import org.thoughtcrime.securesms.pro.ProStatusManager
+import org.thoughtcrime.securesms.pro.watchUserProConfig
 import org.thoughtcrime.securesms.ui.GetString
 import org.thoughtcrime.securesms.util.AvatarUtils
 
@@ -40,6 +44,7 @@ class InviteMembersViewModel @AssistedInject constructor(
     proStatusManager: ProStatusManager,
     recipientRepository: RecipientRepository,
     private val groupMemberLimits: GroupMemberLimits,
+    private val groupAdminProofRefresher: GroupAdminProofRefresher,
 ) : SelectContactsViewModel(
     configFactory = configFactory,
     excludingAccountIDs = excludingAccountIDs,
@@ -62,6 +67,14 @@ class InviteMembersViewModel @AssistedInject constructor(
         ?: flowOf(null))
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    // Whether we hold a proof we could write into the group, read off the main thread whenever the
+    // group or our Pro config changes, so a proof that was still loading is picked up when it lands.
+    private val hasProConfig: StateFlow<Boolean> = combine(group, configFactory.watchUserProConfig()) { group, _ ->
+        group?.isAdmin == true && groupMemberLimits.hasProofForGroups()
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     init {
         viewModelScope.launch {
             combine(selectedContacts, footerCollapsed) { selected, isCollapsed ->
@@ -72,7 +85,7 @@ class InviteMembersViewModel @AssistedInject constructor(
         }
 
         viewModelScope.launch {
-            combine(selectedContacts, group) { selected, group ->
+            combine(selectedContacts, group, hasProConfig) { selected, group, _ ->
                 limitState(selected.size, group)
             }.collect { (capacity, action) ->
                 _uiState.update { it.copy(memberCount = capacity, addAction = action) }
@@ -153,6 +166,20 @@ class InviteMembersViewModel @AssistedInject constructor(
         footerCollapsed.update { !it }
     }
 
+    // The upgrade goes first, so the invite that follows fits the group's new limit.
+    private fun confirmUpgradeGroup() {
+        _uiState.update { it.copy(upgradeGroupConfirmation = null) }
+        val groupId = groupAddress?.accountId ?: return
+        viewModelScope.launch {
+            val upgraded = withContext(Dispatchers.Default) { groupAdminProofRefresher.upgradeGroup(groupId) }
+            if (upgraded) {
+                toggleInviteContactsDialog(true)
+            } else {
+                Toast.makeText(context, R.string.errorUnknown, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun limitState(selected: Int, group: RecipientData.Group?): Pair<GroupMemberCount?, AddMembersAction> {
         val status = group?.memberLimit ?: return null to AddMembersAction.Add
         val canRaise = canRaiseGroupLimit(
@@ -161,8 +188,22 @@ class InviteMembersViewModel @AssistedInject constructor(
             groupIsPro = status.pro,
             planActive = groupMemberLimits.planActive,
         )
+        val upgradeLimit = groupUpgradeLimit(
+            isAdmin = group.isAdmin,
+            groupIsPro = status.pro,
+            hasProConfig = hasProConfig.value,
+            proLimit = groupMemberLimits.proLimit,
+        )
+        val pendingUpgradeLimit = pendingGroupUpgradeLimit(
+            isAdmin = group.isAdmin,
+            proEnabled = groupMemberLimits.proEnabled,
+            groupIsPro = status.pro,
+            hasProConfig = hasProConfig.value,
+            planActive = groupMemberLimits.planActive,
+            proLimit = groupMemberLimits.proLimit,
+        )
         return GroupMemberCount(count = status.count + selected, limit = status.limit) to
-                addMembersAction(status, selected, canRaise)
+                addMembersAction(status, selected, canRaise, upgradeLimit, pendingUpgradeLimit)
     }
 
     private fun onInviteClicked() {
@@ -173,6 +214,10 @@ class InviteMembersViewModel @AssistedInject constructor(
 
         when (action) {
             AddMembersAction.Add -> toggleInviteContactsDialog(true)
+
+            is AddMembersAction.UpgradeGroup -> _uiState.update {
+                it.copy(upgradeGroupConfirmation = groupMemberLimits.proLimit)
+            }
 
             is AddMembersAction.UpgradeToPro -> _uiState.update {
                 it.copy(largerGroupsCTA = LargerGroupsCTAState(expired = groupMemberLimits.planExpired, limit = limit))
@@ -229,6 +274,10 @@ class InviteMembersViewModel @AssistedInject constructor(
 
             is Commands.HideLargerGroupsCTA -> _uiState.update { it.copy(largerGroupsCTA = null) }
 
+            is Commands.DismissUpgradeGroup -> _uiState.update { it.copy(upgradeGroupConfirmation = null) }
+
+            is Commands.ConfirmUpgradeGroup -> confirmUpgradeGroup()
+
             is Commands.DismissSendInviteDialog -> toggleInviteContactsDialog(false)
 
             is Commands.ShowSendInviteDialog -> toggleInviteContactsDialog(true)
@@ -257,6 +306,10 @@ class InviteMembersViewModel @AssistedInject constructor(
 
         data object HideLargerGroupsCTA : Commands
 
+        data object ConfirmUpgradeGroup : Commands
+
+        data object DismissUpgradeGroup : Commands
+
         data class HandleAccountId(val address : Address.Conversable) : Commands
 
         data class ContactItemClick(val address: Address.Conversable) : Commands
@@ -280,6 +333,8 @@ class InviteMembersViewModel @AssistedInject constructor(
         val memberCount: GroupMemberCount? = null,
         val addAction: AddMembersAction = AddMembersAction.Add,
         val largerGroupsCTA: LargerGroupsCTAState? = null,
+        /** The limit the group will have, while the admin is asked to confirm upgrading it. */
+        val upgradeGroupConfirmation: Int? = null,
     )
 
     data class GroupMemberCount(val count: Int, val limit: Int)

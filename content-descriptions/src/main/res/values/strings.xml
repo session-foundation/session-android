@@ -464,5 +464,6 @@
     <string name="qa_create_group_pro_badge">create-group-pro-badge</string>
     <string name="qa_create_pro_group_description">create-pro-group-description</string>
     <string name="qa_create_pro_group_hint">create-pro-group-hint</string>
+    <string name="qa_upgrade_group_confirm_button">upgrade-group-confirm-button</string>
 
 </resources>

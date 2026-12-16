@@ -70,6 +70,26 @@ class GroupAdminProofRefresher @Inject constructor(
         refresh(groupId, loginStateRepository.requireLocalAccountId(), groupMemberLimits.ownProConfigForGroups())
     }
 
+    /**
+     * Writes our proof into [groupId] on an admin's explicit request, which tells every member that
+     * we have Pro.
+     *
+     * @return whether the proof was written.
+     */
+    fun upgradeGroup(groupId: AccountId): Boolean {
+        val own = groupMemberLimits.ownProConfigForGroups() ?: return false
+        val ourId = loginStateRepository.requireLocalAccountId().hexString
+        return try {
+            configFactory.withMutableGroupConfigs(groupId) {
+                it.groupInfo.setAdminProProof(ourId, own.proProof, own.rotatingPrivateKey.data)
+            }
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't upgrade a group", e)
+            false
+        }
+    }
+
     private fun refresh(groupId: AccountId, ourId: AccountId, own: ProConfig?) {
         try {
             val stored = configFactory.withGroupConfigs(groupId) {

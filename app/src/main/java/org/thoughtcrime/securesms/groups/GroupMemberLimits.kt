@@ -126,6 +126,8 @@ class GroupMemberLimits @Inject constructor(
     )
 
     val standardLimit: Int get() = SessionProtocol.STANDARD_GROUP_MEMBER_LIMIT
+
+    val proLimit: Int get() = SessionProtocol.PRO_GROUP_MEMBER_LIMIT
 }
 
 /**
@@ -198,6 +200,9 @@ sealed interface AddMembersAction {
     /** The selection goes [over] the limit, and buying Pro would let us raise it. */
     data class UpgradeToPro(val over: Int) : AddMembersAction
 
+    /** The selection goes [over] the limit, and writing our proof into the group makes it fit. */
+    data class UpgradeGroup(val over: Int) : AddMembersAction
+
     /**
      * The selection goes [over] the limit, and our Pro would raise it, but our plan is active while
      * our proof isn't usable yet, for instance while it is being fetched or renewed. Offering Pro to
@@ -212,25 +217,35 @@ sealed interface AddMembersAction {
 
 /**
  * Returns what adding [selected] members that will all newly count does to a group with [status].
- * [pendingUpgradeLimit] is the limit our Pro would give the group once our proof is usable, or null
- * when that isn't what stands in the way, and [canRaise] says whether buying Pro would raise the
- * limit.
+ * [upgradeLimit] is the limit the group would have if we wrote our proof into it, or null when we
+ * can't. [pendingUpgradeLimit] is the limit our Pro would give the group once our proof is usable,
+ * or null when that isn't what stands in the way, and [canRaise] says whether buying Pro would
+ * raise the limit.
  */
 fun addMembersAction(
     status: GroupMemberLimit,
     selected: Int,
     canRaise: Boolean,
+    upgradeLimit: Int? = null,
     pendingUpgradeLimit: Int? = null,
 ): AddMembersAction {
     if (status.canAdd(selected)) return AddMembersAction.Add
     val total = status.count + selected
     val over = total - status.limit
     return when {
+        upgradeLimit != null && total <= upgradeLimit -> AddMembersAction.UpgradeGroup(over)
         pendingUpgradeLimit != null && total <= pendingUpgradeLimit -> AddMembersAction.ProLoading(over)
         canRaise -> AddMembersAction.UpgradeToPro(over)
         else -> AddMembersAction.OverLimit(over = over, room = status.room)
     }
 }
+
+/**
+ * Returns the limit a group would have if we wrote our proof into it, or null when we can't: we
+ * must be an admin with a valid proof, and the group not Pro already.
+ */
+fun groupUpgradeLimit(isAdmin: Boolean, groupIsPro: Boolean, hasProConfig: Boolean, proLimit: Int): Int? =
+    proLimit.takeIf { isAdmin && !groupIsPro && hasProConfig }
 
 /**
  * Returns the limit our Pro would give a group once our proof is usable, when that is all that

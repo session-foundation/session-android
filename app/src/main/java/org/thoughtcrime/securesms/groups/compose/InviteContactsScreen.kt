@@ -93,6 +93,7 @@ fun InviteContacts(
                 when (addAction) {
                     AddMembersAction.Add -> resources.getString(R.string.membersInviteTitle)
                     is AddMembersAction.UpgradeToPro,
+                    is AddMembersAction.UpgradeGroup,
                     is AddMembersAction.ProLoading -> resources.getString(R.string.upgradeTo)
                     is AddMembersAction.OverLimit -> resources.getQuantityString(
                         R.plurals.groupMemberLimitOver, addAction.over, addAction.over
@@ -103,7 +104,9 @@ fun InviteContacts(
             enabled = addAction !is AddMembersAction.OverLimit,
             // UI tests find the button by one id, whatever its label says.
             buttonQaSuffix = "invite",
-            showProBadge = addAction is AddMembersAction.UpgradeToPro || addAction is AddMembersAction.ProLoading,
+            showProBadge = addAction is AddMembersAction.UpgradeToPro ||
+                    addAction is AddMembersAction.UpgradeGroup ||
+                    addAction is AddMembersAction.ProLoading,
             onClick = {
                 if (forCommunity) onDoneClicked(false) // Community does not need the dialog
                 else sendCommand(InviteClicked)
@@ -206,6 +209,14 @@ fun InviteContacts(
                 }
             }
         }
+    }
+
+    uiState.upgradeGroupConfirmation?.let { limit ->
+        UpgradeGroupConfirmation(
+            limit = limit,
+            onConfirm = { sendCommand(InviteMembersViewModel.Commands.ConfirmUpgradeGroup) },
+            onDismiss = { sendCommand(InviteMembersViewModel.Commands.DismissUpgradeGroup) },
+        )
     }
 
     uiState.largerGroupsCTA?.let { cta ->

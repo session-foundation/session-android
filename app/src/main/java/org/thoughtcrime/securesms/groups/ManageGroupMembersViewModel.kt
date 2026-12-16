@@ -133,8 +133,9 @@ class ManageGroupMembersViewModel @AssistedInject constructor(
     }
 
     /**
-     * Returns whether the group has room for at least one more member. When it hasn't, this offers
-     * the admin Pro if buying it would raise the limit, and otherwise says what the limit is.
+     * Returns whether the group has room for at least one more member. When it hasn't, this tells
+     * an admin whose proof isn't usable yet that their Pro status is being checked, offers the admin
+     * Pro if buying it would raise the limit, and otherwise says what the limit is.
      */
     private fun checkRoomForInvites(): Boolean {
         // The invite itself checks the limit again, so a status that isn't known yet lets the
@@ -142,8 +143,29 @@ class ManageGroupMembersViewModel @AssistedInject constructor(
         val status = memberLimit.value ?: return true
         if (status.room > 0) return true
 
+        // An admin who can upgrade the group picks members first, and the picker offers the upgrade.
+        val isAdmin = groupInfo.value?.first?.isUserAdmin == true
+        val hasProConfig = groupMemberLimits.hasProofForGroups()
+        if (groupUpgradeLimit(isAdmin, status.pro, hasProConfig, groupMemberLimits.proLimit) != null) {
+            return true
+        }
+
+        // An admin who is already paying but whose proof is still loading is told so, not sold Pro.
+        val pending = pendingGroupUpgradeLimit(
+            isAdmin = isAdmin,
+            proEnabled = groupMemberLimits.proEnabled,
+            groupIsPro = status.pro,
+            hasProConfig = hasProConfig,
+            planActive = groupMemberLimits.planActive,
+            proLimit = groupMemberLimits.proLimit,
+        )
+        if (pending != null) {
+            showToast(context.getString(R.string.checkingProStatusContinue))
+            return false
+        }
+
         val canRaise = canRaiseGroupLimit(
-            isAdmin = groupInfo.value?.first?.isUserAdmin == true,
+            isAdmin = isAdmin,
             proEnabled = groupMemberLimits.proEnabled,
             groupIsPro = status.pro,
             planActive = groupMemberLimits.planActive,

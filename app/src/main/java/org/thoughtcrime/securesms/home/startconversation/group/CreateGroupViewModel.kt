@@ -154,7 +154,8 @@ class CreateGroupViewModel @AssistedInject constructor(
 
             val limitState = withContext(Dispatchers.Default) { groupMemberLimits.newGroupState(selected.size) }
             when (limitState.action) {
-                AddMembersAction.Add -> Unit
+                // Creation writes the creator's proof itself, so the selection already fits.
+                AddMembersAction.Add, is AddMembersAction.UpgradeGroup -> Unit
 
                 is AddMembersAction.UpgradeToPro -> {
                     mutableLargerGroupsCTA.value = LargerGroupsCTAState(

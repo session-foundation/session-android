@@ -47,6 +47,14 @@ internal fun InviteAccountIdScreen(
         onDismissInviteDialog = { viewModel.sendCommand(InviteMembersViewModel.Commands.DismissSendInviteDialog) }
     )
 
+    uiState.upgradeGroupConfirmation?.let { limit ->
+        UpgradeGroupConfirmation(
+            limit = limit,
+            onConfirm = { viewModel.sendCommand(InviteMembersViewModel.Commands.ConfirmUpgradeGroup) },
+            onDismiss = { viewModel.sendCommand(InviteMembersViewModel.Commands.DismissUpgradeGroup) },
+        )
+    }
+
     uiState.largerGroupsCTA?.let { cta ->
         LargerGroupsProCTA(
             expired = cta.expired,

@@ -211,4 +211,25 @@ class GroupMemberLimitsTest {
         assertThat(state.createAsPro).isFalse()
         assertThat(state.action).isEqualTo(AddMembersAction.OverLimit(over = 1, room = 99))
     }
+
+    @Test
+    fun `a Pro admin of a non-Pro group is offered to upgrade it when the selection would then fit`() {
+        val status = status(45, 50)
+        assertThat(addMembersAction(status, selected = 7, canRaise = false, upgradeLimit = 300))
+            .isEqualTo(AddMembersAction.UpgradeGroup(over = 2))
+    }
+
+    @Test
+    fun `a selection past even the Pro limit isn't offered an upgrade`() {
+        assertThat(addMembersAction(status(45, 50), selected = 256, canRaise = false, upgradeLimit = 300))
+            .isEqualTo(AddMembersAction.OverLimit(over = 251, room = 5))
+    }
+
+    @Test
+    fun `only an admin with a valid proof in a non-Pro group can upgrade it`() {
+        assertThat(groupUpgradeLimit(isAdmin = true, groupIsPro = false, hasProConfig = true, proLimit = 300)).isEqualTo(300)
+        assertThat(groupUpgradeLimit(isAdmin = false, groupIsPro = false, hasProConfig = true, proLimit = 300)).isNull()
+        assertThat(groupUpgradeLimit(isAdmin = true, groupIsPro = true, hasProConfig = true, proLimit = 300)).isNull()
+        assertThat(groupUpgradeLimit(isAdmin = true, groupIsPro = false, hasProConfig = false, proLimit = 300)).isNull()
+    }
 }
