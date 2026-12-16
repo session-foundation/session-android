@@ -135,6 +135,7 @@ class GroupPollerCursorResetTest {
             alterTtlApiApiFactory = mockk(relaxed = true),
             swarmApiExecutor = swarmApiExecutor,
             swarmSnodeSelector = snodeSelector,
+            groupAdminProofRefresher = mockk(relaxed = true),
             expiredConfigRecovery = ExpiredConfigRecovery(
                 restoreSource = mockk(relaxed = true),
                 clock = mockk(relaxed = true),

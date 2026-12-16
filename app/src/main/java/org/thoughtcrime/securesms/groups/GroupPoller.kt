@@ -60,6 +60,7 @@ class GroupPoller @AssistedInject constructor(
     private val swarmSnodeSelector: SwarmSnodeSelector,
     private val expiredConfigRecovery: ExpiredConfigRecovery,
     private val configTtlExtensionThrottle: ConfigTtlExtensionThrottle,
+    private val groupAdminProofRefresher: GroupAdminProofRefresher,
     networkConnectivity: NetworkConnectivity,
     appVisibilityManager: AppVisibilityManager,
 ): BasePoller<GroupPoller.GroupPollResult>(
@@ -333,6 +334,11 @@ class GroupPoller @AssistedInject constructor(
                             }
                             // A throw is not an attempt: nothing was established about the swarm.
                             .getOrDefault(KeysBackfill.NotAttempted)
+
+                        // Once an hour, with the extend, our Pro proof is brought up to date in a group
+                        // that holds an older one. It runs after the merge so the proof is written over
+                        // the group's current info rather than ahead of it.
+                        if (extendSent.await()) groupAdminProofRefresher.refreshGroup(groupId)
 
                         // Left until last: the configs above have been taken in, which is what makes it
                         // safe to put back anything the swarm has lost, and nothing else should wait
