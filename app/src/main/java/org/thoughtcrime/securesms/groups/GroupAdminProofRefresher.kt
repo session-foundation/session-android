@@ -17,10 +17,13 @@ import org.thoughtcrime.securesms.auth.LoginStateRepository
 import org.thoughtcrime.securesms.pro.watchUserProConfig
 import javax.inject.Inject
 import javax.inject.Singleton
+import java.time.Duration
+import java.time.Instant
 
 /**
  * Keeps our Pro proof current in the groups we administer that already hold it, so a group made Pro
- * through us stays Pro for as long as our access lasts.
+ * through us stays Pro for as long as our access lasts, and takes out a lapsed one once our access
+ * has ended, so that the group's members stop seeing that we had Pro.
  *
  * It never adds our proof to a group that lacks it. That happens only when an admin upgrades a group,
  * because storing the proof tells the group's members that we have Pro.
@@ -40,7 +43,7 @@ class GroupAdminProofRefresher @Inject constructor(
     }
 
     private fun refreshAll(ourId: AccountId) {
-        val own = groupMemberLimits.ownProConfigForGroups() ?: return
+        val own = groupMemberLimits.ownProConfigForGroups()
 
         val administered = configFactory.withUserConfigs { configs ->
             configs.userGroups.all()
@@ -56,26 +59,42 @@ class GroupAdminProofRefresher @Inject constructor(
 
     /**
      * Brings our proof up to date in [groupId], for a group whose configs we just kept alive. This
-     * catches a group whose configs weren't available when our proof was renewed.
+     * catches a group whose configs weren't available when our proof was renewed, and a proof of ours
+     * that has lapsed since, which no config change announces.
      */
     fun refreshGroup(groupId: AccountId) {
         val isAdmin = configFactory.withUserConfigs { it.userGroups.getClosedGroup(groupId.hexString) }
             ?.hasAdminKey() == true
         if (!isAdmin) return
 
-        val own = groupMemberLimits.ownProConfigForGroups() ?: return
-        refresh(groupId, loginStateRepository.requireLocalAccountId(), own)
+        refresh(groupId, loginStateRepository.requireLocalAccountId(), groupMemberLimits.ownProConfigForGroups())
     }
 
-    private fun refresh(groupId: AccountId, ourId: AccountId, own: ProConfig) {
+    private fun refresh(groupId: AccountId, ourId: AccountId, own: ProConfig?) {
         try {
             val stored = configFactory.withGroupConfigs(groupId) {
                 it.groupInfo.getAdminProProof(ourId.hexString)?.proof
             }
-            if (!shouldRefreshAdminProof(isAdmin = true, stored = stored, own = own.proProof)) return
+            val update = ownStoredProofUpdate(
+                isAdmin = true,
+                stored = stored?.let { StoredAdminProof(it, valid = groupMemberLimits.upgradesNow(it)) },
+                own = own?.proProof,
+                planActive = groupMemberLimits.planActive,
+                planInGracePeriod = groupMemberLimits.planInGracePeriod,
+            )
 
-            configFactory.withMutableGroupConfigs(groupId) {
-                it.groupInfo.setAdminProProof(ourId.hexString, own.proProof, own.rotatingPrivateKey.data)
+            when (update) {
+                OwnStoredProofUpdate.WRITE -> if (own != null) {
+                    configFactory.withMutableGroupConfigs(groupId) {
+                        it.groupInfo.setAdminProProof(ourId.hexString, own.proProof, own.rotatingPrivateKey.data)
+                    }
+                }
+
+                OwnStoredProofUpdate.ERASE -> configFactory.withMutableGroupConfigs(groupId) {
+                    it.groupInfo.eraseAdminProProof(ourId.hexString)
+                }
+
+                null -> Unit
             }
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't refresh our Pro proof in a group", e)
@@ -87,9 +106,49 @@ class GroupAdminProofRefresher @Inject constructor(
     }
 }
 
+/** Our admin proof as stored in a group, and whether it still makes the group Pro now. */
+data class StoredAdminProof(val proof: ProProof, val valid: Boolean)
+
+/** What to do with our own proof entry in a group. */
+enum class OwnStoredProofUpdate {
+    /** Our current proof replaces the stored one. */
+    WRITE,
+
+    /** The stored proof is taken out. */
+    ERASE,
+}
+
 /**
- * Returns whether our [own] proof should replace the [stored] one in a group: only where we are an
- * admin, a proof of ours is already stored, and it differs from the current one.
+ * Returns whether a plan whose payment fell due at [accessExpiry] is still covered at [now]: the
+ * backend keeps Pro on for a further [gracePeriod] while a renewal is retried.
  */
-fun shouldRefreshAdminProof(isAdmin: Boolean, stored: ProProof?, own: ProProof?): Boolean =
-    isAdmin && stored != null && own != null && stored != own
+fun inProGracePeriod(accessExpiry: Instant?, gracePeriod: Duration, now: Instant): Boolean =
+    accessExpiry != null && !now.isBefore(accessExpiry) && now.isBefore(accessExpiry.plus(gracePeriod))
+
+/**
+ * Returns what to do with our [stored] proof entry in a group, given our [own] proof that is valid
+ * now, if any. Only a group that already holds an entry of ours is touched, and only while we are an
+ * admin, since storing a proof tells every member that we have Pro.
+ *
+ * Our proof is written when the stored one no longer makes the group Pro, or when ours expires later,
+ * after a renewal. A valid entry isn't replaced by one that expires no later: another of our devices
+ * may hold a newer proof than this one has synced, and writing ours would undo it.
+ *
+ * A lapsed entry, expired or revoked, is erased when we have no proof to put in its place, because it
+ * no longer makes the group Pro but still tells every member that we had Pro. While our [planActive]
+ * reads as active, or is [planInGracePeriod], a renewed proof may still come and the refresh that
+ * follows it writes it here, so the entry is kept for it. Pro stays on through the grace period, and
+ * so does the group's upgrade.
+ */
+fun ownStoredProofUpdate(
+    isAdmin: Boolean,
+    stored: StoredAdminProof?,
+    own: ProProof?,
+    planActive: Boolean,
+    planInGracePeriod: Boolean,
+): OwnStoredProofUpdate? = when {
+    !isAdmin || stored == null -> null
+    own != null && (!stored.valid || own.expirySeconds > stored.proof.expirySeconds) -> OwnStoredProofUpdate.WRITE
+    !stored.valid && own == null && !planActive && !planInGracePeriod -> OwnStoredProofUpdate.ERASE
+    else -> null
+}

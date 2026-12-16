@@ -4,6 +4,7 @@ import android.content.Context
 import dagger.Lazy
 import network.loki.messenger.R
 import network.loki.messenger.libsession_util.pro.ProConfig
+import network.loki.messenger.libsession_util.pro.ProProof
 import network.loki.messenger.libsession_util.protocol.SessionProtocol
 import network.loki.messenger.libsession_util.util.GroupMember
 import network.loki.messenger.libsession_util.util.GroupMemberLimit
@@ -23,6 +24,7 @@ import org.thoughtcrime.securesms.pro.db.ProDatabase
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
+import java.time.Instant
 
 /**
  * Supplies libsession with what it needs to work out a group's member limit: whether Session Pro is
@@ -81,6 +83,27 @@ class GroupMemberLimits @Inject constructor(
      */
     fun hasProofForGroups(): Boolean =
         proofUsableForGroups(prefs.getDebugProAccessOverride(), hasRealProof = ownProConfigForGroups() != null)
+
+    /** Returns whether a stored admin [proof] still makes its group Pro now. */
+    fun upgradesNow(proof: ProProof): Boolean =
+        isCurrentUpgrade(proof, snodeClock.get().currentTime(), proDatabase::isRevoked)
+
+    /**
+     * Returns whether our plan is in its grace period, read from the access expiry and grace period
+     * the Pro backend syncs into our profile. A plan status worked out from those alone, before a
+     * status fetch, reads as expired from the access expiry on, so it can't tell.
+     */
+    val planInGracePeriod: Boolean
+        get() {
+            val (accessExpiry, gracePeriod) = configFactory.get().withUserConfigs {
+                it.userProfile.getProAccessExpiry() to it.userProfile.getProGracePeriod()
+            }
+            return inProGracePeriod(
+                accessExpiry = accessExpiry?.let(Instant::ofEpochSecond),
+                gracePeriod = gracePeriod,
+                now = snodeClock.get().currentTime(),
+            )
+        }
 
     /**
      * Returns whether our plan reads as active. An admin whose plan is active is never offered Pro to
