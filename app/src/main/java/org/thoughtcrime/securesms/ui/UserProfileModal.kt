@@ -99,9 +99,9 @@ fun UserProfileModal(
                     .safeContentWidth(),
                 text = data.name,
                 iconRes = if(data.showProBadge ) R.drawable.ic_pro_badge else null,
-                onIconClick = {
-                    sendCommand(UserProfileModalCommands.ShowProCTA)
-                },
+                onIconClick = if (data.proBadgeClickable) {
+                    { sendCommand(UserProfileModalCommands.ShowProCTA) }
+                } else null,
                 iconSize = 58.sp to 24.sp,
                 style = LocalType.current.h4,
             )
@@ -256,7 +256,7 @@ private fun PreviewUPM(
                     name = "Atreyu",
                     subtitle = "(Neverending)",
                     showProBadge = true,
-                    currentUserPro = false,
+                    proBadgeClickable = true,
                     isBlinded = false,
                     tooltipText = null,
                     rawAddress = "053d30141d0d35d9c4b30a8f8880f8464e221ee71a8aff9f0dcefb1e60145cea5144",
@@ -316,7 +316,7 @@ private fun PreviewUPMResolved(
                     name = "Atreyu",
                     subtitle = "(Neverending)",
                     showProBadge = true,
-                    currentUserPro = false,
+                    proBadgeClickable = true,
                     isBlinded = false,
                     tooltipText = "Some tooltip text that is long and should break into multiple line if necessary",
                     rawAddress = "053d30141d0d35d9c4b30a8f8880f8464e221ee71a8aff9f0dcefb1e60145cea5144",
@@ -377,7 +377,7 @@ private fun PreviewUPMQR(
                     name = "Atreyu",
                     subtitle = "(Neverending)",
                     showProBadge = false,
-                    currentUserPro = false,
+                    proBadgeClickable = true,
                     isBlinded = true,
                     tooltipText = "Some tooltip",
                     rawAddress = "053d30141d0d35d9c4b30a8f8880f8464e221ee71a8aff9f0dcefb1e60145cea5144",
@@ -419,7 +419,7 @@ private fun PreviewUPMCTA(
                 name = "Atreyu",
                 subtitle = "(Neverending)",
                 showProBadge = false,
-                currentUserPro = false,
+                proBadgeClickable = true,
                 isBlinded = true,
                 tooltipText = "Some tooltip",
                 rawAddress = "158342146b...c6ed734na5",

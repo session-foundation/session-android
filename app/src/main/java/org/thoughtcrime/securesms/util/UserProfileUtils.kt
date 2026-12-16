@@ -115,7 +115,10 @@ class UserProfileUtils @AssistedInject constructor(
             subtitle = (recipient.data as? RecipientData.Contact)?.nickname?.takeIf { it.isNotBlank() }?.let { "(${recipient.data.name})" },
             avatarUIData = avatarUtils.getUIDataFromRecipient(recipient),
             showProBadge = recipient.shouldShowProBadge,
-            currentUserPro = recipientRepository.getSelf().isPro,
+            // The CTA behind the badge sells Pro to us, so the badge is inert while our plan reads active.
+            // This reads the plan rather than Pro access, so that a subscriber whose proof has not
+            // arrived yet is not offered the plan they hold either.
+            proBadgeClickable = proStatusManager.proDataState.value.type !is ProStatus.Active,
             rawAddress = recipient.address.address,
             displayAddress = displayAddress,
             threadAddress = threadAddress,
@@ -190,7 +193,7 @@ data class UserProfileModalData(
     val name: String,
     val subtitle: String?,
     val showProBadge: Boolean,
-    val currentUserPro: Boolean,
+    val proBadgeClickable: Boolean,
     val rawAddress: String,
     val displayAddress: String,
     val threadAddress: Address.Conversable,
