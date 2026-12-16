@@ -232,4 +232,41 @@ class GroupMemberLimitsTest {
         assertThat(groupUpgradeLimit(isAdmin = true, groupIsPro = true, hasProConfig = true, proLimit = 300)).isNull()
         assertThat(groupUpgradeLimit(isAdmin = true, groupIsPro = false, hasProConfig = false, proLimit = 300)).isNull()
     }
+
+    private fun afterCTA(hasProConfig: Boolean, planActive: Boolean, selected: Int = 10): AfterLargerGroupsCTA? {
+        val status = status(count = 45, limit = 50)
+        val action = addMembersAction(
+            status = status,
+            selected = selected,
+            canRaise = canRaiseGroupLimit(isAdmin = true, proEnabled = true, groupIsPro = false, planActive = planActive),
+            upgradeLimit = groupUpgradeLimit(isAdmin = true, groupIsPro = false, hasProConfig = hasProConfig, proLimit = 300),
+            pendingUpgradeLimit = pendingGroupUpgradeLimit(true, true, false, hasProConfig, planActive, proLimit = 300),
+        )
+        return afterLargerGroupsCTA(action)
+    }
+
+    @Test
+    fun `after buying Pro from the picker, a usable proof leads to the upgrade confirmation`() {
+        assertThat(afterCTA(hasProConfig = true, planActive = true)).isEqualTo(AfterLargerGroupsCTA.CONFIRM_UPGRADE)
+    }
+
+    @Test
+    fun `after buying Pro from the picker, a proof that isn't usable yet says Pro is being checked`() {
+        assertThat(afterCTA(hasProConfig = false, planActive = true)).isEqualTo(AfterLargerGroupsCTA.CHECKING_PRO_STATUS)
+    }
+
+    @Test
+    fun `closing the Pro CTA without buying Pro leaves the picker as it was`() {
+        assertThat(afterCTA(hasProConfig = false, planActive = false)).isNull()
+    }
+
+    @Test
+    fun `after buying Pro, a selection past even the Pro limit isn't invited`() {
+        assertThat(afterCTA(hasProConfig = true, planActive = true, selected = 300)).isNull()
+    }
+
+    @Test
+    fun `a selection that fits once the CTA closes is invited`() {
+        assertThat(afterLargerGroupsCTA(AddMembersAction.Add)).isEqualTo(AfterLargerGroupsCTA.INVITE)
+    }
 }

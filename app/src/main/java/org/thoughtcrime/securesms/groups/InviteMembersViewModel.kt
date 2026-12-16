@@ -180,7 +180,40 @@ class InviteMembersViewModel @AssistedInject constructor(
         }
     }
 
-    private fun limitState(selected: Int, group: RecipientData.Group?): Pair<GroupMemberCount?, AddMembersAction> {
+    /**
+     * Runs when the larger-groups Pro CTA closes, which may be after buying Pro from it. The selection
+     * is still held, so with a proof we can now write the group is upgraded, after the usual
+     * confirmation, and then invited; while the new plan's proof isn't usable yet, the admin is told
+     * so and can try again once it is.
+     */
+    private fun continueAfterLargerGroupsCTA() {
+        viewModelScope.launch {
+            // Read again rather than from the state flow, which may not have caught up with a
+            // purchase made a moment ago.
+            val hasProof = withContext(Dispatchers.Default) {
+                group.value?.isAdmin == true && groupMemberLimits.hasProofForGroups()
+            }
+            val (_, action) = limitState(selectedContacts.value.size, group.value, hasProof)
+            when (afterLargerGroupsCTA(action)) {
+                AfterLargerGroupsCTA.INVITE -> toggleInviteContactsDialog(true)
+                AfterLargerGroupsCTA.CONFIRM_UPGRADE -> _uiState.update {
+                    it.copy(upgradeGroupConfirmation = groupMemberLimits.proLimit)
+                }
+                AfterLargerGroupsCTA.CHECKING_PRO_STATUS -> Toast.makeText(
+                    context,
+                    R.string.checkingProStatusContinue,
+                    Toast.LENGTH_SHORT
+                ).show()
+                null -> Unit
+            }
+        }
+    }
+
+    private fun limitState(
+        selected: Int,
+        group: RecipientData.Group?,
+        hasProConfig: Boolean = this.hasProConfig.value,
+    ): Pair<GroupMemberCount?, AddMembersAction> {
         val status = group?.memberLimit ?: return null to AddMembersAction.Add
         val canRaise = canRaiseGroupLimit(
             isAdmin = group.isAdmin,
@@ -191,14 +224,14 @@ class InviteMembersViewModel @AssistedInject constructor(
         val upgradeLimit = groupUpgradeLimit(
             isAdmin = group.isAdmin,
             groupIsPro = status.pro,
-            hasProConfig = hasProConfig.value,
+            hasProConfig = hasProConfig,
             proLimit = groupMemberLimits.proLimit,
         )
         val pendingUpgradeLimit = pendingGroupUpgradeLimit(
             isAdmin = group.isAdmin,
             proEnabled = groupMemberLimits.proEnabled,
             groupIsPro = status.pro,
-            hasProConfig = hasProConfig.value,
+            hasProConfig = hasProConfig,
             planActive = groupMemberLimits.planActive,
             proLimit = groupMemberLimits.proLimit,
         )
@@ -272,7 +305,10 @@ class InviteMembersViewModel @AssistedInject constructor(
 
             is Commands.InviteClicked -> onInviteClicked()
 
-            is Commands.HideLargerGroupsCTA -> _uiState.update { it.copy(largerGroupsCTA = null) }
+            is Commands.HideLargerGroupsCTA -> {
+                _uiState.update { it.copy(largerGroupsCTA = null) }
+                continueAfterLargerGroupsCTA()
+            }
 
             is Commands.DismissUpgradeGroup -> _uiState.update { it.copy(upgradeGroupConfirmation = null) }
 

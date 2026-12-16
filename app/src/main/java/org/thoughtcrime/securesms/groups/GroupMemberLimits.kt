@@ -247,6 +247,30 @@ fun addMembersAction(
 fun groupUpgradeLimit(isAdmin: Boolean, groupIsPro: Boolean, hasProConfig: Boolean, proLimit: Int): Int? =
     proLimit.takeIf { isAdmin && !groupIsPro && hasProConfig }
 
+/** What the invite picker does with its selection once the larger-groups Pro CTA closes. */
+enum class AfterLargerGroupsCTA {
+    /** The selection fits, so it is invited. */
+    INVITE,
+
+    /** Our proof would make the selection fit, so the admin is asked to confirm upgrading the group. */
+    CONFIRM_UPGRADE,
+
+    /** Our plan reads active but its proof isn't usable yet, so the admin is told to wait for it. */
+    CHECKING_PRO_STATUS,
+}
+
+/**
+ * Returns what the invite picker does once the larger-groups Pro CTA closes, given what adding the
+ * selection does now. Nothing happens when buying Pro wasn't completed, or wouldn't be enough, and
+ * the picker shows its button as before.
+ */
+fun afterLargerGroupsCTA(action: AddMembersAction): AfterLargerGroupsCTA? = when (action) {
+    AddMembersAction.Add -> AfterLargerGroupsCTA.INVITE
+    is AddMembersAction.UpgradeGroup -> AfterLargerGroupsCTA.CONFIRM_UPGRADE
+    is AddMembersAction.ProLoading -> AfterLargerGroupsCTA.CHECKING_PRO_STATUS
+    is AddMembersAction.UpgradeToPro, is AddMembersAction.OverLimit -> null
+}
+
 /**
  * Returns the limit our Pro would give a group once our proof is usable, when that is all that
  * stands in the way: we are an admin, Pro is enabled, the group isn't Pro, and our plan reads as
