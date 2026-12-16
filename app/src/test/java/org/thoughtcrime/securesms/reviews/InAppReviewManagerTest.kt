@@ -1,15 +1,11 @@
 package org.thoughtcrime.securesms.reviews
 
-import app.cash.turbine.test
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.plus
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,260 +19,169 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verifyBlocking
 import org.thoughtcrime.securesms.util.MockLoggingRule
-import java.util.EnumSet
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(JUnit4::class)
 class InAppReviewManagerTest {
     @get:Rule
     val mockLoggingRule = MockLoggingRule()
 
     @Test
-    fun `should queue a request on each trigger`() = runTest {
+    fun `the review flow is requested once enough messages have been sent`() = runTest {
+        val fixture = Fixture()
 
-        for (event in listOf(InAppReviewManager.Event.ThemeChanged,
-            InAppReviewManager.Event.PathScreenVisited,
-            InAppReviewManager.Event.DonateButtonClicked)) {
-            val manager = createManager()
+        fixture.manager.requestReviewIfDue()
 
-            manager.shouldRequestReview.test {
-                assertFalse(awaitItem()) // Initially no request is queued
-
-                manager.onEvent(event) // Send the event
-
-                assertTrue(awaitItem()) // A request is queued after the event
-            }
-        }
+        verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
+        assertEquals(REQUESTED, fixture.storedState)
     }
 
     @Test
-    fun `every trigger counts for a state stored as updated by an older version`() = runTest {
-        for (event in listOf(InAppReviewManager.Event.ThemeChanged,
-            InAppReviewManager.Event.PathScreenVisited)) {
-            val manager = createManager(initialState = """{"type":"waiting","appUpdated":true}""")
+    fun `nothing is requested before enough messages have been sent`() = runTest {
+        val fixture = Fixture(hasSentEnoughMessages = { false })
 
-            manager.onEvent(event)
+        fixture.manager.requestReviewIfDue()
 
-            assertTrue(manager.shouldRequestReview.first { it })
-        }
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
+        assertEquals(null, fixture.storedState)
     }
 
     @Test
-    fun `a trigger and enough sent messages request the review flow`() = runTest {
-        val storeReviewManager = mockStoreReviewManager()
-        val manager = createManager(storeReviewManager = storeReviewManager)
-
-        manager.onEvent(InAppReviewManager.Event.DonateButtonClicked)
-        assertTrue(manager.shouldRequestReview.first { it })
-
-        manager.requestReviewIfPending()
-
-        verifyBlocking(storeReviewManager, times(1)) { requestReviewFlow() }
-        manager.shouldRequestReview.first { !it } // The request is recorded as made
-    }
-
-    @Test
-    fun `a trigger before enough sent messages requests nothing`() = runTest {
-        val storeReviewManager = mockStoreReviewManager()
-        val manager = createManager(
-            hasSentEnoughMessages = false,
-            storeReviewManager = storeReviewManager,
-        )
-
-        manager.onEvent(InAppReviewManager.Event.DonateButtonClicked)
-        manager.onEvent(InAppReviewManager.Event.PathScreenVisited)
-        manager.onEvent(InAppReviewManager.Event.ThemeChanged)
-        runCurrent()
-
-        assertFalse(manager.shouldRequestReview.value)
-
-        manager.requestReviewIfPending()
-
-        verifyBlocking(storeReviewManager, never()) { requestReviewFlow() }
-    }
-
-    @Test
-    fun `a later trigger still counts once enough messages have been sent`() = runTest {
+    fun `the review flow is requested once enough messages have been sent later`() = runTest {
         var hasSentEnough = false
-        val manager = createManager(hasSentEnoughMessages = { hasSentEnough })
+        val fixture = Fixture(hasSentEnoughMessages = { hasSentEnough })
 
-        manager.onEvent(InAppReviewManager.Event.DonateButtonClicked)
-        runCurrent()
-        assertFalse(manager.shouldRequestReview.value)
-
+        fixture.manager.requestReviewIfDue()
         hasSentEnough = true
-        manager.onEvent(InAppReviewManager.Event.DonateButtonClicked)
+        fixture.manager.requestReviewIfDue()
 
-        assertTrue(manager.shouldRequestReview.first { it })
-    }
-
-    @Test
-    fun `nothing is requested without a trigger`() = runTest {
-        val storeReviewManager = mockStoreReviewManager()
-        val manager = createManager(storeReviewManager = storeReviewManager)
-
-        manager.requestReviewIfPending()
-
-        verifyBlocking(storeReviewManager, never()) { requestReviewFlow() }
+        verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
     }
 
     @Test
     fun `the review flow is requested at most once`() = runTest {
-        val allEvents = EnumSet.allOf(InAppReviewManager.Event::class.java)
-        val storeReviewManager = mockStoreReviewManager()
-        val manager = createManager(storeReviewManager = storeReviewManager)
+        val fixture = Fixture()
 
-        manager.onEvent(InAppReviewManager.Event.DonateButtonClicked)
-        manager.shouldRequestReview.first { it }
-        manager.requestReviewIfPending()
-        manager.shouldRequestReview.first { !it }
+        repeat(3) { fixture.manager.requestReviewIfDue() }
 
-        for (triggerEvent in allEvents) {
-            manager.onEvent(triggerEvent)
-        }
-        runCurrent()
-        manager.requestReviewIfPending()
+        verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
+    }
 
-        assertFalse(manager.shouldRequestReview.value)
-        verifyBlocking(storeReviewManager, times(1)) { requestReviewFlow() }
+    @Test
+    fun `calls at the same time request the review flow once`() = runTest {
+        val fixture = Fixture()
+
+        List(3) { async { fixture.manager.requestReviewIfDue() } }.awaitAll()
+
+        verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
     }
 
     @Test
     fun `a failed request is not retried`() = runTest {
         val storeReviewManager = mock<StoreReviewManager> {
             on { supportsReviewFlow } doReturn true
-            on { requestReviewFlow() } doThrow RuntimeException("No activity")
+            onBlocking { requestReviewFlow() } doThrow RuntimeException("No activity")
         }
-        val manager = createManager(storeReviewManager = storeReviewManager)
+        val fixture = Fixture(storeReviewManager = storeReviewManager)
 
-        manager.onEvent(InAppReviewManager.Event.DonateButtonClicked)
-        manager.shouldRequestReview.first { it }
-        manager.requestReviewIfPending()
+        fixture.manager.requestReviewIfDue()
+        fixture.manager.requestReviewIfDue()
 
-        manager.shouldRequestReview.first { !it }
+        verifyBlocking(storeReviewManager, times(1)) { requestReviewFlow() }
+        assertEquals(REQUESTED, fixture.storedState)
+    }
+
+    @Test
+    fun `nothing is requested when the store has no review flow`() = runTest {
+        val fixture = Fixture(storeReviewManager = mockStoreReviewManager(supportsReviewFlow = false))
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
+        assertEquals(null, fixture.storedState)
+    }
+
+    @Test
+    fun `a request made by an older version is not made again`() = runTest {
+        val fixture = Fixture(initialState = REQUESTED)
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
     }
 
     @Test
     fun `a request put off by an older version is never made`() = runTest {
-        val storeReviewManager = mockStoreReviewManager()
-        val manager = createManager(
-            storeReviewManager = storeReviewManager,
-            initialState = """{"type":"dismissed_until","until":0}""",
-        )
+        val fixture = Fixture(initialState = """{"type":"dismissed_until","until":0}""")
 
-        manager.onEvent(InAppReviewManager.Event.DonateButtonClicked)
-        runCurrent()
-        manager.requestReviewIfPending()
+        fixture.manager.requestReviewIfDue()
 
-        assertFalse(manager.shouldRequestReview.value)
-        verifyBlocking(storeReviewManager, never()) { requestReviewFlow() }
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
     }
 
     @Test
-    fun `a request queued by an older version waits for enough sent messages`() = runTest {
-        val storeReviewManager = mockStoreReviewManager()
+    fun `a state stored as waiting by an older version still gets the request`() = runTest {
+        for (initialState in listOf("""{"type":"waiting"}""", """{"type":"waiting","appUpdated":true}""")) {
+            val fixture = Fixture(initialState = initialState)
+
+            fixture.manager.requestReviewIfDue()
+
+            verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
+        }
+    }
+
+    @Test
+    fun `a request queued by an older version still waits for enough sent messages`() = runTest {
         var hasSentEnough = false
-        val manager = createManager(
+        val fixture = Fixture(
             hasSentEnoughMessages = { hasSentEnough },
-            storeReviewManager = storeReviewManager,
             initialState = """{"type":"showing"}""",
         )
 
-        manager.requestReviewIfPending()
-        verifyBlocking(storeReviewManager, never()) { requestReviewFlow() }
+        fixture.manager.requestReviewIfDue()
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
 
         hasSentEnough = true
-        manager.requestReviewIfPending()
-        verifyBlocking(storeReviewManager, times(1)) { requestReviewFlow() }
+        fixture.manager.requestReviewIfDue()
+        verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
     }
 
     @Test
-    fun `should never request when in app flow is not supported`() = runTest {
-        val allEvents = EnumSet.allOf(InAppReviewManager.Event::class.java)
+    fun `a state that cannot be decoded is treated as not requested`() = runTest {
+        val fixture = Fixture(initialState = """{"type":"unknown"}""")
 
-        for (triggerEvent in allEvents) {
-            val manager = createManager(supportInAppReviewFlow = false)
-            manager.shouldRequestReview.test {
-                assertFalse(awaitItem()) // Initially no request is queued
+        fixture.manager.requestReviewIfDue()
 
-                manager.onEvent(triggerEvent) // Send the event
-                expectNoEvents()
-            }
-        }
-    }
-}
-
-/**
- * That an event survives being fired from a caller that does not stick around.
- *
- * This is the regression: a theme change emitted from a screen's own scope was lost if the user left the
- * screen immediately, because the channel was rendezvous and the send did not complete until the collector
- * received it. The prompt then never appeared — for anyone, not only a test.
- */
-@RunWith(JUnit4::class)
-class InAppReviewManagerEventDeliveryTest {
-    @get:Rule
-    val mockLoggingRule = MockLoggingRule()
-
-    @Test
-    fun `an event fired before the collector is ready is still delivered`() = runTest {
-        val manager = createManager()
-
-        // Deliberately no yield between construction and the event: the collector has not started, so this
-        // is the moment a rendezvous channel had nowhere to put it. `first { it }` waits rather than
-        // sampling, so a lost event fails by timing out instead of by reading a stale false.
-        manager.onEvent(InAppReviewManager.Event.ThemeChanged)
-
-        assertTrue(manager.shouldRequestReview.first { it })
+        verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
     }
 
-    @Test
-    fun `onEvent needs no coroutine at the call site`() = runTest {
-        // Compilation is half the assertion: onEvent must stay non-suspending, because every caller is a
-        // screen and wrapping it in that screen's scope is what made the event losable.
-        val manager = createManager()
-        val fire: () -> Unit = { manager.onEvent(InAppReviewManager.Event.PathScreenVisited) }
+    private class Fixture(
+        hasSentEnoughMessages: () -> Boolean = { true },
+        val storeReviewManager: StoreReviewManager = mockStoreReviewManager(),
+        initialState: String? = null,
+    ) {
+        var storedState: String? = initialState
+            private set
 
-        fire()
-
-        assertTrue(manager.shouldRequestReview.first { it })
+        val manager = InAppReviewManager(
+            prefs = mock {
+                on { inAppReviewState } doAnswer { storedState }
+                on { inAppReviewState = any() } doAnswer { storedState = it.arguments[0] as? String }
+            },
+            // Matches the app's Json, which ignores keys a stored state no longer has.
+            json = Json {
+                ignoreUnknownKeys = true
+                serializersModule += ReviewsSerializerModule().provideReviewsSerializersModule()
+            },
+            storeReviewManager = storeReviewManager,
+            sentMessageThreshold = mock {
+                on { isReached() } doAnswer { hasSentEnoughMessages() }
+            },
+        )
     }
-}
 
-fun TestScope.createManager(
-    supportInAppReviewFlow: Boolean = true,
-    hasSentEnoughMessages: Boolean = true,
-    storeReviewManager: StoreReviewManager = mockStoreReviewManager(supportInAppReviewFlow),
-    initialState: String? = null,
-): InAppReviewManager = createManager(
-    hasSentEnoughMessages = { hasSentEnoughMessages },
-    storeReviewManager = storeReviewManager,
-    initialState = initialState,
-)
-
-fun TestScope.createManager(
-    hasSentEnoughMessages: () -> Boolean,
-    storeReviewManager: StoreReviewManager = mockStoreReviewManager(),
-    initialState: String? = null,
-): InAppReviewManager {
-    var reviewState: String? = initialState
-
-    return InAppReviewManager(
-        prefs = mock {
-            on { inAppReviewState } doAnswer { reviewState }
-            on { inAppReviewState = any() } doAnswer { reviewState = it.arguments[0] as? String }
-        },
-        // Matches the app's Json, which ignores keys a stored state no longer has.
-        json = Json {
-            ignoreUnknownKeys = true
-            serializersModule += ReviewsSerializerModule().provideReviewsSerializersModule()
-        },
-        storeReviewManager = storeReviewManager,
-        sentMessageThreshold = mock {
-            on { isReached() } doAnswer { hasSentEnoughMessages() }
-        },
-        scope = backgroundScope,
-    )
+    private companion object {
+        const val REQUESTED = """{"type":"dismissed_forever"}"""
+    }
 }
 
 fun mockStoreReviewManager(supportsReviewFlow: Boolean = true): StoreReviewManager = mock {

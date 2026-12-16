@@ -11,8 +11,10 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 sealed interface InAppReviewState {
 
     /**
-     * Indicate we are waiting for the user to trigger the review request. Older versions stored
-     * whether the app had been updated alongside it; that value no longer matters and is ignored
+     * Written by versions that requested the review prompt only after the user did one of a few
+     * things in the app, while the user had not done any of them. It means that the prompt has not
+     * been requested. Nothing writes it now, and it is kept so that a stored value still decodes.
+     * Some of those versions also stored whether the app had been updated; that value is ignored
      * when a stored state is decoded.
      */
     @Serializable
@@ -20,8 +22,10 @@ sealed interface InAppReviewState {
     data object WaitingForTrigger : InAppReviewState
 
     /**
-     * Indicates that a trigger has happened and the store's review prompt should be requested the
-     * next time the home screen is in front.
+     * Written by versions that requested the review prompt only after the user did one of a few
+     * things in the app, once the user had done one of them. It means that the prompt has not been
+     * requested, and it does not let the prompt skip any of the conditions it waits for. Nothing
+     * writes it now, and it is kept so that a stored value still decodes.
      */
     @Serializable
     @SerialName("showing")
@@ -40,9 +44,9 @@ sealed interface InAppReviewState {
     ) : InAppReviewState
 
     /**
-     * Indicates that the review prompt has been requested, or that we have determined that it
-     * should never be requested. Versions that showed their own review prompt also wrote it once
-     * the user had answered that prompt.
+     * Indicates that the review prompt has been requested, so it is never requested again. Versions
+     * that showed their own review prompt also wrote it once the user had answered that prompt, and
+     * some versions wrote it when the store has no review prompt.
      */
     @Serializable
     @SerialName("dismissed_forever")
