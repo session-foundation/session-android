@@ -1,5 +1,7 @@
 package org.thoughtcrime.securesms.reviews
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -8,12 +10,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsignal.utilities.Log
+import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.APP_REVIEW_SENT_MESSAGE_THRESHOLD
 import org.thoughtcrime.securesms.onboarding.SentMessageThreshold
+import org.thoughtcrime.securesms.util.appFirstInstallTime
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.days
 
 @Singleton
 class InAppReviewManager @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val prefs: TextSecurePreferences,
     private val json: Json,
     private val storeReviewManager: StoreReviewManager,
@@ -22,9 +28,11 @@ class InAppReviewManager @Inject constructor(
     private val claimLock = Mutex()
 
     /**
-     * Requests the store's review prompt if the user has sent enough messages to be using the app
-     * rather than trying it out, unless it has been requested on this install before. Call it while
-     * the home screen is in front, so the prompt opens over the home screen.
+     * Requests the store's review prompt once the app has been installed for [MIN_INSTALL_AGE] and
+     * the user has sent [APP_REVIEW_SENT_MESSAGE_THRESHOLD] messages, unless it has been requested on
+     * this install before. Both conditions are meant to show that the user is using the app rather
+     * than trying it out. Call it while the home screen is in front, so the prompt opens over the
+     * home screen.
      *
      * The store does not say whether it showed the prompt, and it applies its own limits, so the
      * request is recorded as made as soon as it is sent and is never made again.
@@ -47,12 +55,19 @@ class InAppReviewManager @Inject constructor(
      */
     private suspend fun claimRequest(): Boolean = claimLock.withLock {
         if (!storeReviewManager.supportsReviewFlow || hasBeenRequested()) return@withLock false
-        if (!withContext(Dispatchers.IO) { sentMessageThreshold.isReached() }) return@withLock false
+        if (!isInstalledLongEnough()) return@withLock false
+        val hasSentEnough = withContext(Dispatchers.IO) {
+            sentMessageThreshold.hasSentAtLeast(APP_REVIEW_SENT_MESSAGE_THRESHOLD)
+        }
+        if (!hasSentEnough) return@withLock false
 
         prefs.reviewState = InAppReviewState.DismissedForever
         Log.d(TAG, "Requesting the review flow")
         true
     }
+
+    private fun isInstalledLongEnough(): Boolean =
+        System.currentTimeMillis() - context.appFirstInstallTime() >= MIN_INSTALL_AGE.inWholeMilliseconds
 
     private fun hasBeenRequested(): Boolean = when (prefs.reviewState) {
         InAppReviewState.DismissedForever, is InAppReviewState.DismissedUntil -> true
@@ -71,5 +86,7 @@ class InAppReviewManager @Inject constructor(
 
     companion object {
         private const val TAG = "InAppReviewManager"
+
+        private val MIN_INSTALL_AGE = 7.days
     }
 }

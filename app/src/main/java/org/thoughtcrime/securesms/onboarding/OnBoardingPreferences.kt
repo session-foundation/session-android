@@ -8,8 +8,8 @@ object OnBoardingPreferences {
     val HAS_VIEWED_SEED = PreferenceKey.boolean("has_viewed_seed")
 
     /**
-     * The number of messages the user must have sent before the recovery password banner or the app
-     * review prompt is shown. See [SentMessageThreshold].
+     * The number of messages the user must have sent before the recovery password banner is shown.
+     * See [SentMessageThreshold].
      */
     const val SENT_MESSAGE_THRESHOLD = 5
 

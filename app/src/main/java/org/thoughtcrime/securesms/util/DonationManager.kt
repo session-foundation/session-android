@@ -49,7 +49,7 @@ class DonationManager @Inject constructor(
         val comparisonDate = if(seenAmount > 0)
             prefs.lastSeenDonationCTA()
         else
-            context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+            context.appFirstInstallTime()
 
         val elapsed = System.currentTimeMillis() - comparisonDate
         val required = TimeUnit.DAYS.toMillis(donationCTADisplayIncrements[seenAmount].toLong())

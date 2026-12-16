@@ -52,7 +52,7 @@ class InterfoldAnnouncementManager @Inject constructor(
         val now = clock()
         if (now >= END_TIME_MS) return false
 
-        val installedAt = context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+        val installedAt = context.appFirstInstallTime()
         return now - installedAt > MIN_INSTALL_AGE_MS
     }
 

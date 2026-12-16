@@ -1,5 +1,8 @@
 package org.thoughtcrime.securesms.reviews
 
+import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
@@ -19,6 +22,9 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verifyBlocking
 import org.thoughtcrime.securesms.util.MockLoggingRule
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 
 @RunWith(JUnit4::class)
 class InAppReviewManagerTest {
@@ -26,8 +32,8 @@ class InAppReviewManagerTest {
     val mockLoggingRule = MockLoggingRule()
 
     @Test
-    fun `the review flow is requested once enough messages have been sent`() = runTest {
-        val fixture = Fixture()
+    fun `the review flow is requested after 10 sent messages and 7 days installed`() = runTest {
+        val fixture = Fixture(sentMessages = { 10 }, installedAgo = 7.days)
 
         fixture.manager.requestReviewIfDue()
 
@@ -36,8 +42,8 @@ class InAppReviewManagerTest {
     }
 
     @Test
-    fun `nothing is requested before enough messages have been sent`() = runTest {
-        val fixture = Fixture(hasSentEnoughMessages = { false })
+    fun `nothing is requested after 9 sent messages`() = runTest {
+        val fixture = Fixture(sentMessages = { 9 })
 
         fixture.manager.requestReviewIfDue()
 
@@ -46,12 +52,22 @@ class InAppReviewManagerTest {
     }
 
     @Test
-    fun `the review flow is requested once enough messages have been sent later`() = runTest {
-        var hasSentEnough = false
-        val fixture = Fixture(hasSentEnoughMessages = { hasSentEnough })
+    fun `nothing is requested within 7 days of installing`() = runTest {
+        val fixture = Fixture(installedAgo = 7.days - 1.hours)
 
         fixture.manager.requestReviewIfDue()
-        hasSentEnough = true
+
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
+        assertEquals(null, fixture.storedState)
+    }
+
+    @Test
+    fun `the review flow is requested once the 10th message has been sent`() = runTest {
+        var sentMessages = 9
+        val fixture = Fixture(sentMessages = { sentMessages })
+
+        fixture.manager.requestReviewIfDue()
+        sentMessages = 10
         fixture.manager.requestReviewIfDue()
 
         verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
@@ -130,19 +146,28 @@ class InAppReviewManagerTest {
     }
 
     @Test
-    fun `a request queued by an older version still waits for enough sent messages`() = runTest {
-        var hasSentEnough = false
+    fun `a request queued by an older version still waits for 10 sent messages`() = runTest {
+        var sentMessages = 5
         val fixture = Fixture(
-            hasSentEnoughMessages = { hasSentEnough },
+            sentMessages = { sentMessages },
             initialState = """{"type":"showing"}""",
         )
 
         fixture.manager.requestReviewIfDue()
         verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
 
-        hasSentEnough = true
+        sentMessages = 10
         fixture.manager.requestReviewIfDue()
         verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
+    }
+
+    @Test
+    fun `a request queued by an older version still waits for 7 days installed`() = runTest {
+        val fixture = Fixture(installedAgo = 1.days, initialState = """{"type":"showing"}""")
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
     }
 
     @Test
@@ -155,7 +180,8 @@ class InAppReviewManagerTest {
     }
 
     private class Fixture(
-        hasSentEnoughMessages: () -> Boolean = { true },
+        sentMessages: () -> Int = { 10 },
+        installedAgo: Duration = 30.days,
         val storeReviewManager: StoreReviewManager = mockStoreReviewManager(),
         initialState: String? = null,
     ) {
@@ -163,6 +189,7 @@ class InAppReviewManagerTest {
             private set
 
         val manager = InAppReviewManager(
+            context = mockContextInstalledAgo(installedAgo),
             prefs = mock {
                 on { inAppReviewState } doAnswer { storedState }
                 on { inAppReviewState = any() } doAnswer { storedState = it.arguments[0] as? String }
@@ -174,13 +201,25 @@ class InAppReviewManagerTest {
             },
             storeReviewManager = storeReviewManager,
             sentMessageThreshold = mock {
-                on { isReached() } doAnswer { hasSentEnoughMessages() }
+                on { hasSentAtLeast(any()) } doAnswer { sentMessages() >= it.arguments[0] as Int }
             },
         )
     }
 
     private companion object {
         const val REQUESTED = """{"type":"dismissed_forever"}"""
+    }
+}
+
+private fun mockContextInstalledAgo(installedAgo: Duration): Context {
+    val packageManager = mock<PackageManager> {
+        on { getPackageInfo(any<String>(), any<Int>()) } doReturn PackageInfo().apply {
+            firstInstallTime = System.currentTimeMillis() - installedAgo.inWholeMilliseconds
+        }
+    }
+    return mock {
+        on { this.packageManager } doReturn packageManager
+        on { packageName } doReturn "network.loki.messenger"
     }
 }
 
