@@ -23,4 +23,3 @@ release-creds.toml
 scripts/__pycache__
 
 !/scripts/drone-static-upload.sh
-!/scripts/drone-upload-exists.sh
