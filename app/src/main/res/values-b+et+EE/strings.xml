@@ -36,6 +36,10 @@
     <string name="adminRemovedUser"><b>{name}</b> eemaldati administraatorina.</string>
     <string name="adminRemovedUserMultiple"><b>{name}</b> ja <b>{count} teist</b> eemaldati Administraatori kohalt.</string>
     <string name="adminRemovedUserOther"><b>{name}</b> ja <b>{other_name}</b> eemaldati Administraatori kohalt.</string>
+    <plurals name="adminSelected">
+        <item quantity="one">%1$d Admin valitud</item>
+        <item quantity="other">%1$d Adminnid valitud</item>
+    </plurals>
     <plurals name="adminSendingPromotion">
         <item quantity="one">Administraatori edutamine</item>
         <item quantity="other">Administraatori edutamine on saatmisel</item>
@@ -218,6 +222,10 @@
     <string name="contactDeleteDescription">Kas olete kindel, et soovite kontakeist kustutada <b>{name}</b>? <b>{name}</b>\'lt uued sõnumid jõuavad teieni sõnumitaotlusena.</string>
     <string name="contactNone">Teil pole ühtegi kontakti</string>
     <string name="contactSelect">Vali kontaktid</string>
+    <plurals name="contactSelected">
+        <item quantity="one">%1$d Kontakt valitud</item>
+        <item quantity="other">%1$d Kontaktid valitud</item>
+    </plurals>
     <string name="contactUserDetails">Kasutaja andmed</string>
     <string name="contentDescriptionCamera">Kaamera</string>
     <string name="contentDescriptionChooseConversationType">Valige tegevus, et alustada vestlust</string>
@@ -272,6 +280,14 @@
     <string name="deleteAfterLegacyGroupsGroupCreation">Palun oota kuni grupp saab loodud...</string>
     <string name="deleteAfterLegacyGroupsGroupUpdateErrorTitle">Grupi uuendamine ebaõnnestus</string>
     <string name="deleteAfterMessageDeletionStandardisationMessageDeletionForbidden">Sul ei ole õiguseid teiste sõnumeid kustutada</string>
+    <plurals name="deleteAttachments">
+        <item quantity="one">Kustuta valitud manus</item>
+        <item quantity="other">Kustuta valitud manused</item>
+    </plurals>
+    <plurals name="deleteAttachmentsDescription">
+        <item quantity="one">Kas oled kindel, et soovid kustutada valitud manuse? Manusega seotud sõnum kustutatakse samuti.</item>
+        <item quantity="other">Kas oled kindel, et soovid kustutada valitud manused? Manustega seotud sõnumid kustutatakse.</item>
+    </plurals>
     <plurals name="deleteMessage">
         <item quantity="one">Kustuta sõnum</item>
         <item quantity="other">Kustuta sõnumid</item>
@@ -482,6 +498,10 @@
     <string name="incognitoKeyboardDescription">Küsi inkognito režiimi, kui see on saadaval. Olenevalt klaviatuurist võib see taotlus eirata.</string>
     <string name="info">Info</string>
     <string name="invalidShortcut">Sobimatu otsetee</string>
+    <plurals name="inviteContactsPlural">
+        <item quantity="one">Kutsu kontakt</item>
+        <item quantity="other">Kutsu kontakte</item>
+    </plurals>
     <plurals name="inviteFailed">
         <item quantity="one">Kutse saatmine ebaõnnestus</item>
         <item quantity="other">Kutsete saatmine ebaõnnestus</item>
@@ -489,6 +509,10 @@
     <plurals name="inviteFailedDescription">
         <item quantity="one">Kutset ei õnnestunud saata. Kas soovite uuesti proovida?</item>
         <item quantity="other">Kutseid ei õnnestunud saata. Kas soovite uuesti proovida?</item>
+    </plurals>
+    <plurals name="inviteMembers">
+        <item quantity="one">Kutsu liige</item>
+        <item quantity="other">Kutsu liikmeid</item>
     </plurals>
     <string name="join">Liitu</string>
     <string name="later">Hiljem</string>
@@ -600,6 +624,7 @@
         <item quantity="one">Sõnumitel on tähemärgipiirang %1$s tähemärki. Teil on %2$d tähemärki alles.</item>
         <item quantity="other">Sõnumitel on tähemärgipiirang %1$s tähemärki. Teil on %2$d tähemärki alles.</item>
     </plurals>
+    <string name="modalMessageCharacterTooLongTitle">Sõnum on liiga pikk</string>
     <string name="next">Järgmine</string>
     <string name="nicknameDescription">Valige <b>{name}</b> jaoks hüüdnimi. See kuvatakse teile nii ühe-kahe kui ka grupivestlustes.</string>
     <string name="nicknameEnter">Sisestage hüüdnimi</string>
@@ -717,6 +742,18 @@
         <item quantity="one">%1$s Pro Tunnusmärk Saadetud</item>
         <item quantity="other">%1$s Pro Tunnusmärki Saadetud</item>
     </plurals>
+    <plurals name="proGroupsUpgraded">
+        <item quantity="one">%1$s Grupp uuendatud</item>
+        <item quantity="other">%1$s Grupid uuendatud</item>
+    </plurals>
+    <plurals name="proLongerMessagesSent">
+        <item quantity="one">%1$s Pikem sõnum saadetud</item>
+        <item quantity="other">%1$s Pikemad sõnumid saadetud</item>
+    </plurals>
+    <plurals name="proPinnedConversations">
+        <item quantity="one">%1$s Kinnitatud vestlus</item>
+        <item quantity="other">%1$s Kinnitatud vestlused</item>
+    </plurals>
     <string name="profile">Profiil</string>
     <string name="profileDisplayPicture">Kuvapilt</string>
     <string name="profileDisplayPictureRemoveError">Kuvapildi eemaldamine ebaõnnestus.</string>
@@ -724,6 +761,10 @@
     <string name="profileDisplayPictureSizeError">Palun valige väiksem fail.</string>
     <string name="profileErrorUpdate">Profiili uuendamine nurjus.</string>
     <string name="promote">Edenda</string>
+    <plurals name="promoteMember">
+        <item quantity="one">Ülenda liige</item>
+        <item quantity="other">Ülenda liikmed</item>
+    </plurals>
     <plurals name="promotionFailed">
         <item quantity="one">Edutamine ebaõnnestus</item>
         <item quantity="other">Edutamised ebaõnnestusid</item>
@@ -765,9 +806,21 @@
         <item quantity="other">%1$d tähemärki alles</item>
     </plurals>
     <string name="remove">Eemalda</string>
+    <plurals name="removeMember">
+        <item quantity="one">Eemalda liige</item>
+        <item quantity="other">Eemalda liikmed</item>
+    </plurals>
     <string name="removePasswordFail">Salasõna eemaldamine ebaõnnestus</string>
     <string name="reply">Vasta</string>
     <string name="resend">Saada uuesti</string>
+    <plurals name="resendInvite">
+        <item quantity="one">Saada kutse uuesti</item>
+        <item quantity="other">Saada kutsed uuesti</item>
+    </plurals>
+    <plurals name="resendingInvite">
+        <item quantity="one">Kutse uuesti saadetud</item>
+        <item quantity="other">Kutsed uuesti saadetud</item>
+    </plurals>
     <string name="resolving">Riigi teabe laadimine...</string>
     <string name="restart">Taaskäivita</string>
     <string name="resync">Sünkro</string>

@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Obubaka Obw\'eddoboozi</string>
     <string name="messages">Obubaka</string>
     <string name="minimize">Nyeendazo</string>
+    <string name="modalMessageCharacterTooLongTitle">Obubaka buyise obuwanvu</string>
     <string name="next">Ojikulembaza</string>
     <string name="nicknameDescription">Londa nickname eri <b>{name}</b>. Eno ejja okulabika mu kukozesa emboozi emwenna.</string>
     <string name="nicknameEnter">Yingiza erinnya</string>

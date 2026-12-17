@@ -1,20 +1,15 @@
 package org.thoughtcrime.securesms.onboarding
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.session.libsession.utilities.Address
+import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.APP_REVIEW_SENT_MESSAGE_THRESHOLD
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_VIEWED_SEED
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.RECOVERY_BANNER_SENT_COUNT
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.SENT_MESSAGE_THRESHOLD
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.countSentMessageForRecoveryBanner
-import org.thoughtcrime.securesms.preferences.PreferenceKey
-import org.thoughtcrime.securesms.preferences.PreferenceStorage
 import org.thoughtcrime.securesms.util.MockLoggingRule
 
 class RecoveryBannerSentCountTest {
@@ -51,12 +46,22 @@ class RecoveryBannerSentCountTest {
     }
 
     @Test
-    fun `nothing is counted once the banner has been earned`() {
+    fun `messages are still counted after the banner has been earned`() {
         prefs[HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER] = true
 
         prefs.countSentMessageForRecoveryBanner(contact)
 
-        assertEquals(0, prefs[RECOVERY_BANNER_SENT_COUNT])
+        assertEquals(1, prefs[RECOVERY_BANNER_SENT_COUNT])
+    }
+
+    @Test
+    fun `counting carries on from a count stopped at the banner's threshold`() {
+        prefs[RECOVERY_BANNER_SENT_COUNT] = SENT_MESSAGE_THRESHOLD
+        prefs[HAS_SENT_ENOUGH_FOR_RECOVERY_BANNER] = true
+
+        prefs.countSentMessageForRecoveryBanner(contact)
+
+        assertEquals(SENT_MESSAGE_THRESHOLD + 1, prefs[RECOVERY_BANNER_SENT_COUNT])
     }
 
     @Test
@@ -69,36 +74,9 @@ class RecoveryBannerSentCountTest {
     }
 
     @Test
-    fun `counting stops at the threshold`() {
-        repeat(SENT_MESSAGE_THRESHOLD + 2) { prefs.countSentMessageForRecoveryBanner(contact) }
+    fun `counting stops at the app review threshold`() {
+        repeat(APP_REVIEW_SENT_MESSAGE_THRESHOLD + 2) { prefs.countSentMessageForRecoveryBanner(contact) }
 
-        assertEquals(SENT_MESSAGE_THRESHOLD, prefs[RECOVERY_BANNER_SENT_COUNT])
-    }
-
-    private class InMemoryPreferences : PreferenceStorage {
-        private val values = mutableMapOf<String, Any?>()
-
-        override fun <T> set(key: PreferenceKey<T>, value: T) {
-            values[key.name] = value
-        }
-
-        override fun remove(key: PreferenceKey<*>) {
-            values.remove(key.name)
-        }
-
-        @Suppress("UNCHECKED_CAST")
-        override fun <T> get(key: PreferenceKey<T>): T {
-            if (key.name in values) return values[key.name] as T
-            return when (val strategy = key.strategy) {
-                is PreferenceKey.Strategy.PrimitiveBoolean -> strategy.defaultValue
-                is PreferenceKey.Strategy.PrimitiveInt -> strategy.defaultValue
-                else -> throw UnsupportedOperationException()
-            } as T
-        }
-
-        override fun changes(): Flow<PreferenceKey<*>> = emptyFlow()
-
-        override fun <T> watch(scope: CoroutineScope, key: PreferenceKey<T>): StateFlow<T> =
-            throw UnsupportedOperationException()
+        assertEquals(APP_REVIEW_SENT_MESSAGE_THRESHOLD, prefs[RECOVERY_BANNER_SENT_COUNT])
     }
 }

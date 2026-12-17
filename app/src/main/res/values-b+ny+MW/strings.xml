@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Chakwera Chumbe Chokwama</string>
     <string name="messages">Umauthenga</string>
     <string name="minimize">Katsini</string>
+    <string name="modalMessageCharacterTooLongTitle">Uthenga Ndi Wautali Kwambiri</string>
     <string name="next">Ena</string>
     <string name="nicknameDescription">Choose a nickname for <b>{name}</b>. This will appear to you in your one-to-one and group conversations.</string>
     <string name="nicknameEnter">Lemberani dzina lotsogola</string>

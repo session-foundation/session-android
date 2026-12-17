@@ -646,6 +646,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Voĉmesaĝo</string>
     <string name="messages">Mesaĝoj</string>
     <string name="minimize">Plejetigi</string>
+    <string name="modalMessageCharacterTooLongTitle">Mesaĝo tro longa</string>
     <string name="next">Sekva</string>
     <string name="nicknameDescription">Elektu kromnomon por <b>{name}</b>. Ĉi tio aperos al vi en viaj unu-kontraŭ-unu kaj grupaj konversacioj.</string>
     <string name="nicknameEnter">Entajpu alnomon</string>

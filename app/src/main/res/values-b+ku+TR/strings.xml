@@ -595,6 +595,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} نامەی دەنگی</string>
     <string name="messages">نامەکان</string>
     <string name="minimize">بچووککردن</string>
+    <string name="modalMessageCharacterTooLongTitle">پەیام زۆر درێژە</string>
     <string name="next">دواتر</string>
     <string name="nicknameDescription">نازناوەیەکی هەڵبژاردە بۆ <b>{name}</b>. ئەمە دەربادە بۆ کەسەکانی تاکە و گروپەکانت.</string>
     <string name="nicknameEnter">ناوی باوکەل بنووسە</string>

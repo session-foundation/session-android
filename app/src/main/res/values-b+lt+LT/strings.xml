@@ -40,6 +40,7 @@
     <string name="adminTwoPromotedToAdmin"><b>{name}</b> ir <b>{other_name}</b> buvo paskirti adminais.</string>
     <string name="andMore">+{count}</string>
     <string name="anonymous">Anonymous</string>
+    <string name="appNameCalculator">Skaičiuotuvas</string>
     <string name="appearanceHideMenuBar">Paslėpti meniu juostą</string>
     <string name="appearanceLanguage">Kalba</string>
     <string name="appearanceLanguageDescription">Pasirinkite kalbos nustatymus programėlei Session. Programėlė Session bus paleista iš naujo, kai pakeisite kalbos nustatymus.</string>
@@ -56,6 +57,7 @@
     <string name="appearanceZoomIn">Didinti</string>
     <string name="appearanceZoomOut">Mažinti</string>
     <string name="attachment">Priedas</string>
+    <string name="attachments">Priedai</string>
     <string name="attachmentsAdd">Pridėti priedą</string>
     <string name="attachmentsAlbumUnnamed">Albumas be pavadinimo</string>
     <string name="attachmentsAutoDownload">Automatiškai atsisiųsti priedus</string>
@@ -162,6 +164,7 @@
     <string name="cameraGrantAccessDescription">Session reikia prieigos prie kameros, kad galėtumėte fotografuoti, filmuoti ar skenuoti QR kodus.</string>
     <string name="cameraGrantAccessQr">Session reikia prieigos prie kameros, kad galėtumėte skenuoti QR kodus.</string>
     <string name="cancel">Atsisakyti</string>
+    <string name="change">Keisti</string>
     <string name="changePasswordFail">Nepavyko pakeisti slaptažodžio</string>
     <string name="clear">Išvalyti</string>
     <string name="clearAll">Išvalyti viską</string>
@@ -248,6 +251,7 @@
     <string name="copied">Nukopijuota</string>
     <string name="copy">Kopijuoti</string>
     <string name="create">Sukurti</string>
+    <string name="currentPassword">Dabartinis slaptažodis</string>
     <string name="cut">Iškirpti</string>
     <string name="databaseErrorTimeout">Pastebėjome, kad Session užtrunka ilgai paleisti.\n\nGalite toliau laukti, eksportuoti savo įrenginio žurnalus, kad galėtumėte juos pasidalinti dėl trikčių šalinimo, arba bandykite iš naujo paleisti Session.</string>
     <string name="databaseErrorUpdate">Jūsų programos duomenų bazė nesuderinama su šia Session versija. Iš naujo įdiekite programą ir atkurkite savo paskyrą, kad sugeneruotumėte naują duomenų bazę ir toliau naudotumėte Session.\n\nĮspėjimas: Dėl to visos pranešimų ir priedų, senesnių nei dvi savaitės, bus prarastos.</string>
@@ -375,7 +379,9 @@
     <string name="errorConnection">Patikrinkite savo interneto ryšį ir bandykite dar kartą.</string>
     <string name="errorCopyAndQuit">Kopijuoti klaidą ir išeiti</string>
     <string name="errorDatabase">Duomenų bazės klaida</string>
+    <string name="errorGeneric">Kažkas nutiko. Vėliau bandykite dar kartą.</string>
     <string name="errorUnknown">Įvyko nežinoma klaida.</string>
+    <string name="failedToDownload">Nepavyko atsisiųsti</string>
     <string name="failures">Nesėkmės</string>
     <string name="file">Failas</string>
     <string name="files">Failai</string>
@@ -461,6 +467,7 @@
     <string name="groupUpdated">Grupė atnaujinta</string>
     <string name="helpFAQ">DUK</string>
     <string name="helpHelpUsTranslateSession">Padėkite išversti Session</string>
+    <string name="helpReportABug">Pranešti apie klaidą</string>
     <string name="helpReportABugDescription">Pasidalinkite keletu detalių, kad galėtume išspręsti jūsų problemą. Eksportuokite savo žurnalus, tada įkelkite failą per Session pagalbos tarnybą.</string>
     <string name="helpReportABugExportLogs">Eksportuoti žurnalus</string>
     <string name="helpReportABugExportLogsDescription">Eksportuokite savo žurnalus, tada įkelkite failą per Session pagalbos centrą.</string>
@@ -535,7 +542,9 @@
     <string name="membersInviteShareMessageHistory">Bendrinti žinučių istoriją</string>
     <string name="membersInviteShareNewMessagesOnly">Bendrinti tik naujas žinutes</string>
     <string name="membersInviteTitle">Pakviesti</string>
+    <string name="menuBar">Meniu juosta</string>
     <string name="message">Žinutė</string>
+    <string name="messageBubbleReadMore">Skaityti daugiau</string>
     <string name="messageEmpty">Ši žinutė tuščia.</string>
     <string name="messageErrorDelivery">Žinutės pristatymas nepavyko</string>
     <string name="messageErrorLimit">Pasiektas žinučių limitas</string>
@@ -586,6 +595,11 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} balso žinutė</string>
     <string name="messages">Žinutės</string>
     <string name="minimize">Suskleisti</string>
+    <string name="modalMessageCharacterTooLongDescription">Jūs viršijote šios žinutės simbolių ribą. Sutrumpinkite žinutę iki {limit} ar mažiau simbolių.</string>
+    <string name="modalMessageCharacterTooLongTitle">Žinutė per ilga</string>
+    <string name="modalMessageTooLongDescription">Sutrumpinkite žinutę iki {limit} ar mažiau simbolių.</string>
+    <string name="modalMessageTooLongTitle">Žinutė per ilga</string>
+    <string name="newPassword">Naujas slaptažodis</string>
     <string name="next">Kitas</string>
     <string name="nicknameDescription">Pasirinkite slapyvardį <b>{name}</b>. Jis bus matomas jums pokalbiuose vienas prieš vieną ir grupinėse diskusijose.</string>
     <string name="nicknameEnter">Įveskite slapyvardį</string>
@@ -662,8 +676,10 @@
     <string name="onsErrorUnableToSearch">Nepavyko ieškoti šio ONS. Bandykite dar kartą vėliau.</string>
     <string name="open">Atverti</string>
     <string name="other">Kitas</string>
+    <string name="password">Slaptažodis</string>
     <string name="passwordChange">Keisti slaptažodį</string>
     <string name="passwordConfirm">Patvirtinkite slaptažodį</string>
+    <string name="passwordCreate">Sukurti slaptažodį</string>
     <string name="passwordCurrentIncorrect">Jūsų dabartinis slaptažodis yra neteisingas.</string>
     <string name="passwordEnter">Įveskite slaptažodį</string>
     <string name="passwordEnterCurrent">Įveskite dabartinį slaptažodį</string>
@@ -672,8 +688,11 @@
     <string name="passwordErrorMatch">Slaptažodžiai nesutampa</string>
     <string name="passwordFailed">Nepavyko nustatyti slaptažodžio</string>
     <string name="passwordIncorrect">Neteisingas slaptažodis</string>
+    <string name="passwordNewConfirm">Pakartokite naują slaptažodį</string>
     <string name="passwordRemove">Šalinti slaptažodį</string>
     <string name="passwordSet">Nustatyti slaptažodį</string>
+    <string name="passwordStrengthIndicator">Slaptažodžio stiprumo indikatorius</string>
+    <string name="passwords">Slaptažodžiai</string>
     <string name="paste">Įdėti</string>
     <string name="permissionMusicAudioDenied">Session reikia prieigos prie muzikos ir garso, kad galėtumėte siųsti failus, muziką ir garsą, bet ji buvo visam laikui uždrausta. Bakstelėkite Nustatymai → Leidimai ir įjunkite \"Muziką ir garsą\".</string>
     <string name="permissionsAppleMusic">Session reikia naudoti Apple Music, kad galėtų leisti medijos priedus.</string>
@@ -683,6 +702,7 @@
     <string name="permissionsFaceId">Ekrano užraktas Session naudoja Face ID.</string>
     <string name="permissionsKeepInSystemTray">Palaikyti sistemos dėkle</string>
     <string name="permissionsLibrary">Session reikia prieigos prie nuotraukų bibliotekos norint tęsti. Galite įgalinti prieigą iOS nustatymuose.</string>
+    <string name="permissionsLocalNetworkIos">Vietinis tinklas</string>
     <string name="permissionsMicrophone">Mikrofonas</string>
     <string name="permissionsMicrophoneAccessRequired">Session reikia mikrofono prieigos skambučiams ir garso žinutėms siųsti, tačiau ši prieiga buvo visam laikui atmesta. Bakstelėkite Nustatymai → Leidimai ir įjunkite \'Mikrofonas\'.</string>
     <string name="permissionsMicrophoneAccessRequiredDesktop">Jūs galite įjungti mikrofono prieigą Session privatumo nustatymuose</string>
@@ -700,6 +720,9 @@
     <string name="pinUnpin">Atsegti</string>
     <string name="pinUnpinConversation">Atsegti pokalbį</string>
     <string name="preview">Peržiūra</string>
+    <string name="proBadges">Ženkliukai</string>
+    <string name="proLargerGroups">Didesnės grupės</string>
+    <string name="proLongerMessages">Ilgesnės žinutės</string>
     <string name="profile">Profilis</string>
     <string name="profileDisplayPicture">Rodomas paveikslas</string>
     <string name="profileDisplayPictureRemoveError">Nepavyko pašalinti profilio paveiksliuko.</string>
@@ -794,6 +817,7 @@
     <string name="showAll">Rodyti visus</string>
     <string name="showLess">Rodyti mažiau</string>
     <string name="stickers">Paveiksliukai</string>
+    <string name="strength">Stiprumas</string>
     <string name="supportGoTo">Pereiti į palaikymo puslapį</string>
     <string name="systemInformationDesktop">Sistemos informacija: {information}</string>
     <string name="theContinue">Tęsti</string>
@@ -822,6 +846,8 @@
     <string name="video">Vaizdo įrašas</string>
     <string name="videoErrorPlay">Nepavyksta paleisti vaizdo įrašo.</string>
     <string name="view">Rodyti</string>
+    <string name="viewLess">Rodyti mažiau</string>
+    <string name="viewMore">Rodyti daugiau</string>
     <string name="waitFewMinutes">Tai gali užtrukti kelias minutes.</string>
     <string name="waitOneMoment">One moment please...</string>
     <string name="warning">Įspėjimas</string>

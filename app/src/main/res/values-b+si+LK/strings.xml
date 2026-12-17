@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} හඬ පණිවිඩය</string>
     <string name="messages">පණිවිඩ</string>
     <string name="minimize">හකුළන්න</string>
+    <string name="modalMessageCharacterTooLongTitle">පණිවිඩය දිග වැඩියි</string>
     <string name="next">ඊළඟ</string>
     <string name="nicknameDescription"><b>{name}</b> සඳහා අන්වර්ථ නාමයක් තෝරන්න. මෙය ඔබට ඔබේ එක් එක් හා කාමි සංවාද අතර දක්වනු ඇත.</string>
     <string name="nicknameEnter">අන්වර්ථ නාමයක් ඇතුළත් කරන්න</string>

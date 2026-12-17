@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Saƙon Murya</string>
     <string name="messages">Saƙonni</string>
     <string name="minimize">Minimiza</string>
+    <string name="modalMessageCharacterTooLongTitle">Saƙo Ya Yi Tsayi Sosai</string>
     <string name="next">Na Gaba</string>
     <string name="nicknameDescription">Zaɓi sunan karya wa <b>{name}</b>. Wannan zai bayyana muku a cikin tattaunawar tattaunawarka.</string>
     <string name="nicknameEnter">Shigar da sunan yabo</string>

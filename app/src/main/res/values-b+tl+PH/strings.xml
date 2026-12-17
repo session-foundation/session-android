@@ -561,6 +561,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Mensahe ng Boses</string>
     <string name="messages">Mga mensahe</string>
     <string name="minimize">Paliitin</string>
+    <string name="modalMessageCharacterTooLongTitle">Masyadong Mahaba ang Mensahe</string>
     <string name="next">Susunod</string>
     <string name="nicknameDescription">Pumili ng palayaw para kay <b>{name}</b>. Ito ay lalabas sa one-to-one at mga pag-uusap sa grupo.</string>
     <string name="nicknameEnter">Maglagay ng nickname</string>

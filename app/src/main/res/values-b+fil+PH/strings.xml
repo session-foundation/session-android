@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Voice Message</string>
     <string name="messages">Mga Mensahe</string>
     <string name="minimize">Paliitin</string>
+    <string name="modalMessageCharacterTooLongTitle">Masyadong mahaba ang mensahe</string>
     <string name="next">Susunod</string>
     <string name="nicknameDescription">Pumili ng palayaw para kay <b>{name}</b>. Ito ay lilitaw sa iyo sa iyong one-to-one at group na mga usapan.</string>
     <string name="nicknameEnter">Ilagay ang palayaw</string>

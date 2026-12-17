@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.session.libsession.utilities.TextSecurePreferences
-import org.thoughtcrime.securesms.reviews.InAppReviewManager
 import org.thoughtcrime.securesms.ui.theme.invalidateComposeThemeColors
 import org.thoughtcrime.securesms.util.ThemeState
 import org.thoughtcrime.securesms.util.themeState
@@ -15,7 +14,6 @@ import javax.inject.Inject
 @HiltViewModel
 class AppearanceSettingsViewModel @Inject constructor(
     private val prefs: TextSecurePreferences,
-    private val inAppReviewManager: InAppReviewManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(prefs.themeState())
@@ -27,8 +25,6 @@ class AppearanceSettingsViewModel @Inject constructor(
         _uiState.value = prefs.themeState()
 
         invalidateComposeThemeColors()
-
-        inAppReviewManager.onEvent(InAppReviewManager.Event.ThemeChanged)
     }
 
     fun setNewStyle(newThemeStyle: String) {
@@ -37,8 +33,6 @@ class AppearanceSettingsViewModel @Inject constructor(
         _uiState.value = prefs.themeState()
 
         invalidateComposeThemeColors()
-
-        inAppReviewManager.onEvent(InAppReviewManager.Event.ThemeChanged)
     }
 
     fun setNewFollowSystemSettings(followSystemSettings: Boolean) {

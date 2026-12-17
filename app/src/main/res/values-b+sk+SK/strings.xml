@@ -585,6 +585,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Hlasová správa</string>
     <string name="messages">Správy</string>
     <string name="minimize">Minimalizovať</string>
+    <string name="modalMessageCharacterTooLongTitle">Správa je príliš dlhá</string>
     <string name="next">Ďalej</string>
     <string name="nicknameDescription">Vyberte prezývku pre <b>{name}</b>. Zobrazí sa vám v individuálnych a skupinových konverzáciách.</string>
     <string name="nicknameEnter">Zadajte prezývku</string>

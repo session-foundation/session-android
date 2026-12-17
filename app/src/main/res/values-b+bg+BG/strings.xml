@@ -14,6 +14,10 @@
     <string name="accountIdYoursDescription">Това е вашият идентификатор на акаунт. Други потребители могат да го сканират, за да започнат разговор с вас.</string>
     <string name="actualSize">Фактический размер</string>
     <string name="add">Добави</string>
+    <plurals name="addAdmin">
+        <item quantity="one">Добавете администратор</item>
+        <item quantity="other">Добавете администратори</item>
+    </plurals>
     <string name="adminCannotBeRemoved">Администраторите не могат да бъдат премахнати.</string>
     <string name="adminMorePromotedToAdmin"><b>{name}</b> и <b>{count} други</b> бяха повишени в Администратор.</string>
     <string name="adminPromote">Промотирайте администратори</string>
@@ -36,10 +40,22 @@
     <string name="adminRemovedUser"><b>{name}</b> беше премахнат като Администратор.</string>
     <string name="adminRemovedUserMultiple"><b>{name}</b> и <b>{count} други</b> бяха премахнати като администратори.</string>
     <string name="adminRemovedUserOther"><b>{name}</b> и <b>{other_name}</b> бяха премахнати като администратори.</string>
+    <plurals name="adminSelected">
+        <item quantity="one">Избран е %1$d администратор</item>
+        <item quantity="other">Избрани са %1$d администратора</item>
+    </plurals>
+    <plurals name="adminSendingPromotion">
+        <item quantity="one">Изпращане на администраторско повишение</item>
+        <item quantity="other">Изпращане на администраторски повишения</item>
+    </plurals>
     <string name="adminSettings">Администраторски настройки</string>
     <string name="adminTwoPromotedToAdmin"><b>{name}</b> и <b>{other_name}</b> бяха повишени в Администратор.</string>
     <string name="andMore">+{count}</string>
     <string name="anonymous">Анонимен</string>
+    <string name="appIcon">Икона на приложението</string>
+    <string name="appIconAndNameSelectionTitle">Икона и име</string>
+    <string name="appIconSelectionTitle">Икона</string>
+    <string name="appearanceAutoDarkMode">Автоматичен тъмен режим</string>
     <string name="appearanceHideMenuBar">Скрий лентата с менюта</string>
     <string name="appearanceLanguage">Език</string>
     <string name="appearanceLanguageDescription">Изберете езиковите настройки за Session. Session ще се рестартира при промяна на езиковите настройки.</string>
@@ -158,6 +174,7 @@
     <string name="cameraErrorNotFound">Не е открита камера</string>
     <string name="cameraErrorUnavailable">Камерата е недостъпна.</string>
     <string name="cameraGrantAccess">Дайте достъп до камерата</string>
+    <string name="cameraGrantAccessDenied">Session се нуждае от достъп до камерата, за да прави снимки и видеота, но достъпът е бил окончателно отказан. Моля, продължете до настройките на приложението, изберете \"Разрешения\" и активирайте \"Камера\".</string>
     <string name="cameraGrantAccessDescription">Session се нуждае от достъп до камерата, за да заснема снимки и видео, и да сканира QR кодове.</string>
     <string name="cameraGrantAccessQr">Session се нуждае от достъп до камерата, за да сканира QR кодове</string>
     <string name="cancel">Отказ</string>
@@ -213,6 +230,10 @@
     <string name="contactDeleteDescription">Сигурен ли/ли сте, че искате да изтриете <b>{name}</b> от контактите си? Новите съобщения от <b>{name}</b> ще се получат като заявки за съобщения.</string>
     <string name="contactNone">Все още нямате контакти</string>
     <string name="contactSelect">Избери контакти</string>
+    <plurals name="contactSelected">
+        <item quantity="one">Избран е %1$d контакт</item>
+        <item quantity="other">Избрани са %1$d контакта</item>
+    </plurals>
     <string name="contactUserDetails">Детайли за потребителя</string>
     <string name="contentDescriptionCamera">Камера</string>
     <string name="contentDescriptionChooseConversationType">Изберете действие за започване на разговор</string>
@@ -232,11 +253,16 @@
     <string name="conversationsDeleted">Разговорът е изтрит</string>
     <string name="conversationsEmpty">Няма съобщения в {conversation_name}.</string>
     <string name="conversationsEnter">Въведете ключ</string>
+    <string name="conversationsEnterNewLine">ШИФТ + ЕНТЪР изпраща съобщението,
+ЕНТЪР започва нов параграф.</string>
+    <string name="conversationsEnterSends">ENTER изпраща съобщение, SHIFT + ENTER започва нов ред.</string>
     <string name="conversationsGroups">Групи</string>
     <string name="conversationsMessageTrimming">Съкращаване на съобщенията</string>
     <string name="conversationsMessageTrimmingTrimCommunities">Подрязване на Общности</string>
+    <string name="conversationsMessageTrimmingTrimCommunitiesDescription">Автоматично изтриване на съобщения, по-стари от 6 месеца, в общности с над 2000 съобщения.</string>
     <string name="conversationsNew">Нов разговор</string>
     <string name="conversationsNone">Вие нямате никакви разговори досега</string>
+    <string name="conversationsSendWithEnterKey">Изпращане с Enter</string>
     <string name="conversationsSendWithEnterKeyDescription">Натискането на клавиша Enter ще изпрати съобщение вместо да започне нов ред.</string>
     <string name="conversationsSettingsAllMedia">Виж всички файлове</string>
     <string name="conversationsSpellCheck">Проверка на правописа</string>
@@ -246,6 +272,7 @@
     <string name="copy">Копиране</string>
     <string name="create">Създай</string>
     <string name="cut">Изрязване</string>
+    <string name="databaseErrorGeneric">Възникна грешка в базата данни.\n\nИзнесете журналите на приложението си, за да ги споделите за отстраняване на проблема. Ако това е неуспешно, преинсталирайте Session и възстановете акаунта си.</string>
     <string name="databaseErrorTimeout">Забелязахме, че стартирането на Session отнема много време.\n\nМожете да продължите да чакате, да експортирате дневници на устройството си, за да ги споделите за отстраняване на неизправности, или да опитате да рестартирате Session.</string>
     <string name="databaseErrorUpdate">Вашата база данни на приложението е несъвместима с тази версия на Session. Инсталирайте повторно приложението и възстановете своя акаунт, за да генерирате нова база данни и да продължите да използвате Session.\n\nВнимание: Това ще доведе до загуба на всички съобщения и прикачени файлове по-стари от две седмици.</string>
     <string name="databaseOptimizing">Опресняване на базата данни</string>
@@ -267,9 +294,21 @@
     <string name="deleteAfterLegacyGroupsGroupCreation">Моля, изчакайте, докато групата се създаде...</string>
     <string name="deleteAfterLegacyGroupsGroupUpdateErrorTitle">Неуспешно обновяване на групата</string>
     <string name="deleteAfterMessageDeletionStandardisationMessageDeletionForbidden">Нямате право да изтривате съобщенията на другите</string>
+    <plurals name="deleteAttachments">
+        <item quantity="one">Изтриване на избрания прикачен файл</item>
+        <item quantity="other">Изтриване на избраните прикачени файлове</item>
+    </plurals>
+    <plurals name="deleteAttachmentsDescription">
+        <item quantity="one">Сигурни ли сте, че искате да изтриете избрания прикачен файл? Съобщението, свързано с прикачения файл, също ще бъде изтрито.</item>
+        <item quantity="other">Сигурни ли сте, че искате да изтриете избраните прикачени файлове? Съобщението, свързано с прикачените файлове, също ще бъде изтрито.</item>
+    </plurals>
     <plurals name="deleteMessage">
         <item quantity="one">Изтрий съобщението</item>
         <item quantity="other">Изтрий съобщенията</item>
+    </plurals>
+    <plurals name="deleteMessageConfirm">
+        <item quantity="one">Сигурни ли сте, че искате да изтриете това съобщение?</item>
+        <item quantity="other">Сигурни ли сте, че искате да изтриете тези съобщения?</item>
     </plurals>
     <plurals name="deleteMessageDeleted">
         <item quantity="one">Съобщението е изтрито</item>
@@ -277,6 +316,10 @@
     </plurals>
     <string name="deleteMessageDeletedGlobally">Това съобщение беше изтрито</string>
     <string name="deleteMessageDeletedLocally">Това съобщение беше изтрито на това устройство</string>
+    <plurals name="deleteMessageDescriptionDevice">
+        <item quantity="one">Сигурни ли сте, че искате да изтриете това съобщение единствено от това устройство?</item>
+        <item quantity="other">Сигурни ли сте, че искате да изтриете тези съобщение единствено от това устройство?</item>
+    </plurals>
     <string name="deleteMessageDescriptionEveryone">Сигурни ли сте, че желате това съобщение да бъде изтрито за всички участници?</string>
     <string name="deleteMessageDeviceOnly">Изтрий само на това устройство</string>
     <string name="deleteMessageDevicesAll">Изтрий на всички мои устройства</string>
@@ -284,6 +327,10 @@
     <plurals name="deleteMessageFailed">
         <item quantity="one">Неуспешно изтриване на съобщение</item>
         <item quantity="other">Неуспешно изтриване на съобщения</item>
+    </plurals>
+    <plurals name="deleteMessageNoteToSelfWarning">
+        <item quantity="one">Съобщението не може да бъде изтрито от всички Ваши устройства</item>
+        <item quantity="other">Някои от избраните съобщения не могат да бъдат изтрити от всички Ваши устройства</item>
     </plurals>
     <plurals name="deleteMessageWarning">
         <item quantity="one">Съобщението не може да бъде изтрито за всички</item>
@@ -372,6 +419,7 @@
     <string name="failures">Грешки</string>
     <string name="file">Файл</string>
     <string name="files">Файлове</string>
+    <string name="followSystemSettings">Следвай системните настройки.</string>
     <string name="from">От:</string>
     <string name="fullScreenToggle">Превключване на пълен екран</string>
     <string name="gif">GIF</string>
@@ -381,6 +429,7 @@
     <string name="groupCreate">Създай група</string>
     <string name="groupCreateErrorNoMembers">Моля, изберете поне още един член на групата.</string>
     <string name="groupDelete">Изтрий групата</string>
+    <string name="groupDeleteDescription">Сигурни ли сте, че искате да изтриете <b>{group_name}</b>?\n\nТова ще премахне всички членове и ще изтрие цялото съдържание на групата.</string>
     <string name="groupDescriptionEnter">Въведете някакво описание на групата</string>
     <string name="groupDisplayPictureUpdated">Снимката на групата е обновена.</string>
     <string name="groupEdit">Редактирай групата</string>
@@ -393,6 +442,10 @@
     <string name="groupInviteFailedMultiple">Неуспешно поканване на {name} и {count} други в {group_name}</string>
     <string name="groupInviteFailedTwo">Неуспешно поканване на {name} и {other_name} в {group_name}</string>
     <string name="groupInviteFailedUser">Неуспешно поканване на {name} в {group_name}</string>
+    <plurals name="groupInviteSending">
+        <item quantity="one">Изпращане на покана</item>
+        <item quantity="other">Изпращане на покани</item>
+    </plurals>
     <string name="groupInviteSent">Поканата изпратена</string>
     <string name="groupInviteSuccessful">Поканата в групата е успешна</string>
     <string name="groupInviteVersion">Потребителите трябва да имат последната версия, за да получават покани</string>
@@ -413,6 +466,7 @@
     <string name="groupMemberNewMultiple"><b>{name}</b> и <b>{count} други</b> бяха поканени да се присъединят към групата.</string>
     <string name="groupMemberNewTwo"><b>{name}</b> и <b>{other_name}</b> бяха поканени да се присъединят към групата.</string>
     <string name="groupMemberNewYouHistoryMultiple"><b>Вие</b> и <b>{count} други</b> бяхте поканени да се присъедините към групата. История на чатовете беше споделена.</string>
+    <string name="groupMemberNewYouHistoryTwo"><b>Вие</b> и <b>{other_name}</b> бяхте поканени да се присъедините към групата. Историята на чата беше споделена.</string>
     <string name="groupMemberYouLeft"><b>Вие</b> напуснахте групата.</string>
     <string name="groupMembers">Членове на групата</string>
     <string name="groupMembersNone">Няма други членове в тази група.</string>
@@ -422,10 +476,12 @@
     <string name="groupNameEnterShorter">Моля, въведете по-кратко име на групата.</string>
     <string name="groupNameNew">Името на групата вече е {group_name}.</string>
     <string name="groupNameUpdated">Името на групата е обновено.</string>
+    <string name="groupNameVisible">Всички членове виждат името на групата.</string>
     <string name="groupNoMessages">Нямате съобщения от <b>{group_name}</b>. Изпратете съобщение, за да започнете разговор!</string>
     <string name="groupOnlyAdmin">Вие сте единственият администратор в <b>{group_name}</b>.\n\nЧленовете и настройките на групата не могат да бъдат променяни без администратор.</string>
     <string name="groupPromotedYou"><b>Вие</b> бяхте повишен в Администратор.</string>
     <string name="groupPromotedYouMultiple"><b>Вие</b> и <b>{count} други</b> бяхте повишени в Администратор.</string>
+    <string name="groupPromotedYouTwo"><b>Вие</b> и <b>{other_name}</b> бяхте повишени в Администратор.</string>
     <string name="groupRemoveDescription">Искате ли да отстраните <b>{name}</b> от <b>{group_name}</b>?</string>
     <string name="groupRemoveDescriptionMultiple">Искате ли да отстраните <b>{name}</b> и <b>{count} други</b> от <b>{group_name}</b>?</string>
     <string name="groupRemoveDescriptionTwo">Искате ли да отстраните <b>{name}</b> и <b>{other_name}</b> от <b>{group_name}</b>?</string>
@@ -441,6 +497,7 @@
     <string name="groupRemovedMultiple"><b>{name}</b> и още <b>{count} други</b> бяха премахнати от групата.</string>
     <string name="groupRemovedTwo"><b>{name}</b> и <b>{other_name}</b> са премахнати от групата.</string>
     <string name="groupRemovedYou">Бяхте премахнат от <b>{group_name}</b>.</string>
+    <string name="groupRemovedYouGeneral">Премахнаха те от групата.</string>
     <string name="groupRemovedYouMultiple"><b>Вие</b> и <b>{count} други</b> бяхте премахнати от групата.</string>
     <string name="groupRemovedYouTwo"><b>Вие</b> и <b>{other_name}</b> бяхте премахнати от групата.</string>
     <string name="groupSetDisplayPicture">Задаване на профилна снимка на групата</string>
@@ -448,10 +505,12 @@
     <string name="groupUpdated">Групата е обновена</string>
     <string name="helpFAQ">ЧЗВ</string>
     <string name="helpHelpUsTranslateSession">Помогни ни да преведем Session</string>
+    <string name="helpReportABug">Докладвайте за грешка</string>
     <string name="helpReportABugDescription">Споделете някои детайли, за да ни помогнете да разрешим вашия проблем. Експортирайте вашите логове и след това качете файла чрез поддръжката на Session.</string>
     <string name="helpReportABugExportLogs">Експортиране на дневници</string>
     <string name="helpReportABugExportLogsDescription">Експортирайте своите дневници, след което качете файла чрез Help Desk на Session.</string>
     <string name="helpReportABugExportLogsSaveToDesktop">Запази на работния плот</string>
+    <string name="helpReportABugExportLogsSaveToDesktopDescription">Запазете този файл, след което го споделете с разработчиците на Session.</string>
     <string name="helpSupport">Поддръжка</string>
     <string name="helpWedLoveYourFeedback">Желаем вашата обратна връзка</string>
     <string name="hide">Скрий</string>
@@ -461,6 +520,22 @@
     <string name="incognitoKeyboardDescription">Заявете инкогнито режим, ако е наличен. В зависимост от клавиатурата, която използвате, вашата клавиатура може да пренебрегне тази заявка.</string>
     <string name="info">Информация</string>
     <string name="invalidShortcut">Невалидена заобиколна пътя</string>
+    <plurals name="inviteContactsPlural">
+        <item quantity="one">Поканете контакта</item>
+        <item quantity="other">Поканете контактите</item>
+    </plurals>
+    <plurals name="inviteFailed">
+        <item quantity="one">Поканата бе неуспешна</item>
+        <item quantity="other">Поканите бяха неуспешни</item>
+    </plurals>
+    <plurals name="inviteFailedDescription">
+        <item quantity="one">Поканата не успя да се изпрати. Искате ли да опитате отново?</item>
+        <item quantity="other">Поканите не успяха да се изпратят. Искате ли да опитате отново?</item>
+    </plurals>
+    <plurals name="inviteMembers">
+        <item quantity="one">Поканете член</item>
+        <item quantity="other">Поканете членове</item>
+    </plurals>
     <string name="join">Присъединяване</string>
     <string name="later">По-късно</string>
     <string name="learnMore">Научи повече</string>
@@ -496,6 +571,10 @@
     <string name="lockAppUnlocked">Програмата Session е отключена</string>
     <string name="max">Максимално</string>
     <string name="media">Медия</string>
+    <plurals name="memberSelected">
+        <item quantity="one">Избран е %1$d член</item>
+        <item quantity="other">Избрани са %1$d членове</item>
+    </plurals>
     <plurals name="members">
         <item quantity="one">%1$d члена</item>
         <item quantity="other">%1$d члена</item>
@@ -535,6 +614,10 @@
         <item quantity="one">Имате ново съобщение.</item>
         <item quantity="other">Имате %1$d нови съобщения.</item>
     </plurals>
+    <plurals name="messageNewYouveGotGroup">
+        <item quantity="one">Имате ново съобщение в %1$s.</item>
+        <item quantity="other">Имате %1$d нови съобщения в %2$s.</item>
+    </plurals>
     <string name="messageReplyingTo">Отговор до</string>
     <string name="messageRequestGroupInvite"><b>{name}</b> ви покани да се присъедините към <b>{group_name}</b>.</string>
     <string name="messageRequestGroupInviteDescription">Изпращането на съобщение до тази група автоматично ще приеме поканата за група.</string>
@@ -563,9 +646,15 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Гласово съобщение</string>
     <string name="messages">Съобщения</string>
     <string name="minimize">Минимизиране</string>
+    <plurals name="modalMessageCharacterDisplayDescription">
+        <item quantity="one">Съобщенията имат ограничение от %1$s знака. Остава ви %2$d знак.</item>
+        <item quantity="other">Съобщенията имат ограничение от %1$s знака. Остават ви %2$d знака.</item>
+    </plurals>
+    <string name="modalMessageCharacterTooLongTitle">Съобщението е твърде дълго</string>
     <string name="next">Нататък</string>
     <string name="nicknameDescription">Изберете прякор за <b>{name}</b>. Това ще се появи при вас в личните и груповите разговори.</string>
     <string name="nicknameEnter">Въведете псевдоним</string>
+    <string name="nicknameErrorShorter">Въведете по-кратък псевдоним</string>
     <string name="nicknameRemove">Премахване на прякор</string>
     <string name="nicknameSet">Задаване на прякор</string>
     <string name="no">Не</string>
@@ -639,17 +728,24 @@
     <string name="open">Отвори</string>
     <string name="other">Друг</string>
     <string name="passwordChange">Смяна на парола</string>
+    <string name="passwordChangeShortDescription">Сменете паролата, изисквана за отключване на Session.</string>
+    <string name="passwordChangedDescriptionToast">Паролата Ви бе променена. Моля, пазете я на сигурно място.</string>
     <string name="passwordConfirm">Потвърди парола</string>
+    <string name="passwordCreate">Създаване на парола</string>
     <string name="passwordCurrentIncorrect">Вашата текуща парола е неправилна.</string>
     <string name="passwordEnter">Въведете парола</string>
     <string name="passwordEnterCurrent">Моля, въведете текущата си парола</string>
     <string name="passwordEnterNew">Моля, въведете новата си парола</string>
     <string name="passwordError">Паролата трябва да съдържа само букви, цифри и символи</string>
+    <string name="passwordErrorLength">Паролата трябва да бъде между {min} и {max} символа</string>
     <string name="passwordErrorMatch">Паролите не съвпадат</string>
     <string name="passwordFailed">Неуспешно задаване на паролата</string>
     <string name="passwordIncorrect">Грешна парола</string>
     <string name="passwordRemove">Премахване на парола</string>
+    <string name="passwordRemovedDescriptionToast">Паролата Ви бе премахната.</string>
     <string name="passwordSet">Задаване на парола</string>
+    <string name="passwordSetDescriptionToast">Паролата Ви бе зададена. Моля, пазете я на сигурно място.</string>
+    <string name="passwordSetShortDescription">Изискване на парола за отключване на Session при стартиране.</string>
     <string name="paste">Поставяне</string>
     <string name="permissionMusicAudioDenied">Session се нуждае от достъп до музика и аудио, за да може да изпращате файлове, музика и аудио, но достъпът е бил отказан постоянен. Отидете в Настройки → Разрешения и включете \"Музика и аудио\".</string>
     <string name="permissionsAppleMusic">Session се нуждае от Apple Music, за да възпроизведе конкретните прикачени файлове.</string>
@@ -658,6 +754,7 @@
     <string name="permissionsCameraDenied">Session се нуждае от достъп до камерата, за да може да прави снимки и видеа, но достъпът е бил отказан постоянен. Отидете в Настройки → Разрешения и включете \"Камера\".</string>
     <string name="permissionsFaceId">Функцията за заключване на екрана в Session използва Face ID.</string>
     <string name="permissionsKeepInSystemTray">Задръж в системната лента</string>
+    <string name="permissionsKeepInSystemTrayDescription">Session продължава да работи във фонов режим, когато затворите прозореца.</string>
     <string name="permissionsLibrary">Session се нуждае от права за достъп до вашите албуми със снимки. Можете да го разрешите в настройките на самата операционна система iOS.</string>
     <string name="permissionsMicrophone">Микрофон</string>
     <string name="permissionsMicrophoneAccessRequired">Session се нуждае от достъп до микрофона, за да прави обаждания и изпраща аудио съобщения, но достъпът е бил окончателно отказан. Натиснете настройки → Разрешения и включете \"Микрофон\".</string>
@@ -676,9 +773,21 @@
     <string name="pinUnpin">Откачи</string>
     <string name="pinUnpinConversation">Откачване на разговор</string>
     <string name="preview">Преглед</string>
+    <plurals name="proBadgesSent">
+        <item quantity="one">Изпратен %1$s Pro значка</item>
+        <item quantity="other">Изпратени %1$s Pro значки</item>
+    </plurals>
     <plurals name="proGroupsUpgraded">
         <item quantity="one">%1$s подобрена група</item>
         <item quantity="other">%1$s подобрени групи</item>
+    </plurals>
+    <plurals name="proLongerMessagesSent">
+        <item quantity="one">Изпратено е %1$s по-дълго съобщение</item>
+        <item quantity="other">Изпратени са %1$s по-дълги съобщения</item>
+    </plurals>
+    <plurals name="proPinnedConversations">
+        <item quantity="one">%1$s Закачен разговор</item>
+        <item quantity="other">%1$s Закачени разговора</item>
     </plurals>
     <string name="profile">Профил</string>
     <string name="profileDisplayPicture">Профилна снимка</string>
@@ -687,6 +796,18 @@
     <string name="profileDisplayPictureSizeError">Моля, изберете по-малък файл.</string>
     <string name="profileErrorUpdate">Неуспешно обновяване на профила.</string>
     <string name="promote">Промоция</string>
+    <plurals name="promoteMember">
+        <item quantity="one">Повишете члена</item>
+        <item quantity="other">Повишете членовете</item>
+    </plurals>
+    <plurals name="promotionFailed">
+        <item quantity="one">Повишението бе неуспешно</item>
+        <item quantity="other">Повишенията бяха неуспешни</item>
+    </plurals>
+    <plurals name="promotionFailedDescription">
+        <item quantity="one">Повишението не успя да се приложи. Искате ли да опитате отново?</item>
+        <item quantity="other">Повишенията не успяха да се приложат. Искате ли да опитате отново?</item>
+    </plurals>
     <string name="qrCode">QR код</string>
     <string name="qrNotAccountId">Този QR код не съдържа идентификатор на акаунт</string>
     <string name="qrNotRecoveryPassword">Този QR код не съдържа възстановителна парола</string>
@@ -710,15 +831,52 @@
     <string name="recoveryPasswordExplanation">За да заредите акаунта си, въведете вашата възстановителна парола.</string>
     <string name="recoveryPasswordHidePermanently">Скрыть Пароль за Восстановление Постоянно</string>
     <string name="recoveryPasswordHidePermanentlyDescription1">Без вашата парола за възстановяване не можете да заредите акаунта си на нови устройства. \n\nСилно препоръчваме да запазите паролата си за възстановяване на сигурно и надеждно място, преди да продължите.</string>
+    <string name="recoveryPasswordHidePermanentlyDescription2">Сигурни ли сте, че искате да скриете своята парола за възстановяване за постоянно на това устройство?\n\nТова действие не може да бъде отменено.</string>
     <string name="recoveryPasswordHideRecoveryPassword">Скрыть Пароль за Восстановление</string>
     <string name="recoveryPasswordHideRecoveryPasswordDescription">Перманентно скриване на възстановителната парола на това устройство.</string>
     <string name="recoveryPasswordRestoreDescription">Въведете паролата за възстановяване, за да заредите своя профил. Ако не сте я запазили, може да я намерите в настройките на приложението.</string>
     <string name="recoveryPasswordWarningSendDescription">Това е вашата възстановителна парола. Ако я изпратите на някого, той ще има пълен достъп до вашия акаунт.</string>
     <string name="redo">Вернуть</string>
+    <plurals name="remainingCharactersTooltip">
+        <item quantity="one">Остава %1$d знак</item>
+        <item quantity="other">Остават %1$d знака</item>
+    </plurals>
     <string name="remove">Премахни</string>
+    <plurals name="removeMember">
+        <item quantity="one">Премахване на члена</item>
+        <item quantity="other">Премахване на членовете</item>
+    </plurals>
+    <plurals name="removeMemberLowercase">
+        <item quantity="one">Премахване на члена</item>
+        <item quantity="other">Премахване на членовете</item>
+    </plurals>
+    <plurals name="removeMemberMessages">
+        <item quantity="one">Премахване на член и неговите съобщения</item>
+        <item quantity="other">Премахване на членове и техните съобщения</item>
+    </plurals>
     <string name="removePasswordFail">Неуспешно премахване на парола</string>
+    <plurals name="removingMember">
+        <item quantity="one">Премахване на члена</item>
+        <item quantity="other">Премахване на членовете</item>
+    </plurals>
     <string name="reply">Отговор</string>
     <string name="resend">Повторно изпращане</string>
+    <plurals name="resendInvite">
+        <item quantity="one">Изпратете повторно поканата</item>
+        <item quantity="other">Изпратете повторно поканите</item>
+    </plurals>
+    <plurals name="resendPromotion">
+        <item quantity="one">Изпратете отново повишението</item>
+        <item quantity="other">Изпратете отново повишенията</item>
+    </plurals>
+    <plurals name="resendingInvite">
+        <item quantity="one">Повторно изпращане на поканата</item>
+        <item quantity="other">Повторно изпращане на поканите</item>
+    </plurals>
+    <plurals name="resendingPromotion">
+        <item quantity="one">Повторно изпращане на повишението</item>
+        <item quantity="other">Повторно изпращане на повишенията</item>
+    </plurals>
     <string name="resolving">Зареждане на информация за държавите...</string>
     <string name="restart">Рестартирай</string>
     <string name="resync">Ресинхронизиране</string>
@@ -748,6 +906,10 @@
     <string name="selectAll">Избери всичко</string>
     <string name="send">Изпращане</string>
     <string name="sending">Изпращане</string>
+    <plurals name="sendingPromotion">
+        <item quantity="one">Изпращане на повишение</item>
+        <item quantity="other">Изпращане на повишението</item>
+    </plurals>
     <string name="sent">Изпратено:</string>
     <string name="sessionAppearance">Външен вид</string>
     <string name="sessionClearData">Изчистване на данните</string>
@@ -788,6 +950,7 @@
     <string name="updateError">Не може да се актуализира</string>
     <string name="updateErrorDescription">Session не успешна актуализация. Моля, отидете на https://getsession.org/download и инсталирайте новата версия, която ще намерите там. Моля свържете се с нашия отдел по поддръжка, за да ни уведомите за този проблем.</string>
     <string name="updateNewVersion">Налична е нова версия на Session, докоснете за обновление.</string>
+    <string name="updateNewVersionDescription">Налична е нова версия ({version}) на Session.</string>
     <string name="updateReleaseNotes">Отворете бележките за изданието</string>
     <string name="updateSession">По-нова версия на Session</string>
     <string name="updateVersion">Версия {version}</string>

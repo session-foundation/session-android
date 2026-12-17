@@ -495,6 +495,23 @@ fun DebugMenu(
                 )
             }
 
+            DebugCell("Interfold announcement") {
+                DebugSwitchRow(
+                    text = "Force Interfold announcement",
+                    checked = uiState.forceInterfoldAnnouncement,
+                    onCheckedChange = {
+                        sendCommand(DebugMenuViewModel.Commands.ForceInterfoldAnnouncement(it))
+                    }
+                )
+                SlimFillButtonRect(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = "Reset shown state",
+                    onClick = {
+                        sendCommand(DebugMenuViewModel.Commands.ResetInterfoldAnnouncement)
+                    }
+                )
+            }
+
             // Fake contacts
             DebugCell("Generate fake contacts") {
                 var prefix by remember { mutableStateOf("User-") }
@@ -969,6 +986,7 @@ fun PreviewDebugMenu() {
                 hasCopiedDonationURLDebug = "",
                 seenDonateCTAAmountDebug = "",
                 forceDonationCTADebug = "",
+                forceInterfoldAnnouncement = false,
                 firstInstall = "",
                 userConvoV3 = false,
             ),

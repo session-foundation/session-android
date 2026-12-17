@@ -555,6 +555,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} ข้อความเสียง</string>
     <string name="messages">ข้อความ</string>
     <string name="minimize">ย่อลง</string>
+    <string name="modalMessageCharacterTooLongTitle">ข้อความยาวเกินไป</string>
     <string name="next">ถัดไป</string>
     <string name="nicknameDescription">เลือกชื่อเล่นสำหรับ <b>{name}</b> จะปรากฏในการสนทนาหนึ่งต่อหนึ่งและกลุ่ม</string>
     <string name="nicknameEnter">ป้อนชื่อเล่น</string>
