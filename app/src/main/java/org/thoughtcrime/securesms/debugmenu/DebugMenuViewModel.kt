@@ -57,6 +57,7 @@ import org.thoughtcrime.securesms.tokenpage.TokenPageNotificationManager
 import org.thoughtcrime.securesms.ui.UINavigator
 import org.thoughtcrime.securesms.util.ClearDataUtils
 import org.thoughtcrime.securesms.util.DateUtils
+import org.thoughtcrime.securesms.util.InterfoldAnnouncementManager
 import java.time.ZonedDateTime
 
 
@@ -79,6 +80,7 @@ class DebugMenuViewModel @AssistedInject constructor(
     private val dateUtils: DateUtils,
     private val loginStateRepository: LoginStateRepository,
     private val preferenceStorage: PreferenceStorage,
+    private val interfoldAnnouncementManager: InterfoldAnnouncementManager,
     subscriptionManagers: Set<@JvmSuppressWildcards SubscriptionManager>,
 ) : ViewModel() {
     private val TAG = "DebugMenu"
@@ -149,6 +151,7 @@ class DebugMenuViewModel @AssistedInject constructor(
             hasCopiedDonationURLDebug = textSecurePreferences.hasCopiedDonationURLDebug() ?: NOT_SET,
             seenDonateCTAAmountDebug = textSecurePreferences.seenDonationCTAAmountDebug() ?: NOT_SET,
             forceDonationCTADebug = textSecurePreferences.forceDonationCTADebug() ?: NOT_SET,
+            forceInterfoldAnnouncement = preferenceStorage[InterfoldAnnouncementManager.FORCE_DEBUG],
             userConvoV3 = preferenceStorage[useConvoV3]
         )
     )
@@ -515,6 +518,16 @@ class DebugMenuViewModel @AssistedInject constructor(
                 }
             }
 
+            is Commands.ForceInterfoldAnnouncement -> {
+                preferenceStorage[InterfoldAnnouncementManager.FORCE_DEBUG] = command.force
+                _uiState.update { it.copy(forceInterfoldAnnouncement = command.force) }
+            }
+
+            is Commands.ResetInterfoldAnnouncement -> {
+                interfoldAnnouncementManager.resetForDebug()
+                Toast.makeText(context, "Interfold announcement reset", Toast.LENGTH_SHORT).show()
+            }
+
             is Commands.UseConvoV3 -> {
                 preferenceStorage[useConvoV3] = command.use
                 _uiState.update {
@@ -650,6 +663,7 @@ class DebugMenuViewModel @AssistedInject constructor(
         val hasCopiedDonationURLDebug: String,
         val seenDonateCTAAmountDebug: String,
         val forceDonationCTADebug: String,
+        val forceInterfoldAnnouncement: Boolean,
         val userConvoV3: Boolean
     )
 
@@ -745,6 +759,8 @@ class DebugMenuViewModel @AssistedInject constructor(
         data class SetDebugDonationCTAViews(val value: String) : Commands()
         data class SetDebugForceDonationCTA(val value: String) : Commands()
         data class UseConvoV3(val use: Boolean) : Commands()
+        data class ForceInterfoldAnnouncement(val force: Boolean) : Commands()
+        data object ResetInterfoldAnnouncement : Commands()
     }
 
     companion object {

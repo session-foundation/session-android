@@ -65,6 +65,7 @@ import org.thoughtcrime.securesms.ui.isWhitelistedFromDoze
 import org.thoughtcrime.securesms.util.DateUtils
 import org.thoughtcrime.securesms.util.DonationManager
 import org.thoughtcrime.securesms.util.DonationManager.Companion.URL_DONATE
+import org.thoughtcrime.securesms.util.InterfoldAnnouncementManager
 import org.thoughtcrime.securesms.util.UserProfileModalCommands
 import org.thoughtcrime.securesms.util.UserProfileModalData
 import org.thoughtcrime.securesms.util.UserProfileUtils
@@ -90,6 +91,7 @@ class HomeViewModel @Inject constructor(
     private val dateUtils: DateUtils,
     private val snodeClock: SnodeClock,
     private val donationManager: DonationManager,
+    private val interfoldAnnouncementManager: InterfoldAnnouncementManager,
     private val audioPlaybackManager: AudioPlaybackManager,
     private val openGroupManager: OpenGroupManager,
     private val sentMessageThreshold: SentMessageThreshold,
@@ -178,6 +180,11 @@ class HomeViewModel @Inject constructor(
 
     private var userProfileModalJob: Job? = null
     private var userProfileModalUtils: UserProfileUtils? = null
+
+    // Home shows at most one of the Interfold announcement and the donation CTA for the life of
+    // this view model. Without this, a later Pro status emission could open the other one as soon
+    // as the first is dismissed, or reopen one that the debug menu forces.
+    private var hasShownHomePrompt = false
 
     init {
         // The banner is checked again each time the conversation list changes, because sending a
@@ -299,9 +306,16 @@ class HomeViewModel @Inject constructor(
                     }
                 }
 
-                // check if we should display the donation CTA - unless we have a pro CTA already
-                if(!showExpiring && !showExpired && donationManager.shouldShowDonationCTA()){
-                    showDonationCTA()
+                // The announcement and the donation CTA wait while a Pro CTA is due, and the
+                // announcement takes priority over the donation CTA.
+                if(!showExpiring && !showExpired && !hasShownHomePrompt){
+                    if(interfoldAnnouncementManager.shouldShowAnnouncement()){
+                        hasShownHomePrompt = true
+                        _dialogsState.update { it.copy(interfoldAnnouncement = true) }
+                    } else if(donationManager.shouldShowDonationCTA()){
+                        hasShownHomePrompt = true
+                        showDonationCTA()
+                    }
                 }
             }
         }
@@ -456,6 +470,11 @@ class HomeViewModel @Inject constructor(
 
             is Commands.HideDonationCTADialog -> {
                 _dialogsState.update { it.copy(donationCTA = false) }
+            }
+
+            is Commands.HideInterfoldAnnouncement -> {
+                interfoldAnnouncementManager.onAnnouncementDismissed()
+                _dialogsState.update { it.copy(interfoldAnnouncement = false) }
             }
 
             is Commands.OnDonationLinkClicked -> {
@@ -616,6 +635,7 @@ class HomeViewModel @Inject constructor(
         val proExpiredCTA: Boolean = false,
         val showSimpleDialog: SimpleDialogData? = null,
         val donationCTA: Boolean = false,
+        val interfoldAnnouncement: Boolean = false,
         val urlDialog: LinkType? = null,
     )
 
@@ -649,6 +669,7 @@ class HomeViewModel @Inject constructor(
         data object HideExpiredCTADialog : Commands
         data object OnDonationLinkClicked : Commands
         data object HideDonationCTADialog : Commands
+        data object HideInterfoldAnnouncement : Commands
         data object HideUserProfileModal : Commands
         data object HideUrlDialog : Commands
         data class ShowUrlDialog(val linkType: LinkType) : Commands
