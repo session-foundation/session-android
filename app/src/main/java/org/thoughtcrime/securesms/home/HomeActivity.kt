@@ -100,7 +100,6 @@ import org.thoughtcrime.securesms.preferences.prosettings.ProSettingsActivity
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.qa.QaLaunchConfig
 import org.thoughtcrime.securesms.recoverypassword.RecoveryPasswordActivity
-import org.thoughtcrime.securesms.reviews.InAppReviewManager
 import org.thoughtcrime.securesms.showSessionDialog
 import org.thoughtcrime.securesms.tokenpage.TokenPageNotificationManager
 import org.thoughtcrime.securesms.ui.LatchedAnimatedVisibility
@@ -153,7 +152,6 @@ class HomeActivity : ScreenLockActionBarActivity(),
 
     @Inject lateinit var dateUtils: DateUtils
     @Inject lateinit var openGroupManager: OpenGroupManager
-    @Inject lateinit var inAppReviewManager: InAppReviewManager
     @Inject lateinit var proStatusManager: ProStatusManager
     @Inject lateinit var recipientRepository: RecipientRepository
     @Inject lateinit var avatarUtils: AvatarUtils
@@ -587,7 +585,7 @@ class HomeActivity : ScreenLockActionBarActivity(),
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 // The short delay lets this screen finish appearing before the prompt opens over it.
                 delay(1.seconds)
-                inAppReviewManager.requestReviewIfDue()
+                homeViewModel.requestAppReviewIfDue()
             }
         }
 
@@ -717,10 +715,13 @@ class HomeActivity : ScreenLockActionBarActivity(),
         }
 
         updateLegacyConfigView()
+
+        homeViewModel.onHomeVisitStarted()
     }
 
     override fun onPause() {
         super.onPause()
+        homeViewModel.onHomeVisitEnded()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

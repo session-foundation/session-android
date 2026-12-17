@@ -179,6 +179,22 @@ class InAppReviewManagerTest {
     }
 
     @Test
+    fun `nothing is requested while an unconfirmed Pro status already calls for a Pro CTA`() = runTest {
+        // Config says no CTA could fire, but the unconfirmed status would bring one once confirmed.
+        val ctaManager = proExpiryCTAManager(
+            status = expiredAgo(5.days),
+            refreshState = State.Loading,
+            configSaysCTACouldFire = false,
+        )
+        val fixture = Fixture(proExpiryCTAManager = ctaManager)
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
+        assertEquals(null, fixture.storedState)
+    }
+
+    @Test
     fun `a confirmed Pro status with no Pro CTA due does not hold back the review`() = runTest {
         // Config still says a CTA could fire, but the confirmed status settles that none will.
         val ctaManager = proExpiryCTAManager(status = expiringIn(30.days), configSaysCTACouldFire = true)

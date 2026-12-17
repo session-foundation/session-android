@@ -64,7 +64,15 @@ class ProExpiryCTAManager @Inject constructor(
         // Consistent with the iOS fix, which gates both variants above the switch.
         if (subscription.refreshState !is State.Success) return null
 
-        return when (val type = subscription.type) {
+        return ctaForStatus(subscription.type, now)
+    }
+
+    /**
+     * Returns the CTA that [status] calls for at [now], whether or not the status has been confirmed in
+     * this process, or null when neither is due or the due one has already been seen this cycle.
+     */
+    private fun ctaForStatus(status: ProStatus, now: Instant): CTA? {
+        return when (val type = status) {
             is ProStatus.Active.Expiring -> {
                 if (prefs.hasSeenProExpiring()) return null
                 val validUntil = type.renewingAt
@@ -115,19 +123,27 @@ class ProExpiryCTAManager @Inject constructor(
      *
      * Home waits for a confirmed status before it shows a CTA, and that confirmation can arrive after
      * another prompt has checked. So while the status is unconfirmed, a CTA counts as possible whenever
-     * config says one could fire, by the startup gate's test. When Pro is off no status is fetched, so
-     * no CTA can become due and this does not hold anything back.
+     * [couldCTABecomeDue] says so.
      */
     fun isCTADueOrRecent(duration: Duration): Boolean {
         if (wasCTAClosedWithin(duration)) return true
 
         val subscription = proStatusManager.proDataState.value
-        if (dueCTA(subscription, snodeClock.currentTime()) != null) return true
-
-        return proStatusManager.isPostPro() &&
-                subscription.refreshState !is State.Success &&
-                proStatusManager.couldHomeCTAFireFromConfig()
+        val now = snodeClock.currentTime()
+        return dueCTA(subscription, now) != null || couldCTABecomeDue(subscription, now)
     }
+
+    /**
+     * Returns whether a CTA that is not due now could still become due in this process, once the
+     * status in [subscription] is confirmed. That is the case while Pro is on, the status is
+     * unconfirmed, and either the unconfirmed status already calls for a CTA at [now] or config says
+     * one could fire, by the startup gate's test. When Pro is off no status is fetched, so this is
+     * always false. It may read config under its lock, so call it off the main thread.
+     */
+    fun couldCTABecomeDue(subscription: ProDataState, now: Instant): Boolean =
+        proStatusManager.isPostPro() &&
+                subscription.refreshState !is State.Success &&
+                (ctaForStatus(subscription.type, now) != null || proStatusManager.couldHomeCTAFireFromConfig())
 
     private fun wasCTAClosedWithin(duration: Duration): Boolean {
         val closedAt = prefStorage[CLOSED_AT]

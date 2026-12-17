@@ -44,22 +44,16 @@ class InAppReviewManager @Inject constructor(
      * request is recorded as made as soon as it is sent and is never made again.
      */
     suspend fun requestReviewIfDue() {
-        if (!claimRequest()) return
-
-        try {
-            storeReviewManager.requestReviewFlow()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to request the review flow", e)
-        }
+        if (claimRequest()) requestReviewFlow()
     }
 
     /**
      * Returns whether the review prompt is due, and if it is, records it as requested. The lock
-     * makes the check and the record one step, so two callers cannot both request the prompt.
+     * makes the check and the record one step, so two callers cannot both request the prompt. A
+     * caller that gets true must then call [requestReviewFlow], because the request is never made
+     * again.
      */
-    private suspend fun claimRequest(): Boolean = claimLock.withLock {
+    suspend fun claimRequest(): Boolean = claimLock.withLock {
         if (!storeReviewManager.supportsReviewFlow || hasBeenRequested()) return@withLock false
         if (!isInstalledLongEnough()) return@withLock false
         if (isDonationPromptDueOrRecent()) return@withLock false
@@ -73,6 +67,19 @@ class InAppReviewManager @Inject constructor(
         prefs.reviewState = InAppReviewState.DismissedForever
         Log.d(TAG, "Requesting the review flow")
         true
+    }
+
+    /**
+     * Asks the store to show its review prompt. A failure is logged and not retried.
+     */
+    suspend fun requestReviewFlow() {
+        try {
+            storeReviewManager.requestReviewFlow()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to request the review flow", e)
+        }
     }
 
     private fun isInstalledLongEnough(): Boolean =

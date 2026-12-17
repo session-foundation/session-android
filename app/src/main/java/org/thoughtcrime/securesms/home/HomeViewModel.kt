@@ -88,6 +88,7 @@ class HomeViewModel @Inject constructor(
     private val conversationRepository: ConversationRepository,
     private val proStatusManager: ProStatusManager,
     private val proExpiryCTAManager: ProExpiryCTAManager,
+    private val homePromptArbiter: HomePromptArbiter,
     private val upmFactory: UserProfileUtils.UserProfileUtilsFactory,
     private val recipientRepository: RecipientRepository,
     private val dateUtils: DateUtils,
@@ -183,11 +184,6 @@ class HomeViewModel @Inject constructor(
     private var userProfileModalJob: Job? = null
     private var userProfileModalUtils: UserProfileUtils? = null
 
-    // Home shows at most one of the Interfold announcement and the donation CTA for the life of
-    // this view model. Without this, a later Pro status emission could open the other one as soon
-    // as the first is dismissed, or reopen one that the debug menu forces.
-    private var hasShownHomePrompt = false
-
     init {
         // The banner is checked again each time the conversation list changes, because sending a
         // message is one of the things that changes it.
@@ -232,47 +228,13 @@ class HomeViewModel @Inject constructor(
         // observe subscription status
         viewModelScope.launch {
             proStatusManager.proDataState.collect { subscription ->
-                // Network time, because the CTA windows are measured against instants the backend
-                // supplied.
-                val now = snodeClock.currentTime()
-
-                var showExpiring: Boolean = false
-                var showExpired: Boolean = false
-
                 if(subscription.type is ProStatus.Active &&
                     (prefs.hasSeenProExpiring() || prefs.hasSeenProExpired())){
                     prefs.clearProExpiryView() // reset expiry view if the user is active again
-                } else when (val cta = proExpiryCTAManager.dueCTA(subscription, now)) {
-                    is ProExpiryCTAManager.CTA.Expiring -> {
-                        showExpiring = true
-                        _dialogsState.update { state ->
-                            state.copy(
-                                proExpiringCTA = ProExpiringCTA(
-                                    dateUtils.getExpiryString(cta.validUntil, now)
-                                )
-                            )
-                        }
-                    }
-                    ProExpiryCTAManager.CTA.Expired -> {
-                        showExpired = true
-                        _dialogsState.update { state ->
-                            state.copy(proExpiredCTA = true)
-                        }
-                    }
-                    null -> {}
+                    return@collect
                 }
 
-                // The announcement and the donation CTA wait while a Pro CTA is due, and the
-                // announcement takes priority over the donation CTA.
-                if(!showExpiring && !showExpired && !hasShownHomePrompt){
-                    if(interfoldAnnouncementManager.shouldShowAnnouncement()){
-                        hasShownHomePrompt = true
-                        _dialogsState.update { it.copy(interfoldAnnouncement = true) }
-                    } else if(donationManager.shouldShowDonationCTA()){
-                        hasShownHomePrompt = true
-                        showDonationCTA()
-                    }
-                }
+                showHomePrompt(homePromptArbiter.decide(subscription))
             }
         }
 
@@ -506,6 +468,69 @@ class HomeViewModel @Inject constructor(
                 Toast.makeText(context, R.string.communityErrorDescription, Toast.LENGTH_SHORT)
                     .show()
             }
+        }
+    }
+
+    /**
+     * Starts a visit to Home, for the prompts Home opens on its own. Call it each time Home is
+     * resumed.
+     */
+    fun onHomeVisitStarted() {
+        val state = _dialogsState.value
+        val openPrompt = when {
+            state.proExpiringCTA != null || state.proExpiredCTA -> HomePromptArbiter.Prompt.PRO_EXPIRY_CTA
+            state.interfoldAnnouncement -> HomePromptArbiter.Prompt.ANNOUNCEMENT
+            state.donationCTA -> HomePromptArbiter.Prompt.DONATION_CTA
+            else -> null
+        }
+        homePromptArbiter.onVisitStarted(openPrompt)
+
+        viewModelScope.launch {
+            showHomePrompt(homePromptArbiter.decide(proStatusManager.proDataState.value))
+        }
+    }
+
+    /**
+     * Ends the visit to Home started by [onHomeVisitStarted]. Call it each time Home is paused.
+     */
+    fun onHomeVisitEnded() {
+        homePromptArbiter.onVisitEnded()
+    }
+
+    /**
+     * Requests the store's review prompt if it is due and no other prompt has taken this visit to
+     * Home.
+     */
+    suspend fun requestAppReviewIfDue() {
+        homePromptArbiter.requestReviewIfDue()
+    }
+
+    private fun showHomePrompt(decision: HomePromptArbiter.Decision?) {
+        when (decision) {
+            is HomePromptArbiter.Decision.ShowProCTA -> when (val cta = decision.cta) {
+                is ProExpiryCTAManager.CTA.Expiring -> _dialogsState.update { state ->
+                    state.copy(
+                        proExpiringCTA = ProExpiringCTA(
+                            // Network time, because the CTA windows are measured against instants
+                            // the backend supplied.
+                            dateUtils.getExpiryString(cta.validUntil, snodeClock.currentTime())
+                        )
+                    )
+                }
+
+                ProExpiryCTAManager.CTA.Expired -> _dialogsState.update { state ->
+                    state.copy(proExpiredCTA = true)
+                }
+            }
+
+            // The announcement is recorded as seen when it is closed, not here.
+            HomePromptArbiter.Decision.ShowAnnouncement -> _dialogsState.update {
+                it.copy(interfoldAnnouncement = true)
+            }
+
+            HomePromptArbiter.Decision.ShowDonationCTA -> showDonationCTA()
+
+            null -> {}
         }
     }
 
