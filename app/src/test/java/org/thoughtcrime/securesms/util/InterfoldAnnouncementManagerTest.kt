@@ -12,6 +12,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.days
 
 @RunWith(JUnit4::class)
 class InterfoldAnnouncementManagerTest {
@@ -94,6 +95,19 @@ class InterfoldAnnouncementManagerTest {
         manager.resetForDebug()
 
         assertTrue(manager.shouldShowAnnouncement())
+    }
+
+    @Test
+    fun `the time the announcement was closed is kept until a debug reset`() {
+        val manager = manager(installedAt = start - TimeUnit.DAYS.toMillis(30))
+        assertFalse(manager.wasAnnouncementShownWithin(1.days))
+
+        manager.onAnnouncementDismissed()
+        manager.clock = { start + TimeUnit.HOURS.toMillis(23) }
+        assertTrue(manager.wasAnnouncementShownWithin(1.days))
+
+        manager.resetForDebug()
+        assertFalse(manager.wasAnnouncementShownWithin(1.days))
     }
 
     private fun manager(installedAt: Long, now: Long = start): InterfoldAnnouncementManager {

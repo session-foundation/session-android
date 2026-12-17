@@ -580,16 +580,14 @@ class HomeActivity : ScreenLockActionBarActivity(),
             }
         }
 
-        // Request the store's review prompt once a trigger has queued it and this screen is in front
+        // The review prompt is checked each time this screen comes to the front, so it can open as soon
+        // as it becomes due, for example on returning from the conversation where the user sent the
+        // message that made it due.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                inAppReviewManager.shouldRequestReview
-                    .filter { it }
-                    .collectLatest {
-                        // The short delay lets this screen finish appearing before the prompt opens over it.
-                        delay(1.seconds)
-                        inAppReviewManager.requestReviewIfPending()
-                    }
+                // The short delay lets this screen finish appearing before the prompt opens over it.
+                delay(1.seconds)
+                inAppReviewManager.requestReviewIfDue()
             }
         }
 
