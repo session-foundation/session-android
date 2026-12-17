@@ -575,6 +575,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Дуу Хүсэлт</string>
     <string name="messages">Мессежүүд</string>
     <string name="minimize">Багасгах</string>
+    <string name="modalMessageCharacterTooLongTitle">Зурвас хэт урт байна</string>
     <string name="next">Дараагийн</string>
     <string name="nicknameDescription"><b>{name}</b>-д зориулж хоч сонгоно уу. Энэ нь таны нэг ба бүлгийн ярианд харагдах болно.</string>
     <string name="nicknameEnter">Нэр оруулна уу</string>

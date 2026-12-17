@@ -561,6 +561,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Mesej Suara</string>
     <string name="messages">Mesej</string>
     <string name="minimize">Kecilkan</string>
+    <string name="modalMessageCharacterTooLongTitle">Mesej Terlalu Panjang</string>
     <string name="next">Seterusnya</string>
     <string name="nicknameDescription">Pilih nama panggilan untuk <b>{name}</b>. Ini akan muncul kepada anda dalam perbualan satu-satu dan kumpulan anda.</string>
     <string name="nicknameEnter">Masukkan nama samaran</string>

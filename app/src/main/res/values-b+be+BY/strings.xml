@@ -584,6 +584,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Галасавое паведамленне</string>
     <string name="messages">Паведамленні</string>
     <string name="minimize">Згарнуць</string>
+    <string name="modalMessageCharacterTooLongTitle">Паведамленне занадта доўгае</string>
     <string name="next">Далей</string>
     <string name="nicknameDescription">Абярыце мянушку для <b>{name}</b>. Гэтую мянушку будзеце бачыць толькі вы ў асабістых і групавых размовах.</string>
     <string name="nicknameEnter">Увядзіце псеўданім</string>

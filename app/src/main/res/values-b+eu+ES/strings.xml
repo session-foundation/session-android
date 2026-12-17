@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Ahots-mezua</string>
     <string name="messages">Mezuak</string>
     <string name="minimize">Minimizatu</string>
+    <string name="modalMessageCharacterTooLongTitle">Mezua luzeegia da</string>
     <string name="next">Hurrengoa</string>
     <string name="nicknameDescription">Choose a nickname for <b>{name}</b>. This will appear to you in your one-to-one and group conversations.</string>
     <string name="nicknameEnter">Sartu ezizena</string>

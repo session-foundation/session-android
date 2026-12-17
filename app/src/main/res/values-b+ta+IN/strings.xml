@@ -564,6 +564,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} குரல் செய்தி</string>
     <string name="messages">செய்திகள்</string>
     <string name="minimize">சிறிதாக்கு</string>
+    <string name="modalMessageCharacterTooLongTitle">செய்தி மிகவும் நீளமாக உள்ளது</string>
     <string name="next">அடுத்தது</string>
     <string name="nicknameDescription"><b>{name}</b> க்கு ஒரு பெயரைத் தேர்ந்தெடுக்கவும். இது உங்கள் ஒரே நோக்கத்தில் மற்றும் குழு உரையாடலில் நீங்கள் பார்க்கப்படும் பெயராக இருக்கும்.</string>
     <string name="nicknameEnter">புனைப்பெயரை உள்ளிடவும்</string>

@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} وائس پیغام</string>
     <string name="messages">Messages</string>
     <string name="minimize">Minimize</string>
+    <string name="modalMessageCharacterTooLongTitle">پیغام گوں دراز اِنت</string>
     <string name="next">گُدام</string>
     <string name="nicknameDescription">برای <b>{name}</b> یک کُرنا نام انتخاب کنے. ایں شما میں آپ ءَ یک به یک ءَ گروهیتی گفتگوئیں ظاہر ببت.</string>
     <string name="nicknameEnter">نک نیم درج بکنا</string>

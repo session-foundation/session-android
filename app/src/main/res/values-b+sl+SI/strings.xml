@@ -584,6 +584,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Glasovno sporočilo</string>
     <string name="messages">Sporočila</string>
     <string name="minimize">Pomanjšaj</string>
+    <string name="modalMessageCharacterTooLongTitle">Sporočilo je predolgo</string>
     <string name="next">Naslednje</string>
     <string name="nicknameDescription">Izberite vzdevek za <b>{name}</b>. To se bo prikazalo v vaših pogovorih ena-na-ena in skupinskih pogovorih.</string>
     <string name="nicknameEnter">Vnesite vzdevek</string>

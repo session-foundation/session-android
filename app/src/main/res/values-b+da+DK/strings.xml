@@ -658,6 +658,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Talebesked</string>
     <string name="messages">Beskeder</string>
     <string name="minimize">Minimér</string>
+    <string name="modalMessageCharacterTooLongTitle">Besked For Lang</string>
     <string name="next">Næste</string>
     <string name="nicknameDescription">Vælg et kælenavn for <b>{name}</b>. Dette vil blive vist for dig i din en-til-en samtaler og gruppekonversationer.</string>
     <string name="nicknameEnter">Indtast et kaldenavn</string>
@@ -835,6 +836,10 @@
     <string name="recoveryPasswordWarningSendDescription">Det her er din gendannelsessætning. Hvis du sender den til nogen vil de have fuld adgang til din konto.</string>
     <string name="recreateGroup">Genskab gruppe</string>
     <string name="redo">Gentag</string>
+    <plurals name="remainingCharactersTooltip">
+        <item quantity="one">%1$d tegn tilbage</item>
+        <item quantity="other">%1$d tegn tilbage</item>
+    </plurals>
     <string name="remove">Fjern</string>
     <string name="removePasswordFail">Kunne ikke fjerne adgangskode</string>
     <string name="reply">Svar</string>

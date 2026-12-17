@@ -595,6 +595,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Voice Message</string>
     <string name="messages">შეტყობინებები</string>
     <string name="minimize">ჩაკეცვა</string>
+    <string name="modalMessageCharacterTooLongTitle">შეტყობინება ძალიან გრძელია</string>
     <string name="next">შემდეგი</string>
     <string name="nicknameDescription">აირჩიე ზედმეტსახელი <b>{name}</b>-თვის. ეს გამოგიჩნდება შენს ერთ-ერთ და ჯგუფის საუბრებში.</string>
     <string name="nicknameEnter">შეიყვანეთ მეტსახელი</string>

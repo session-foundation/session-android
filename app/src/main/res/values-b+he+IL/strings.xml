@@ -572,6 +572,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} הודעה קולית</string>
     <string name="messages">הודעות</string>
     <string name="minimize">מזער</string>
+    <string name="modalMessageCharacterTooLongTitle">ההודעה ארוכה מדי</string>
     <string name="next">הבא</string>
     <string name="nicknameDescription">בחר כינוי עבור <b>{name}</b>. זה יופיע בשיחות אחד-על-אחד ובקבוצה שלך.</string>
     <string name="nicknameEnter">הזן כינוי</string>

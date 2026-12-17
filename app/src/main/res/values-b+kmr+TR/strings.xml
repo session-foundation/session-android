@@ -600,6 +600,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Peyama Dengî</string>
     <string name="messages">Peyam</string>
     <string name="minimize">Biçûk bike</string>
+    <string name="modalMessageCharacterTooLongTitle">Peyam Pir Dirêj e</string>
     <string name="next">Yê piştî</string>
     <string name="nicknameDescription">Ji bo <b>{name}</b> nawnêk bijêre. Ev ji te re di nîqaş û komê de xuya dibe.</string>
     <string name="nicknameEnter">Leqebekî binivîse</string>

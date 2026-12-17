@@ -10,6 +10,7 @@
     <string name="accountIdErrorInvalid">Toto ID účtu je neplatné. Zkontrolujte to prosím a zkuste to znovu.</string>
     <string name="accountIdOrOnsEnter">Zadejte ID účtu nebo ONS</string>
     <string name="accountIdOrOnsInvite">Pozvat ID účtu nebo ONS</string>
+    <string name="accountIdShare">Ahoj, používám Session k rychlé komunikaci s úplným soukromím a bezpečností. Připoj se ke mě! Moje ID účtu je\n\n{account_id}\n\nAdresa pro stažení je https://getsession.org/download</string>
     <string name="accountIdYours">ID vašeho účtu</string>
     <string name="accountIdYoursDescription">Toto je vaše ID účtu. Ostatní uživatelé jej mohou naskenovat, aby s vámi mohli zahájit konverzaci.</string>
     <string name="actualSize">Skutečná velikost</string>
@@ -22,6 +23,7 @@
     </plurals>
     <string name="addAdminSingular">Přidat správce</string>
     <string name="addAdminsDescription">Zadejte ID účtu uživatele, kterého povyšujete na správce.\n\nChcete-li přidat více uživatelů, zadejte každé ID účtu oddělené čárkou. Najednou lze zadat až 20 ID účtů.</string>
+    <string name="admin">Správce</string>
     <string name="adminCannotBeDemoted">Správci nemohou být poníženi ani odebráni ze skupiny.</string>
     <string name="adminCannotBeRemoved">Správce nelze odebrat.</string>
     <string name="adminMorePromotedToAdmin"><b>{name}</b> a <b>{count} dalších</b> byli povýšeni na správce.</string>
@@ -159,6 +161,36 @@
     <string name="authenticateNotAccessed">K ověření nebylo možné přistoupit.</string>
     <string name="authenticateToOpen">Ověřte pro otevření Session.</string>
     <string name="back">Zpět</string>
+    <string name="backupChecking">Kontrolování zálohy...</string>
+    <string name="backupChoose">Vybrat zálohu</string>
+    <string name="backupChooseAnother">Vybrat jinou zálohu</string>
+    <string name="backupDamaged">Záloha je poškozená a nelze ji obnovit.</string>
+    <string name="backupDesktopOnly">Zálohování funguje jen v Session Desktop, ne v mobilních aplikacích.</string>
+    <string name="backupExport">Exportovat zálohu</string>
+    <string name="backupExportDescription">Uložte si zprávy a přílohy do složky, kterou můžete obnovit v aplikaci Session Desktop.</string>
+    <string name="backupExportFailed">Zálohu nešlo uložit.</string>
+    <string name="backupExportHeading">Zálohovat toto zařízení</string>
+    <string name="backupExportHere">Exportovat sem</string>
+    <string name="backupExportNeedsPassword">Zadejte nejprve heslo aplikace: záloha bude pomocí něj uzamčena.</string>
+    <string name="backupExportNoSpace">Zálohu nešlo uložit: cílové umístění nemělo dostatek volného prostoru.</string>
+    <string name="backupExportPageDescription">Uloží složku s vašimi zprávami a přílohami z tohoto zařízení, uzamčenou vaším heslem aplikace. Pro opětovné načtení těchto dat na tomto nebo jiném počítači, použijte funkci \"Obnovit zálohu\" při nastavování Session Desktop.</string>
+    <string name="backupExporting">Exportování...</string>
+    <string name="backupFrom">Záloha z {date}</string>
+    <string name="backupIncomplete">Záloha je neúplná: možná nebylo dokončeno její ukládání.</string>
+    <string name="backupKeepSafe">Uchovávejte tuto složku v bezpečí: kdokoliv s přístupem a vaším heslem aplikace, může přistupovat k vašemu účtu.</string>
+    <string name="backupNewerVersion">Záloha byla provedena pomocí novější verze Session. Aktualizujte Session a zkuste to znovu.</string>
+    <string name="backupNotABackup">Tato složka není zálohou Session.</string>
+    <string name="backupPasswordPlaceholder">Zadejte své heslo aplikace</string>
+    <string name="backupRestore">Obnovit zálohu</string>
+    <string name="backupRestoreDescription">Vyberte složku pro zálohu uloženou pomocí funkce Exportovat zálohu v Session Desktop a poté zadejte heslo aplikace, pomocí které bylo zálohování provedeno.</string>
+    <string name="backupRestoreFailed">Záloha nemohla být obnovena.</string>
+    <string name="backupRestoreHere">Obnovit</string>
+    <string name="backupRestorePasswordPlaceholder">Zadejte heslo pro zálohu</string>
+    <string name="backupRestoring">Obnovování zálohy... Může to trvat několik minut s mnoha přílohami.</string>
+    <string name="backupSavedTo">Záloha uložena do:</string>
+    <string name="backupUnreadable">Zálohu nelze přečíst.</string>
+    <string name="backups">Zálohy</string>
+    <string name="banAndUnbanUsers">Blokovat a odblokovat uživatele</string>
     <string name="banDeleteAll">Zablokovat a smazat vše</string>
     <string name="banErrorFailed">Zablokování selhalo</string>
     <string name="banUnbanErrorFailed">Odblokování selhalo</string>
@@ -189,6 +221,7 @@
     <string name="callsEnded">Hovor ukončen</string>
     <string name="callsErrorAnswer">Chyba při přijímání hovoru</string>
     <string name="callsErrorStart">Nepodařilo se zahájit hovor</string>
+    <string name="callsFullScreenExit">Ukončit režim celé obrazovky</string>
     <string name="callsInProgress">Probíhající hovor</string>
     <string name="callsIncoming">Příchozí hovor od {name}</string>
     <string name="callsIncomingUnknown">Příchozí hovor</string>
@@ -201,8 +234,12 @@
     <string name="callsPermissionsRequiredDescription1">Oprávnění pro \"Hlasové a video hovory\" můžete povolit v nastavení Oprávnění.</string>
     <string name="callsReconnecting">Opětovné připojení…</string>
     <string name="callsRinging">Vyzvání...</string>
+    <string name="callsScreenRecordingPermissionDescription">Session potřebuje přístup k nahrávání obrazovky pro sdílení vaší obrazovky. Povolte jej v nastavení systému a poté restartujte Session.</string>
     <string name="callsSessionCall">Session hovor</string>
     <string name="callsSettings">Hovory (Beta)</string>
+    <string name="callsShareScreen">Sdílet obrazovku</string>
+    <string name="callsShareScreenNoSources">Žádná okna ani obrazovky nejsou k dispozici ke sdílení.</string>
+    <string name="callsStopSharing">Přestat sdílet</string>
     <string name="callsVoiceAndVideo">Hlasové a video hovory</string>
     <string name="callsVoiceAndVideoBeta">Hlasové a video hovory (Beta)</string>
     <string name="callsVoiceAndVideoModalDescription">Funkce hlasových hovorů, která je nyní ve vývojové fázi (beta), odhalí vaši IP adresu těm, se kterými si voláte a také Session Foundation serveru.</string>
@@ -221,9 +258,12 @@
     <string name="cameraGrantAccessQr">Session potřebuje přístup k fotoaparátu ke skenování QR kódů</string>
     <string name="cancel">Zrušit</string>
     <string name="cancelAccess">Zrušit Pro</string>
+    <string name="cancelProPlatform">Zrušte na <b><font color="0">webu {platform}</font></b> pomocí {platform_account}, kterým jste si zaregistrovali Pro.</string>
+    <string name="cancelProPlatformStore">Zrušte na <b><font color="0">webu {platform_store}</font></b> pomocí {platform_account}, kterým jste si zaregistrovali Pro.</string>
     <string name="change">Změnit</string>
     <string name="changePasswordFail">Změna hesla selhala</string>
     <string name="changePasswordModalDescription">Změňte své heslo pro Session. Lokálně uložená data budou znovu zašifrována pomocí vašeho nového hesla.</string>
+    <string name="changeScope">Změnit rozsah</string>
     <string name="changeSetting">Změnit nastavení</string>
     <string name="checkingProStatus">Kontrola stavu Pro</string>
     <string name="checkingProStatusContinue">Kontroluje se váš stav Pro. Jakmile kontrola skončí, budete moci pokračovat.</string>
@@ -266,10 +306,13 @@
     <string name="clearOnThisDevice">Vyčistit na tomto zařízení</string>
     <string name="close">Zavřít</string>
     <string name="closeApp">Zavřít aplikaci</string>
+    <string name="closeFocusedConversation">Zavřít přiblíženou konverzaci</string>
     <string name="closeWindow">Zavřít okno</string>
     <string name="commitHashDesktop">Commit hash: {hash}</string>
+    <string name="communitUrlJoinScanned">Zdá se, že jste naskenovali URL adresu komunity.\n\nChcete se připojit k této komunitě?</string>
     <string name="communityBanDeleteDescription">Toto zablokuje vybraného uživatele z této komunity a smaže všechny jeho zprávy. Jste si jisti, že chcete pokračovat?</string>
     <string name="communityBanDescription">Toto zablokuje vybraného uživatele z této komunity. Jste si jisti, že chcete pokračovat?</string>
+    <string name="communityBanUserDescription">Opravdu chcete zablokovat <b>{name}</b> v této komunitě?</string>
     <string name="communityDescriptionEnter">Zadejte popis komunity</string>
     <string name="communityEnterUrl">Zadejte adresu komunity</string>
     <string name="communityEnterUrlErrorInvalid">Neplatná adresa URL</string>
@@ -285,11 +328,20 @@
     <string name="communityJoinedAlready">Již jste členem této komunity.</string>
     <string name="communityLeave">Opustit komunitu</string>
     <string name="communityLeaveError">Selhalo odhlášení z komunity {community_name}</string>
+    <string name="communityModLegacyHostedServer">Tato komunita je hostována na serveru se starším softwarem Session a bude pouze pro čtení, pokud nebude navýšena {icon}</string>
+    <string name="communityModModeratorCannotManage">Jako moderátor nemůžete spravovat role jiných uživatelů. Toto oprávnění mají pouze správci.</string>
+    <string name="communityModOtherBlindedId">Ostatní členové komunity uvidí vaše maskované ID.</string>
+    <string name="communityModSelfManagement">Možnost spravovat svou roli bude k dispozici v některé z budoucích aktualizací.</string>
     <string name="communityNameEnter">Zadejte název komunity</string>
     <string name="communityNameEnterPlease">Prosím zadejte název komunity</string>
+    <string name="communityReadOnly">Tato komunita je nyní pouze pro čtení. Server hostující tuto komunitu musí aktualizovat svůj software Session, aby obnovil přístup {icon}</string>
+    <string name="communityUnbanUserDescription">Opravdu chcete odblokovat uživatele <b>{name}</b> v této komunitě?</string>
     <string name="communityUnknown">Neznámá komunita</string>
     <string name="communityUrl">Adresa komunity</string>
     <string name="communityUrlCopy">Kopírovat adresu komunity</string>
+    <string name="communityUrlJoinEntered">Zdá se, že jste zadali URL adresu komunity.\n\nChcete se připojit k této komunitě?</string>
+    <string name="communityUrlOpenEntered">Zdá se, že jste zadali URL adresu komunity.\n\nJiž jste členem komunity <b>{community_name}</b>. Chcete tuto komunitu otevřít?</string>
+    <string name="communityUrlOpenScanned">Zdá se, že jste naskenovali URL adresu komunity.\n\nJiž jste členem komunity <b>{community_name}</b>. Chcete tuto komunitu otevřít?</string>
     <string name="confirm">Potvrdit</string>
     <string name="confirmPromotion">Potvrdit povýšení</string>
     <string name="confirmPromotionDescription">Jste si jistí? Správci nemohou být ponížení ani odebráni ze skupiny.</string>
@@ -312,6 +364,8 @@
     <string name="contentDescriptionQuoteThumbnail">Náhled obrázku z citované zprávy</string>
     <string name="contentDescriptionStartConversation">Vytvořit konverzaci s novým kontaktem</string>
     <string name="contentNotificationDescription">Vyberte obsah, který se zobrazí v místních upozorněních při přijetí zprávy.</string>
+    <string name="conversationNavigate">Přejít na konverzaci</string>
+    <string name="conversationSettings">Nastavení konverzace</string>
     <string name="conversationsAddToHome">Přidat na plochu</string>
     <string name="conversationsAddedToHome">Přidáno na plochu</string>
     <string name="conversationsAudioMessages">Zvukové zprávy</string>
@@ -322,6 +376,7 @@
     <string name="conversationsDelete">Smazat konverzaci</string>
     <string name="conversationsDeleteDescription">Opravdu chcete smazat svou konverzaci s <b>{name}</b>? Nové zprávy od <b>{name}</b> zahájí novou konverzaci.</string>
     <string name="conversationsDeleted">Konverzace byla smazána</string>
+    <string name="conversationsEmoji">Emoji</string>
     <string name="conversationsEmpty">V {conversation_name} nejsou žádné zprávy.</string>
     <string name="conversationsEnter">Zadejte klíč</string>
     <string name="conversationsEnterDescription">Definujte, jak budou fungovat klávesy Enter a Shift+Enter v konverzacích.</string>
@@ -340,21 +395,27 @@
     <string name="conversationsSpellCheck">Kontrola pravopisu</string>
     <string name="conversationsSpellCheckDescription">Povolit kontrolu pravopisu při psaní zpráv.</string>
     <string name="conversationsStart">Zahájit konverzaci</string>
+    <string name="conversationsUseSystemEmoji">Používat systémové emoji</string>
+    <string name="conversationsUseSystemEmojiDescription">Zobrazit emoji pomocí písma emoji vašeho zařízení.</string>
     <string name="copied">Zkopírováno</string>
     <string name="copy">Kopírovat</string>
     <string name="create">Vytvořit</string>
     <string name="creatingCall">Vytváření hovoru</string>
     <string name="currentBilling">Současné fakturování</string>
     <string name="currentPassword">Aktuální heslo</string>
+    <string name="currentRole">Současná role</string>
     <string name="cut">Vyjmout</string>
     <string name="darkMode">Tmavý režim</string>
     <string name="databaseErrorClearDataWarning">Opravdu chcete smazat všechny zprávy, přílohy a data účtu z tohoto zařízení a vytvořit nový účet?</string>
+    <string name="databaseErrorClearDeviceWarning">Tímto smažete všechny zprávy, přílohy a data účtu z tohoto zařízení.\n\nVáš účet může být obnoven pouze vaším obnovovacím heslem. Bez něj bude váš účet ztracen.</string>
     <string name="databaseErrorGeneric">Došlo k chybě databáze.\n\nExportujte své aplikační logy a sdílejte je pro účely diagnostiky. Pokud to nebude úspěšné, přeinstalujte Session a obnovte svůj účet.</string>
     <string name="databaseErrorRestoreDataWarning">Opravdu chcete smazat všechny zprávy, přílohy a data účtu z tohoto zařízení a obnovit svůj účet ze sítě?</string>
     <string name="databaseErrorTimeout">Všimli jsme si, že spuštění aplikace Session trvá dlouho.\n\nMůžete pokračovat v čekání, exportovat logy zařízení k řešení problémů nebo zkusit restartovat Session.</string>
     <string name="databaseErrorUpdate">Databáze vaší aplikace není kompatibilní s touto verzí Session. Přeinstalujte aplikaci a obnovte svůj účet pro vytvoření nové databáze a pokračování v používání Session.\n\nVarování: To povede ke ztrátě všech zpráv a příloh starších než dva týdny.</string>
     <string name="databaseOptimizing">Optimalizace databáze</string>
     <string name="debugLog">Ladící log</string>
+    <string name="debugModeDisabled">Režim ladění deaktivován</string>
+    <string name="debugModeEnabled">Režim ladění povolen</string>
     <string name="decline">Odmítnout</string>
     <string name="delete">Smazat</string>
     <string name="deleteAfterGroupFirstReleaseConfigOutdated">Některá z vašich zařízení používají zastaralé verze. Synchronizace může být nespolehlivá, dokud nebudou aktualizovány.</string>
@@ -434,10 +495,17 @@
         <item quantity="many">Některé z vybraných zpráv nelze smazat pro všechny</item>
         <item quantity="other">Některé z vybraných zpráv nelze smazat pro všechny</item>
     </plurals>
+    <string name="deleteMessagesAndReactions">Smazat zprávy a reakce</string>
     <string name="deleteMessagesDescriptionEveryone">Jste si jisti, že chcete smazat tyto zprávy pro všechny?</string>
+    <string name="deleteTheirMessages">Smazat všechny jejich zprávy</string>
     <string name="deleting">Mazání</string>
+    <string name="developerSettings">Nastavení pro vývojáře</string>
     <string name="developerToolsToggle">Přepnout nástroje vývojáře</string>
     <string name="deviceNotificationSettings">Nastavení zařízení pro upozornění</string>
+    <string name="deviceSettingsCallNotifications">Otevřete nastavení zařízení pro oznámení hovorů.</string>
+    <string name="deviceSettingsCommunityNotifications">Otevřete nastavení zařízení pro komunitní oznámení.</string>
+    <string name="deviceSettingsConversationNotifications">Otevřete nastavení zařízení pro oznámení konverzací.</string>
+    <string name="deviceSettingsGroupNotifications">Otevřete nastavení zařízení pro skupinová oznámení.</string>
     <string name="dictationStart">Začít diktovat...</string>
     <string name="disappearingMessages">Mizející zprávy</string>
     <string name="disappearingMessagesCountdownBig">Zpráva zmizí za {time_large}</string>
@@ -491,10 +559,12 @@
     <string name="donateSessionDescription">Mocné síly se snaží oslabit soukromí, ale tento boj nemůžeme vést sami.\n\nPříspěvky pomáhají udržet aplikaci Session bezpečnou, nezávislou a online.</string>
     <string name="donateSessionHelp">Session potřebuje vaši pomoc</string>
     <string name="done">Hotovo</string>
+    <string name="dontRemindMe">Nepřipomínat</string>
     <string name="download">Stáhnout</string>
     <string name="downloading">Stahování...</string>
     <string name="draft">Koncept</string>
     <string name="edit">Upravit</string>
+    <string name="editCommunityDetails">Upravit podrobnosti komunity</string>
     <string name="emojiAndSymbols">Emoji &amp;amp; symboly</string>
     <string name="emojiCategoryActivities">Aktivity</string>
     <string name="emojiCategoryAnimals">Zvířata a příroda</string>
@@ -540,6 +610,7 @@
     <string name="errorNoLookupOns">Session nemohla vyhledat tento ONS. Zkontrolujte prosím připojení k internetu a zkuste to znovu.</string>
     <string name="errorUnknown">Došlo k neznámé chybě.</string>
     <string name="errorUnregisteredOns">Tento ONS není registrován. Zkontrolujte prosím jeho správnost a zkuste to znovu.</string>
+    <string name="export">Exportovat</string>
     <string name="failedResendInvite">Nepodařilo se znovu odeslat pozvánku pro <b>{name}</b> ve skupině <b>{group_name}</b></string>
     <string name="failedResendInviteMultiple">Nepodařilo se znovu odeslat pozvánku pro <b>{name}</b> a <b>{count} dalších</b> ve skupině <b>{group_name}</b></string>
     <string name="failedResendInviteTwo">Nepodařilo se znovu odeslat pozvánku pro <b>{name}</b> a <b>{other_name}</b> ve skupině <b>{group_name}</b></string>
@@ -554,6 +625,7 @@
     <string name="files">Soubory</string>
     <string name="finalAppeal"><font color="0">Naše poslední výzva:</font>\nSession bude za 90 dní ukončena</string>
     <string name="finalAppealDescription">Vaše dary pomohly, ale Session Technology Foundation (STF) získala pouze tolik prostředků, aby podpořila kritické operace do 8. července.\n\nVývoj byl pozastaven a bez dodatečného financování bude STF ukončena, což povede k odstranění aplikace Session z obchodů s aplikacemi a k vypnutí základních služeb.\n\nPomozte nám prosím zajistit budoucnost Session.</string>
+    <string name="focusTextArea">Zaměřit na oblast textu</string>
     <string name="followSystemSettings">Použít nastavení systému.</string>
     <string name="forever">Navždy</string>
     <string name="from">Od:</string>
@@ -563,6 +635,8 @@
     <string name="giphyWarningDescription">Session se připojí k Giphy, aby poskytla výsledky vyhledávání. Při odesílání GIFů nebudete mít plnou ochranu metadat.</string>
     <string name="giveFeedback">Poskytnout zpětnou vazbu?</string>
     <string name="giveFeedbackDescription">Je nám líto, že vaše zkušenost se Session \nnebyla ideální. Ocenili bychom, kdybyste \nvěnovali chvíli vyplnění krátkého dotazníku</string>
+    <string name="globalSearchAccountId">Vyhledávaný výraz obsahoval ID účtu.\n\nChcete zahájit konverzaci s tímto ID účtu?</string>
+    <string name="globalSearchUrlJoinCommunity">Vyhledávaný výraz obsahoval URL adresu komunity.\n\nChcete se připojit k této komunitě?</string>
     <string name="groupAddMemberMaximum">Skupiny mají maximálně 100 členů</string>
     <string name="groupCreate">Vytvořit skupinu</string>
     <string name="groupCreateErrorNoMembers">Prosím vyberte alespoň jednoho dalšího člena skupiny.</string>
@@ -624,6 +698,8 @@
     <string name="groupMembers">Členové skupiny</string>
     <string name="groupMembersNone">V této skupině nejsou žádní další členové.</string>
     <string name="groupName">Název skupiny</string>
+    <string name="groupNameContainedUrlJoinCommunity">Název skupiny, který jste zadali, obsahoval URL adresu komunity.\n\nChcete se místo vytvoření nové skupiny připojit k této komunitě?</string>
+    <string name="groupNameContainedUrlOpenCommunity">Název skupiny, který jste zadali, obsahoval URL adresu komunity.\n\nJiž jste se připojili ke komunitě <b>{community_name}</b>, chcete místo vytvoření nové skupiny přepnout na tuto komunitu?</string>
     <string name="groupNameEnter">Zadejte název skupiny</string>
     <string name="groupNameEnterPlease">Prosím zadej název skupiny.</string>
     <string name="groupNameEnterShorter">Prosím zadejte kratší název skupiny.</string>
@@ -635,6 +711,7 @@
     <string name="groupOnlyAdmin">Jste jediný správce ve skupině <b>{group_name}</b>.\n\nČlenové skupiny a nastavení nelze změnit bez správce.</string>
     <string name="groupOnlyAdminLeave">Jste jediný správce skupiny <b>{group_name}</b>.\n\nČlenové skupiny a nastavení nelze změnit bez správce. Pokud chcete skupinu opustit bez jejího smazání, nejprve přidejte nového správce</string>
     <string name="groupPendingRemoval">Čeká na odebrání</string>
+    <string name="groupPermissionReadOnly">Tato skupina je jen pro čtení</string>
     <string name="groupPromotedYou"><b>Byli jste povýšeni na správce.</b></string>
     <string name="groupPromotedYouMultiple"><b>Vy</b> a <b>{count} dalších</b> jste byli povýšeni na správce.</string>
     <string name="groupPromotedYouTwo"><b>Vy</b> a <b>{other_name}</b> jste byli povýšeni na správce.</string>
@@ -714,6 +791,9 @@
     <string name="inviteNewMemberGroupLink">Pozvěte nového člena do skupiny zadáním ID účtu vašeho přítele, ONS nebo naskenováním jejich QR kódu {icon}</string>
     <string name="inviteNewMemberGroupNoLink">Pozvěte nového člena do skupiny zadáním ID účtu vašeho přítele, ONS nebo naskenováním jejich QR kódu</string>
     <string name="join">Připojit</string>
+    <string name="joinThisCommunity">Chcete se připojit k této komunitě?</string>
+    <string name="joinedCommunityOpen">Do komunity <b>{community_name}</b> jste se již připojili.\n\nChcete tuto komunitu otevřít?</string>
+    <string name="keyboardShortcuts">Klávesové zkratky</string>
     <string name="later">Později</string>
     <string name="launchOnStartDescriptionDesktop">Spustit Session automaticky při spuštění počítače.</string>
     <string name="launchOnStartDesktop">Spuštění při startu systému</string>
@@ -761,9 +841,15 @@
     <string name="manageAdmins">Spravovat správce</string>
     <string name="manageMembers">Spravovat členy</string>
     <string name="managePro">Spravovat Pro</string>
+    <string name="manageRole">Spravovat role</string>
+    <string name="manageRoles">Spravovat role</string>
+    <string name="manageSelf">Spravovat sebe</string>
+    <string name="manageUser">Spravovat uživatele</string>
+    <string name="manageYourRole">Spravovat svou roli</string>
     <string name="max">Maximum</string>
     <string name="maybeLater">Možná později</string>
     <string name="media">Média</string>
+    <string name="member">Člen</string>
     <plurals name="memberSelected">
         <item quantity="one">%1$d člen vybrán</item>
         <item quantity="few">%1$d členové vybráni</item>
@@ -842,6 +928,7 @@
     <string name="messageRequestPendingDescription">Budete moci posílat hlasové zprávy a přílohy, jakmile příjemce schválí tuto žádost o komunikaci.</string>
     <string name="messageRequestYouHaveAccepted">Přijali jste žádost o komunikaci od <b>{name}</b>.</string>
     <string name="messageRequestsAcceptDescription">Odesláním zprávy tomuto uživateli automaticky přijmete jejich žádost o komunikaci a odhalíte jim své ID účtu.</string>
+    <string name="messageRequestsAccepted">Vaše žádost o komunikaci byla přijata.</string>
     <string name="messageRequestsClearAllExplanation">Jste si jisti, že chcete smazat všechny žádosti o komunikaci a pozvánky do skupin?</string>
     <string name="messageRequestsCommunities">Žádosti o komunikaci z komunit</string>
     <string name="messageRequestsCommunitiesDescription">Povolit žádosti o komunikaci zahájené prostřednictvím komunit.</string>
@@ -856,6 +943,9 @@
     <string name="messageStatusFailedToSync">Nepodařilo se synchronizovat</string>
     <string name="messageStatusSyncing">Synchronizace</string>
     <string name="messageUnread">Nepřečtené zprávy</string>
+    <string name="messageUnsupported">Tuto zprávu nelze zobrazit. Aktualizujte Session pro její zobrazení.</string>
+    <string name="messageUnsupportedBanner">Některé zprávy nelze na tomto zařízení zobrazit. Aktualizujte Session pro jejich čtení.</string>
+    <string name="messageUnsupportedBannerLinkedDevice">Jedno z vašich dalších zařízení používá novější verzi Session. Aktualizujte toto zařízení pro funkčnost synchronizace zpráv.</string>
     <string name="messageVoice">Hlasová zpráva</string>
     <string name="messageVoiceErrorShort">Podržte pro nahrání hlasové zprávy</string>
     <string name="messageVoiceSlideToCancel">Pro zrušení přejeďte</string>
@@ -863,6 +953,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} hlasová zpráva</string>
     <string name="messages">Zprávy</string>
     <string name="minimize">Minimalizovat</string>
+    <string name="missingServerWideAdminPermissions">Roli tohoto uživatele nemůžete spravovat, protože vám chybí oprávnění správce pro celý server.</string>
     <plurals name="modalMessageCharacterDisplayDescription">
         <item quantity="one">Zprávy mají limit %1$s znaků. Zbývá vám %2$d znak</item>
         <item quantity="few">Zprávy mají limit %1$s znaků. Zbývají vám %2$d znaky</item>
@@ -874,6 +965,12 @@
     <string name="modalMessageCharacterTooLongTitle">Zpráva je příliš dlouhá</string>
     <string name="modalMessageTooLongDescription">Zkraťte prosím svou zprávu na {limit} znaků nebo méně.</string>
     <string name="modalMessageTooLongTitle">Zpráva je příliš dlouhá</string>
+    <string name="moderator">Moderátor</string>
+    <string name="nameAdminCommunities">{name} je <b>správce</b> všech komunit hostovaných tímto serverem.</string>
+    <string name="nameAdminCommunity">{name} je v této komunitě <b>správcem</b>.</string>
+    <string name="nameAdminGroup">{name} je v této skupině <b>správcem</b>.</string>
+    <string name="nameModeratorCommunities">{name} je <b>moderátor</b> všech komunit hostovaných tímto serverem.</string>
+    <string name="nameModeratorCommunity">{name} je v této komunitě <b>moderátorem</b>.</string>
     <string name="newPassword">Nové heslo</string>
     <string name="next">Další</string>
     <string name="nextSteps">Další kroky</string>
@@ -893,10 +990,14 @@
     <string name="noteToSelfEmpty">Nemáte žádné zprávy v Poznámka sobě.</string>
     <string name="noteToSelfHide">Skrýt Poznámku sobě</string>
     <string name="noteToSelfHideDescription">Jste si jisti, že chcete skrýt Poznámku sobě?</string>
+    <string name="noteToSelfOpen">Otevřít Poznámku sobě</string>
     <string name="noteTosPrivacyPolicy"><b>UPOZORNĚNÍ</b>: {action_type} znamená, že souhlasíte s <b>Podmínkami služby</b> {icon} a se <b>Zásadami ochrany osobních údajů</b> {icon} Session Pro</string>
     <string name="notificationDisplay">Zobrazení upozornění</string>
     <string name="notificationSenderNameAndPreview">Zobrazit jméno odesílatele a náhled obsahu zprávy.</string>
     <string name="notificationSenderNameOnly">Zobrazit pouze jméno odesílatele bez obsahu zprávy.</string>
+    <string name="notificationSettings">Nastavení oznámení</string>
+    <string name="notificationWarning">Varování ohledně upozornění</string>
+    <string name="notificationWarningDescription">Upozornění v rychlém režimu musí být zapnuto, abyste dostávali spolehlivá upozornění na příchozí hovory v době, kdy není Session aktivní. Toto zařízení v současnosti používá upozornění v pomalém režimu.\n\nPřejete si změnit nastavení upozornění?</string>
     <string name="notificationsAllMessages">Všechny zprávy</string>
     <string name="notificationsContent">Obsah upozornění</string>
     <string name="notificationsContentDescription">Informace uvedené v upozorněních.</string>
@@ -969,6 +1070,8 @@
     <string name="onsErrorNotRecognized">Nepodařilo se rozpoznat tento ONS. Zkontrolujte ho a zkuste to znovu.</string>
     <string name="onsErrorUnableToSearch">Nepodařilo se vyhledat tento ONS. Zkuste to prosím později.</string>
     <string name="open">Otevřít</string>
+    <string name="openCommunity">Otevřít komunitu</string>
+    <string name="openMessageContextMenu">Otevřít kontextové menu zprávy</string>
     <string name="openPlatformStoreWebsite">Otevřete webovou stránku {platform_store}</string>
     <string name="openPlatformWebsite">Otevřete webovou stránku {platform}</string>
     <string name="openSettings">Otevřít nastavení</string>
@@ -988,6 +1091,7 @@
     <string name="passwordErrorLength">Heslo musí mít od {min} do {max} znaků</string>
     <string name="passwordErrorMatch">Hesla se neshodují</string>
     <string name="passwordFailed">Nepodařilo se nastavit heslo</string>
+    <string name="passwordForgetWarning">Pokud toto heslo zapomenete, nelze jej obnovit. Museli byste data na tomto zařízení odstranit a účet bez dat znovu načíst pomocí hesla pro obnovení, přičemž zprávy a přílohy v tomto zařízení by byly smazány.</string>
     <string name="passwordIncorrect">Nesprávné heslo</string>
     <string name="passwordNewConfirm">Potvrďte nové heslo</string>
     <string name="passwordRemove">Odebrat heslo</string>
@@ -1063,11 +1167,14 @@
     <string name="proAccessNotFoundDescription">Aplikace Session zjistila, že váš účet nemá přístup k Pro. Pokud si myslíte, že se jedná o chybu, kontaktujte podporu Session a požádejte o pomoc.</string>
     <string name="proAccessRecover">Obnovit přístup k Pro</string>
     <string name="proAccessRenew">Prodloužit přístup k Pro</string>
+    <string name="proAccessRenewDesktop">V současnosti lze přístup Pro zakoupit a prodloužit pouze prostřednictvím podporovaných platforem: {pro_stores}\nProtože používáte Session Desktop, nemůžete zde provést prodloužení.\n\nVývojáři Session intenzivně pracují na alternativních platebních možnostech, které uživatelům umožní zakoupit přístup Pro mimo výše uvedené platformy. <b>Plán vývoje Pro</b> {icon}</string>
     <string name="proAccessRenewPlatformStoreWebsite">Prodlužte si přístup k Pro na <b><font color="0">webu {platform_store}</font></b> pomocí {platform_account}, kterým jste si zaregistrovali Pro.</string>
     <string name="proAccessRenewPlatformWebsite">Prodlužte na <b><font color="0">webu {platform}</font></b> pomocí {platform_account}, kterým jste si zaregistrovali Pro.</string>
+    <string name="proAccessRenewStart">Prodlužte svůj přístup k Pro, pro používání užitečných funkcí Session Pro Beta a pro opětovnou podporu projektu.</string>
     <string name="proAccessRestored">Přístup k Pro obnoven</string>
     <string name="proAccessRestoredDescription">Aplikace Session rozpoznala a obnovila vašemu účtu přístup k Pro. Váš stav Pro byl obnoven!</string>
     <string name="proAccessSignUp">Protože jste si původně zaregistrovali Session Pro přes <b>{platform_store}</b>, je třeba, abyste k aktualizaci svého přístupu k Pro využili svůj {platform_account}.</string>
+    <string name="proAccessUpgradeDesktop">V současnosti lze přístup k Pro zakoupit pouze prostřednictvím jedné z námi podporovaných platforem:{pro_stores}\nProtože používáte Session Desktop, nemůžete zde přejít na Pro.\n\nVývojáři Session intenzivně pracují na alternativních platebních možnostech, které uživatelům umožní zakoupit přístup k Pro i mimo výše uvedené platformy. <b>Plán vývoje Pro</b> {icon}</string>
     <string name="proActivated">Aktivováno</string>
     <string name="proActivatingActivation">aktivování</string>
     <string name="proAllSet">Vše je nastaveno!</string>
@@ -1117,6 +1224,7 @@
     <string name="proFeatureListLoadsMore">A další exkluzivních funkce</string>
     <string name="proFeatureListLongerMessages">Zprávy až do 10000 znaků</string>
     <string name="proFeatureListPinnedConversations">Připněte neomezený počet konverzací</string>
+    <string name="proFullestPotential">Chcete využít potenciál Session naplno?\nPřejděte na Session Pro Beta pro přístup k mnoha exkluzivním funkcím a podpořte tím projekt.</string>
     <string name="proGroupActivated">Skupina aktivována</string>
     <string name="proGroupActivatedDescription">Tato skupina má navýšenou kapacitu! Může podporovat až 300 členů, protože správce skupiny má</string>
     <plurals name="proGroupsUpgraded">
@@ -1152,23 +1260,33 @@
         <item quantity="many">%1$s připnutých konverzací</item>
         <item quantity="other">%1$s připnutých konverzací</item>
     </plurals>
+    <string name="proPlanBilledEvery">{price} účtováno každých {plan_length}</string>
+    <string name="proPlanLifetime">Doživotní</string>
     <string name="proPlanPlatformRefund">Protože jste se původně zaregistrovali do Session Pro přes <b><font color="0">obchod {platform_store}</font></b>, budete muset pro žádost o vrácení peněz použít stejný účet {platform_account}.</string>
+    <string name="proPlanPlatformRefundLong">Protože jste si původně zakoupili Session Pro přes <b><font color="0">obchod {platform_store}</font></b>, váš požadavek na vrácení peněz bude zpracován podporou Session.\n\nO vrácení peněz můžete požádat kliknutím na tlačítko níže a vyplněním formuláře žádosti o podporu Session Pro.\n\nAčkoliv se podpora Session snaží zpracovat žádosti o vrácení peněz během 24-72 hodin, může zpracování trvat i déle, pokud dochází k vysokému počtu žádostí.</string>
+    <string name="proPlanPricePerMonth">{plan_length} – {monthly_price} / měsíc</string>
     <string name="proPlanRenewSupport">Váš přístup k Session Pro byl prodloužen! Děkujeme, že podporujete síť Session Network.</string>
     <string name="proReactivatingActivation">opětovné aktivování</string>
     <string name="proRefundAccountDevice">Otevřete tento účet Session na zařízení {device_type}, které je přihlášeno k účtu {platform_account}, se kterým jste se původně zaregistrovali. Poté požádejte o vrácení platby přes nastavení Session Pro.</string>
     <string name="proRefundDescription">Mrzí nás, že to rušíte. Než požádáte o vrácení peněz, přečtěte si informace, které byste měli vědět.</string>
     <string name="proRefundNextSteps">{platform} nyní zpracovává vaši žádost o vrácení peněz. Obvykle to trvá 24-48 hodin. V závislosti na jejich rozhodnutí se může váš stav Pro v aplikaci Session změnit.</string>
+    <string name="proRefundRequestSessionSupport">Váš požadavek na vrácení peněz bude zpracován podporou Session.\n\nO vrácení peněz požádáte kliknutím na tlačítko níže a vyplněním formuláře požadavku na podporu Session Pro.\n\nAčkoliv se podpora Session snaží zpracovat žádosti o vrácení peněz během 24–72 hodin, může zpracování trvat i déle, v případě že je vyřizováno mnoho žádostí.</string>
     <string name="proRefundRequestStorePolicies">Vaši žádost o vrácení peněz bude vyřizovat výhradně {platform} prostřednictvím <b>webu {platform}</b>.\n\nVzhledem k pravidlům vracení peněz {platform} nemají vývojáři Session žádný vliv na výsledek žádostí o vrácení peněz. To zahrnuje i rozhodnutí, zda bude žádost schválena nebo zamítnuta, a také, zda bude vrácena část peněz, nebo všechny peníze.</string>
+    <string name="proRefundSupport">Pro další informace o vaší žádosti o vrácení peněz kontaktujte prosím {platform}. Vzhledem k zásadám pro vrácení peněz {platform} nemají vývojáři aplikace Session žádnou možnost ovlivnit výsledek žádosti o vrácení.\n\n<font color="0"><b>Podpora vrácení peněz {platform} {icon}</b></font></string>
     <string name="proRefunding">Vracení peněz za Pro</string>
     <string name="proRefundingDescription">Vrácení peněz za Session Pro je vyřizováno výhradně prostřednictvím {platform} v obchodě {platform_store}.\n\nVzhledem k pravidlům vracení peněz služby {platform} nemají vývojáři Session žádný vliv na výsledek žádostí o vrácení peněz. To zahrnuje i rozhodnutí, zda bude žádost schválena nebo zamítnuta, a také, zda bude vrácena část peněz, nebo všechny peníze.</string>
     <string name="proRenewAnimatedDisplayPicture">Chcete znovu používat animované profilové obrázky?\nObnovte si přístup k Pro pro odemknutí funkcí, které vám chyběly.</string>
     <string name="proRenewBeta">Prodloužit Pro Beta</string>
+    <string name="proRenewDesktopLinked">Prodlužte svůj přístup Pro v nastavení Session Pro na propojeném zařízení s aplikací Session, která je nainstalována prostřednictvím jedné z podporovaných platforem: {pro_stores}</string>
     <string name="proRenewLongerMessages">Chcete znovu posílat delší zprávy?\nObnovte si přístup k Pro pro odemknutí funkcí, které vám chyběly.</string>
     <string name="proRenewMaxPotential">Chcete znovu využít Session naplno?\nProdlužte si přístup k Pro pro odemknutí funkcí, které vám chyběly.</string>
     <string name="proRenewPinFiveConversations">Chcete si znovu připnout více než {limit} konverzací?\nProdlužte si přístup k Pro pro odemknutí funkcí, které vám chyběly.</string>
     <string name="proRenewPinMoreConversations">Chcete si znovu připnout více konverzací?\nProdlužte si přístup k Pro pro odemknutí funkcí, které vám chyběly.</string>
     <string name="proRenewTosPrivacy">Prodloužením souhlasíte s <b>Podmínkami služby</b> {icon} a <b>Zásadami ochrany osobních údajů</b> {icon} Session Pro</string>
+    <string name="proRenewalUnsuccessful">Obnovení Pro selhalo, brzy proběhne nový pokus</string>
+    <string name="proRenewalUnsuccessfulTitle">Obnovení Pro selhalo</string>
     <string name="proRenewingAction">prodlužování</string>
+    <string name="proRenewingNoAccessBilling">V současnosti lze přístup Pro zakoupit a prodloužit pouze prostřednictvím podporovaných platforem: {pro_stores}\nProtože máte Session nainstalovánu pomocí {build_variant}, nemůžete ji zde obnovit.\n\nVývojáři Session intenzivně pracují na alternativních platebních možnostech, které uživatelům umožní zakoupit přístup Pro mimo výše uvedené platformy. <b>Plán vývoje Pro</b> {icon}</string>
     <string name="proRequestedRefund">Žádost o vrácení peněz</string>
     <string name="proSendMore">Posílejte více se</string>
     <string name="proSettings">Nastavení Pro</string>
@@ -1187,14 +1305,18 @@
     <string name="proStatusRefreshNetworkError">Nelze se připojit k síti, aby se obnovil váš stav Pro. Některé akce na této stránce budou deaktivovány, dokud nebude obnoveno připojení.\n\nZkontrolujte připojení k síti a zkuste to znovu.</string>
     <string name="proStatusRenewError">Nelze se připojit k síti kvůli načtení vašeho aktuálního přístupu k Pro. Obnovení Pro prostřednictvím Session bude deaktivováno, dokud nebude obnoveno připojení.\n\nZkontrolujte připojení k síti a zkuste to znovu.</string>
     <string name="proSupportDescription">Potřebujete pomoc s Pro? Pošlete žádost týmu podpory.</string>
+    <string name="proThanksForSupporting">Děkujeme, že podporujete Session!</string>
     <string name="proTosDescription">Tím, že provádíte {action_type}, {activation_type} Session Pro prostřednictvím protokolu Session. {entity} tuto aktivaci zprostředkuje, ale není poskytovatelem služby Session Pro. {entity} nenese odpovědnost za výkon, dostupnost ani funkčnost služby Session Pro.</string>
     <string name="proTosPrivacy">Aktualizací souhlasíte s <b>Podmínkami služby</b> {icon} a <b>Zásadami ochrany osobních údajů</b> {icon} Session Pro</string>
     <string name="proUnlimitedPins">Neomezený počet připnutí</string>
     <string name="proUnlimitedPinsDescription">Organizujte si komunikaci pomocí neomezeného počtu připnutých konverzací.</string>
+    <string name="proUnsuccessfulRenewalDescription">Váš přístup Pro nemohl být obnoven z důvodu problému s platbou u vašeho {platform_account}. Zkontrolujte stav platby na {platform_store}.\n\nVáš přístup Pro zůstane aktivní a můžete pokračovat v provádění fakturačních změn, zatímco {platform_store} bude znovu zkoušet provést platbu.</string>
     <string name="proUpdateAccessDescription">Vaše aktuální fakturační možnost zahrnuje <b>{current_plan_length}</b> přístupu k Pro. Jste si jisti, že chcete přejít na fakturační možnost <b>{selected_plan_length_singular}</b>?\n\nPo aktualizaci se váš přístup k Pro automaticky prodlouží <b>{date}</b> na dalších <b>{selected_plan_length}</b> přístupu k Pro.</string>
     <string name="proUpdateAccessExpireDescription">Váš přístup k Pro vyprší <b>{date}</b>.\n\nAktualizací se váš Pro přístup automaticky prodlouží <b>{date}</b> na dalších <b>{selected_plan_length}</b> přístupu k Pro.</string>
     <string name="proUpdatingAction">aktualizování</string>
     <string name="proUpgradeAccess">Navyšte na Session Pro Beta a získejte přístup k mnoha exkluzivním výhodám a funkcím.</string>
+    <string name="proUpgradeDesktopLinked">Přejděte na Pro v nastavení Session Pro na propojeném zařízení s aplikací Session nainstalovanou prostřednictvím jedné z námi podporovaných platforem: {pro_stores}</string>
+    <string name="proUpgradeNoAccessBilling">V současnosti lze přístup k Pro zakoupit pouze prostřednictvím jedné z našich podporovaných platforem:{pro_stores}\nProtože jste nainstalovali Session pomocí {build_variant}, nemůžete zde přejít na Pro.\n\nVývojáři Session intenzivně pracují na alternativních platebních možnostech, které uživatelům umožní zakoupit přístup k Pro mimo výše uvedené platformy.<b> Plán vývoje Pro</b> {icon}</string>
     <string name="proUpgradeOption">V tuto chvíli je k dispozici pouze jedna možnost navýšení:</string>
     <string name="proUpgradeOptionsTwo">Nyní jsou k dispozici dva způsoby navýšení:</string>
     <string name="proUpgraded">Navýšili jste na Session Pro!\n\nDěkujeme, že podporujete síť Session Network.</string>
@@ -1202,6 +1324,20 @@
     <string name="proUpgradingTo">Navýšení na Pro</string>
     <string name="proUpgradingTosPrivacy">Navýšením souhlasíte s <b>Podmínkami služby</b> {icon} a <b>Zásadami ochrany osobních údajů</b> {icon} Session Pro</string>
     <string name="proUserProfileModalCallToAction">Chcete z Session získat více?\nNavyštee na Session Pro Beta pro výkonnější posílání zpráv.</string>
+    <string name="pro_error_expired">Vaše předplatné Pro vypršelo.</string>
+    <string name="pro_error_not_subscribed">Nemáte aktivní předplatné Pro.</string>
+    <string name="pro_error_revoked">Vaše předplatné Pro již není aktivní</string>
+    <string name="pro_error_stale_request">Zdá se, že hodiny vašeho zařízení nejsou správně nastavené. Zkontrolujte nastavení data a času a zkuste to znovu.</string>
+    <string name="pro_error_unknown_payment">Vaši platbu za Pro se nepodařilo ověřit. Počkejte prosím několik minut a zkuste to znovu.</string>
+    <string name="pro_provider_app_store_account">Účet Apple</string>
+    <string name="pro_provider_app_store_device">iOS</string>
+    <string name="pro_provider_app_store_platform">Apple</string>
+    <string name="pro_provider_app_store_store">Apple App Store</string>
+    <string name="pro_provider_google_play_account">Účet Google</string>
+    <string name="pro_provider_google_play_device">Android</string>
+    <string name="pro_provider_google_play_platform">Google</string>
+    <string name="pro_provider_google_play_store">Obchod Google Play</string>
+    <string name="pro_provider_stf_platform">Session Technology Foundation</string>
     <string name="processingRefundRequest">{platform} zpracovává vaši žádost o vrácení peněz</string>
     <string name="profile">Profil</string>
     <string name="profileDisplayPicture">Zobrazovaný obrázek</string>
@@ -1240,6 +1376,8 @@
     <string name="rateSession">Ohodnotit Session?</string>
     <string name="rateSessionApp">Ohodnotit aplikaci</string>
     <string name="rateSessionModalDescription">Jsme rádi, že se vám Session líbí. Pokud máte chvíli času, ohodnoťte nás na {storevariant} abyste ostatním pomohli objevit soukromou a bezpečnou komunikaci!</string>
+    <string name="rateSessionModalDescriptionUpdated">Session nezobrazuje žádné reklamy, neprodává žádná data a odpovídá pouze svým uživatelům. Vaše hodnocení na {storevariant} pomáhá více lidem najít způsob komunikace, který skutečně respektuje jejich soukromí.</string>
+    <string name="rateUs">Ohodnoťte nás</string>
     <string name="read">Přečteno</string>
     <string name="readMoreCapital">Další informace</string>
     <string name="readReceipts">Potvrzení o přečtení</string>
@@ -1256,6 +1394,7 @@
     <string name="recoveryPasswordErrorLoad">Došlo k chybě při pokusu o načtení vašeho hesla pro obnovení.\n\nPro vyřešení problému prosím exportujte své logy a soubor nahrajte pomocí Session Help Desku.</string>
     <string name="recoveryPasswordErrorMessageGeneric">Zkontrolujte prosím své heslo pro obnovení a zkuste to znovu.</string>
     <string name="recoveryPasswordErrorMessageIncorrect">Některá ze slov ve vašem hesle pro obnovení jsou nesprávná. Zkontrolujte je a zkuste to znovu.</string>
+    <string name="recoveryPasswordErrorMessageOtherAccount">Toto zařízení má zprávy z jiného účtu. Obnovení tohoto účtu by je učinilo nedostupnými. Pro jejich zachování zadejte heslo pro obnovení účtu.</string>
     <string name="recoveryPasswordErrorMessageShort">Zadané heslo pro obnovení není dostatečně dlouhé. Prosím zkontrolujte ho a zkuste to znovu.</string>
     <string name="recoveryPasswordErrorTitle">Nesprávné heslo pro obnovení</string>
     <string name="recoveryPasswordExplanation">Pro načtení vašeho účtu, zadejte vaše heslo pro obnovení.</string>
@@ -1282,6 +1421,12 @@
     <string name="remindMeLater">Připomenout později</string>
     <string name="remove">Odebrat</string>
     <plurals name="removeMember">
+        <item quantity="one">Odebrat člena</item>
+        <item quantity="few">Odebrat členy</item>
+        <item quantity="many">Odebrat členy</item>
+        <item quantity="other">Odebrat členy</item>
+    </plurals>
+    <plurals name="removeMemberLowercase">
         <item quantity="one">Odebrat člena</item>
         <item quantity="few">Odebrat členy</item>
         <item quantity="many">Odebrat členy</item>
@@ -1341,6 +1486,7 @@
     <string name="runSessionBackground">Spustit Session na pozadí?</string>
     <string name="runSessionBackgroundDescription">Protože používáte pomalý režim, doporučujeme povolit aplikaci Session běžet na pozadí, pro lepší upozorňování. Může to zajistit větší konzistentnost oznámení, i když váš systém může i tak automaticky omezit aktivitu na pozadí.\n\nToto nastavení můžete později změnit v Nastavení.</string>
     <string name="save">Uložit</string>
+    <string name="saveMessageAttachment">Uložit přílohu zprávy</string>
     <string name="saved">Uloženo</string>
     <string name="savedMessages">Uložené zprávy</string>
     <string name="saving">Ukládám...</string>
@@ -1365,7 +1511,16 @@
     <string name="searchMatchesNoneSpecific">Nenalezeno nic, co by odpovídalo {query}</string>
     <string name="searchMembers">Prohledat členy</string>
     <string name="searchSearching">Vyhledávání...</string>
+    <string name="secureAccountPasswordDescription">V tuto chvíli může vaše zprávy přečíst cokoli, co má přístup k souborům v tomto počítači – například jiná aplikace, škodlivý software nebo zálohování. Nastavte heslo, abyste je uzamkli.</string>
     <string name="secureAccountPasswordFilesOnlyDescription">Vaše zprávy na tomto počítači jsou uzamčeny klíčem vašeho systému, který zastaví někoho s kopií vašich souborů, ale nezabrání přístupu ostatním aplikacím na tomto počítači. Heslo přidá zámek jehož klíč znáte jen vy.</string>
+    <string name="secureAccountPasswordKeychainDescription">Vaše zprávy na tomto počítači jsou uzamčeny klíčem vašeho systému. Heslo přidává zámek, jehož klíč znáte jen vy. Session se bude na heslo ptát při každém svém spuštění.</string>
+    <string name="secureAccountRecoveryDescription">Pokud ztratíte toto zařízení a neuložíte své heslo pro obnovu, účet je ztracen. Uložení hesla trvá minutu.</string>
+    <string name="secureAccountSaveRecoveryFirst">Nejprve uložte své heslo pro obnovení: zapomenuté heslo aplikace nelze obnovit.</string>
+    <string name="secureAccountSetAppPassword">Zadejte heslo aplikace</string>
+    <string name="secureAccountSkipNoRemind">Znovu vám to nebude připomínáno. Heslo můžete kdykoli nastavit v Nastavení → Soukromí.</string>
+    <string name="secureAccountSkipRemind">Připomenutí proběhne za 30 dní. Heslo můžete kdykoli nastavit v Nastavení → Soukromí.</string>
+    <string name="secureAccountSkipTitle">Pokračovat bez hesla?</string>
+    <string name="secureAccountTitle">Zabezpečte svůj účet</string>
     <string name="select">Vybrat</string>
     <string name="selectAll">Vybrat vše</string>
     <string name="selectAppIcon">Vybrat ikonu aplikace</string>
@@ -1380,6 +1535,7 @@
         <item quantity="other">Odesílání povýšení</item>
     </plurals>
     <string name="sent">Odesláno:</string>
+    <string name="serverWide">Pro celý server</string>
     <string name="sessionAppearance">Vzhled</string>
     <string name="sessionClearData">Vyčistit data</string>
     <string name="sessionConversations">Konverzace</string>
@@ -1404,6 +1560,7 @@
     <string name="sessionSettings">Nastavení</string>
     <string name="set">Nastavit</string>
     <string name="setCommunityDisplayPicture">Nastavit zobrazovaný obrázek komunity</string>
+    <string name="setIcon">Nastavit {icon}</string>
     <string name="setPasswordModalDescription">Nastavte heslo pro Session. Lokálně uložená data budou šifrována tímto heslem. Při každém spuštění Session budete vyzváni k zadání tohoto hesla.</string>
     <string name="settingsCannotChangeDesktop">Nelze aktualizovat volbu</string>
     <string name="settingsRestartDescription">Pro použití nových nastavení musíte restartovat Session.</string>
@@ -1423,6 +1580,7 @@
     <string name="showLess">Zobrazit méně</string>
     <string name="showNoteToSelf">Zobrazit Poznámku sobě</string>
     <string name="showNoteToSelfDescription">Opravdu chcete zobrazit <b>Poznámku sobě</b> ve svém seznamu konverzací?</string>
+    <string name="skip">Přeskočit</string>
     <string name="spellChecker">Kontrola pravopisu</string>
     <string name="stickers">Nálepky</string>
     <string name="strength">Síla</string>
@@ -1435,6 +1593,11 @@
     <string name="theError">Chyba</string>
     <string name="theReturn">Zpět</string>
     <string name="themePreview">Náhled motivu</string>
+    <string name="thisCommunity">Tato komunita</string>
+    <string name="toggleConversationList">Přepnout seznam konverzací</string>
+    <string name="toggleEmojiPicker">Přepnout výběr emoji</string>
+    <string name="toggleReactionBarMessage">Přepnout panel reakcí pro zprávu</string>
+    <string name="toggleReplyMessage">Přepnout odpověď na zprávu</string>
     <string name="tooltipAccountIdVisible">ID účtu <b>{name}</b> je viditelné\nv závislosti na vašich předchozích interakcích</string>
     <string name="tooltipBlindedIdCommunities">Maskovaná ID jsou používána v komunitách\nke snížení spamu a zvýšení soukromí</string>
     <string name="translate">Překlad</string>
@@ -1481,13 +1644,16 @@
     <string name="urlOpenDescription">Opravdu chcete otevřít tuto URL adresu ve vašem prohlížeči?\n\n<b>{url}</b></string>
     <string name="urlOpenDescriptionAlternative">Odkazy se otevřou ve vašem prohlížeči.</string>
     <string name="useFastMode">Použít rychlý režim</string>
+    <string name="userSettings">Uživatelská nastavení</string>
     <string name="viaPlatformWebsiteDescription">Změňte svůj tarif pomocí {platform_account}, kterým jste se zaregistrovali, prostřednictvím <b><font color="0">webu {platform}</font></b>.</string>
     <string name="viaStoreWebsite">Přes webové stránky {platform}</string>
+    <string name="viaStoreWebsiteDescription">Aktualizujte svůj přístup k Pro pomocí účtu {platform_account}, se kterým jste se zaregistrovali, prostřednictvím <b><font color="0">webu {platform_store}</font></b>.</string>
     <string name="video">Video</string>
     <string name="videoErrorPlay">Nelze přehrát video.</string>
     <string name="view">Zobrazit</string>
     <string name="viewLess">Zobrazit méně</string>
     <string name="viewMore">Zobrazit více</string>
+    <string name="viewReactions">Zobrazit reakce</string>
     <string name="waitFewMinutes">Může to trvat několik minut.</string>
     <string name="waitOneMoment">Okamžik prosím...</string>
     <string name="warning">Varování</string>
@@ -1497,6 +1663,7 @@
     <string name="you">Vy</string>
     <string name="yourCpuIsUnsupportedSSE42">Váš procesor nepodporuje instrukce SSE 4.2, které jsou vyžadovány aplikací Session v operačních systémech Linux x64 pro zpracování obrázků. Proveďte upgrade na kompatibilní procesor nebo použijte jiný operační systém.</string>
     <string name="yourRecoveryPassword">Vaše heslo pro obnovení</string>
+    <string name="yourRole">Vaše role</string>
     <string name="zoomFactor">Měřítko přiblížení</string>
     <string name="zoomFactorDescription">Upravte velikost textu a vizuálních prvků.</string>
 </resources>

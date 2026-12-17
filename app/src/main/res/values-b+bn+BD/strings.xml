@@ -398,6 +398,10 @@
     <string name="groupInviteFailedMultiple">{name} এবং {count} অন্যান্যকে {group_name} তে আমন্ত্রণ জানাতে ব্যর্থ হয়েছে</string>
     <string name="groupInviteFailedTwo">{name} এবং {other_name} কে {group_name} তে আমন্ত্রণ জানাতে ব্যর্থ হয়েছে</string>
     <string name="groupInviteFailedUser">{name} কে {group_name} তে আমন্ত্রণ জানাতে ব্যর্থ হয়েছে</string>
+    <plurals name="groupInviteSending">
+        <item quantity="one">আমন্ত্রণ পাঠানো হচ্ছে</item>
+        <item quantity="other">আমন্ত্রণ পাঠানো হচ্ছে</item>
+    </plurals>
     <string name="groupInviteSent">আমন্ত্রণ পাঠানো হয়েছে</string>
     <string name="groupInviteSuccessful">গ্রুপ আমন্ত্রণ সফল</string>
     <string name="groupInviteVersion">ইউজারদের আপডেট অথবা উচ্চতর ভার্সন থাকতে হবে ইনভাইটেশন গ্রহণ করার জন্য</string>
@@ -569,6 +573,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} ভয়েস বার্তা</string>
     <string name="messages">মেসেজ</string>
     <string name="minimize">সর্বনিম্ন</string>
+    <string name="modalMessageCharacterTooLongTitle">বার্তাটি খুব দীর্ঘ</string>
     <string name="next">পরবর্তী</string>
     <string name="nicknameDescription"><b>{name}</b> এর জন্য একটি ডাকনাম নির্বাচন করুন। এটি আপনাকে আপনার এক-তার-এক এবং গ্রুপ কথোপকথনে প্রদর্শিত হবে।</string>
     <string name="nicknameEnter">ডাকনাম লিখুন</string>
@@ -645,6 +650,7 @@
     <string name="open">ওপেন</string>
     <string name="other">অন্যান্য</string>
     <string name="passwordChange">পাসওয়ার্ড পরিবর্তন করুন</string>
+    <string name="passwordChangedDescriptionToast">আপনার পাসওয়ার্ড পরিবর্তন করা হয়েছে। দয়া করে নিরাপদে রাখুন.</string>
     <string name="passwordConfirm">পাসওয়ার্ড নিশ্চিত করুন</string>
     <string name="passwordCurrentIncorrect">আপনার বর্তমান পাসওয়ার্ডটি ভুল।</string>
     <string name="passwordEnter">পাসওয়ার্ড লিখুন</string>
@@ -655,6 +661,7 @@
     <string name="passwordFailed">পাসওয়ার্ড সেট করতে ব্যর্থ হয়েছে</string>
     <string name="passwordIncorrect">পাসওয়ার্ড ভুল হয়েছে</string>
     <string name="passwordRemove">পাসওয়ার্ড সরান</string>
+    <string name="passwordRemovedDescriptionToast">আপনার পাসওয়ার্ড সরানো হয়েছে.</string>
     <string name="passwordSet">পাসওয়ার্ড সেট করুন</string>
     <string name="paste">পেস্ট</string>
     <string name="permissionMusicAudioDenied">Session এর ফাইল, সঙ্গীত এবং অডিও পাঠানোর জন্য সঙ্গীত ও অডিও অ্যাক্সেস প্রয়োজন, কিন্তু এটি স্থায়ীভাবে প্রত্যাখ্যান করা হয়েছে। Tap Settings → Permissions, and turn \"Music and audio\" on.</string>

@@ -272,6 +272,10 @@
         <item quantity="one">सन्देशहरू मेट्नुहोस्</item>
         <item quantity="other">सन्देशहरू मेट्नुहोस्</item>
     </plurals>
+    <plurals name="deleteMessageDeleted">
+        <item quantity="one">सन्देश मेटाइयो</item>
+        <item quantity="other">सन्देशहरू मेटाइयो</item>
+    </plurals>
     <string name="deleteMessageDeletedGlobally">यो सन्देश मेटिएको थियो।</string>
     <string name="deleteMessageDeletedLocally">यो सन्देश यस उपकरणमा मेटिएको थियो।</string>
     <string name="deleteMessageDescriptionEveryone">तपाईं यो सन्देश सबैलाई मेटाउन निश्चित हुनुहुन्छ?</string>
@@ -518,6 +522,10 @@
     <string name="messageInfo">सन्देश जानकारी</string>
     <string name="messageMarkRead">पढिएको</string>
     <string name="messageMarkUnread">नपढिएको चिन्ह लगाउनुहोस्</string>
+    <plurals name="messageNew">
+        <item quantity="one">नयाँ सन्देश</item>
+        <item quantity="other">नयाँ सन्देशहरू</item>
+    </plurals>
     <string name="messageNewDescriptionDesktop">तपाईंका साथीको अकाउन्ट ID वा ONS प्रविष्ट गर्दै नयाँ कुराकानी सुरु गर्नुहोस्।</string>
     <string name="messageNewDescriptionMobile">तपाईंका साथीको अकाउन्ट ID, ONS प्रविष्ट गरेर वा तिनीहरूको QR कोड स्क्यान गरेर नयाँ कुराकानी सुरु गर्नुहोस्।</string>
     <plurals name="messageNewYouveGot">
@@ -552,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} आवाज सन्देशहरू</string>
     <string name="messages">सन्देशहरू</string>
     <string name="minimize">सानो गर्नुहोस्</string>
+    <string name="modalMessageCharacterTooLongTitle">सन्देश धेरै लामो छ</string>
     <string name="next">अर्को</string>
     <string name="nicknameDescription"><b>{name}</b>को लागी उपनाम छान्नुहोस्। यो तपाईंका एक-देखि-एक र समूह कुराकानीहरूमा तपाइँलाई देखिनेछ।</string>
     <string name="nicknameEnter">निकनेम प्रविष्ट गर्नुहोस्</string>

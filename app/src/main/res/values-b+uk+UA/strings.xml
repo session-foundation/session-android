@@ -271,6 +271,7 @@
     <string name="commitHashDesktop">Хеш коміту: {hash}</string>
     <string name="communityBanDeleteDescription">Ця дія заблокує вибраного користувача у цій спільноті та видалить усі повідомлення. Ви дійсно бажаєте продовжити?</string>
     <string name="communityBanDescription">Ця дія заблокує вибраного користувача у цій спільноті. Ви дійсно бажаєте продовжити?</string>
+    <string name="communityBanUserDescription">Ви дійсно бажаєте заблокувати <b>{name}</b> у цій спільноті?</string>
     <string name="communityDescriptionEnter">Введіть опис спільноти</string>
     <string name="communityEnterUrl">Введіть URL спільноти</string>
     <string name="communityEnterUrlErrorInvalid">Недійсне URL-посилання</string>
@@ -288,6 +289,7 @@
     <string name="communityLeaveError">Не вдалося вийти з {community_name}</string>
     <string name="communityNameEnter">Введіть назву спільноти</string>
     <string name="communityNameEnterPlease">Будь ласка, введіть назву спільноти</string>
+    <string name="communityUnbanUserDescription">Ви дійсно бажаєте зняти блокування з <b>{name}</b> у цій спільноті?</string>
     <string name="communityUnknown">Невідома спільнота</string>
     <string name="communityUrl">URL спільноти</string>
     <string name="communityUrlCopy">Копіювати URL спільноти</string>
@@ -631,6 +633,7 @@
     <string name="groupOnlyAdmin">Ви — єдиний адміністратор у <b>{group_name}</b>.\n\nУчасники групи та налаштування не можуть бути змінені без адміністратора.</string>
     <string name="groupOnlyAdminLeave">Ви — єдиний адміністратор у <b>{group_name}</b>.\n\nУчасники групи та налаштування не можуть бути змінені без адміністратора. Щоб вийти з групи, не видаливши її, спочатку додайте нового адміністратора.</string>
     <string name="groupPendingRemoval">Очікує видалення</string>
+    <string name="groupPermissionReadOnly">Ця група лише для читання</string>
     <string name="groupPromotedYou"><b>Вас</b> підвищили до адміністратора.</string>
     <string name="groupPromotedYouMultiple"><b>Ви</b> та ще <b>{count} інших</b> були підвищені до адміністраторів.</string>
     <string name="groupPromotedYouTwo"><b>Вас</b> та <b>{other_name}</b> підвищено до адміністратора.</string>
@@ -760,6 +763,12 @@
     <string name="max">Максимум</string>
     <string name="maybeLater">Можливо, пізніше</string>
     <string name="media">Медіа</string>
+    <plurals name="memberSelected">
+        <item quantity="one">Вибрано %1$d учасника</item>
+        <item quantity="few">Вибрано %1$d учасники</item>
+        <item quantity="many">Вибрано %1$d учасників</item>
+        <item quantity="other">Вибрано %1$d учасників</item>
+    </plurals>
     <plurals name="members">
         <item quantity="one">%1$d учасник</item>
         <item quantity="few">%1$d учасники</item>
@@ -1041,6 +1050,9 @@
     <string name="preferences">Налаштування</string>
     <string name="preview">Попередній перегляд</string>
     <string name="previewNotification">Попередній перегляд сповіщень</string>
+    <string name="proAccessActivatedAutoShort">Ваш доступ до Pro активовано!\n\nВаш доступ до Pro автоматично подовжиться <b>{date}</b> на додатковий <b>{current_plan_length}</b>.</string>
+    <string name="proAccessActivatedNotAuto">Ваш доступ до Pro завершиться <b>{date}</b>.\n\nОновіть свій доступ до Pro зараз, щоб автоматично подовжити його до моменту завершення поточного плану Pro.</string>
+    <string name="proAccessActivatesAuto">Твій доступ до Pro активний!\n\nВаш Pro буде автоматично поновлено ще на \n<b>{current_plan_length}</b> <b>{date}</b>. Усі зміни, внесені тут, набудуть чинності під час наступного поновлення.</string>
     <string name="proAccessError">Помилка доступу Pro</string>
     <string name="proAccessExpireDate">Ваш доступ до Pro спливає <b>{date}</b>.</string>
     <string name="proAccessLoading">Завантажується доступ до Pro</string>
@@ -1155,6 +1167,8 @@
     <string name="proRenewPinFiveConversations">Бажаєте знову закріпити більше ніж {limit} розмов?\nПоновіть свій доступ до Pro, щоб отримати функції, яких вам бракувало.</string>
     <string name="proRenewPinMoreConversations">Хочете знову закріпити більше розмов?\nПоновіть свій доступ до Pro, щоб розблокувати функції, яких вам бракувало.</string>
     <string name="proRenewTosPrivacy">Поновлюючи, ви погоджуєтеся з <b>Умовами надання послуг</b> {icon} та <b>Політикою конфіденційності</b> {icon} сервісу Session Pro.</string>
+    <string name="proRenewalUnsuccessful">Не вдалося поновити Pro, незабаром спробуємо знов</string>
+    <string name="proRenewalUnsuccessfulTitle">Не вдалося поновити Pro</string>
     <string name="proRenewingAction">поновлення</string>
     <string name="proRequestedRefund">Вимогу повернення грошей надіслано</string>
     <string name="proSendMore">Надсилайте довші повідомлення з</string>
@@ -1178,6 +1192,8 @@
     <string name="proTosPrivacy">Цією дією ти надаси згоду щодо дотримання <b>Правил послуги</b> Session Pro {icon} і <b>Ставлення до особистих відомостей</b> {icon}</string>
     <string name="proUnlimitedPins">Необмежена кількість закріплених бесід</string>
     <string name="proUnlimitedPinsDescription">Закріплення необмеженої кількості співрозмовників в головному переліку.</string>
+    <string name="proUnsuccessfulRenewalDescription">Ваш доступ до Pro не вдалося поновити через проблему з оплатою у вашому обліковому записі {platform_account}. Перевірте статус оплати в {platform_store}.\n\nВаш доступ до Pro залишатиметься активним, і ви зможете продовжувати вносити зміни до інформації для оплати, доки {platform_store} повторно намагатиметься здійснити оплату.</string>
+    <string name="proUpdateAccessExpireDescription">Ваш доступ до Pro завершиться <b>{date}</b>.\n\nПісля оновлення налаштувань автоматичної оплати, ваш доступ до Pro автоматично подовжиться <b>{date}</b> на додатковий <b>{selected_plan_length}</b> доступу до Pro.</string>
     <string name="proUpdatingAction">оновлення</string>
     <string name="proUpgradeAccess">Оновіться до Session Pro Beta, щоб отримати доступ до великої кількості ексклюзивних переваг і функцій.</string>
     <string name="proUpgradeOption">Наразі єдиний шлях підвищити рівень:</string>
@@ -1225,6 +1241,8 @@
     <string name="rateSession">Оцінити Session?</string>
     <string name="rateSessionApp">Оцінити застосунок</string>
     <string name="rateSessionModalDescription">Ми раді, що вам подобається Session. Якщо маєте хвильку, оцініть нас у {storevariant} — це допоможе іншим знайти безпечний та приватний спосіб спілкування!</string>
+    <string name="rateSessionModalDescriptionUpdated">Session не показує рекламу, не продає дані та підзвітний лише своїм користувачам. Ваша оцінка в {storevariant} допомагає більшій кількості людей знайти месенджер, що дійсно поважає їхню конфіденційність.</string>
+    <string name="rateUs">Оцініть нас</string>
     <string name="read">Прочитано</string>
     <string name="readReceipts">Звіти про перегляд</string>
     <string name="readReceiptsDescription">Показувати підтвердження прочитання для всіх повідомлень, які ви відправляєте та отримуєте.</string>
@@ -1266,6 +1284,12 @@
     <string name="remindMeLater">Нагадати пізніше</string>
     <string name="remove">Видалити</string>
     <plurals name="removeMember">
+        <item quantity="one">Видалити учасника</item>
+        <item quantity="few">Видалити учасників</item>
+        <item quantity="many">Видалити учасників</item>
+        <item quantity="other">Видалити учасників</item>
+    </plurals>
+    <plurals name="removeMemberLowercase">
         <item quantity="one">Видалити учасника</item>
         <item quantity="few">Видалити учасників</item>
         <item quantity="many">Видалити учасників</item>

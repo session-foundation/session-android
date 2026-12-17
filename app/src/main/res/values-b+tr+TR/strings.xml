@@ -305,6 +305,8 @@
     <string name="contentDescriptionQuoteThumbnail">Alıntılanmış iletideki görüntünün önizlemesi</string>
     <string name="contentDescriptionStartConversation">Yeni bir kişiyle görüşme oluşturma</string>
     <string name="contentNotificationDescription">Gelen bir mesaj alındığında yerel bildirimlerde gösterilecek içeriği seçin.</string>
+    <string name="conversationNavigate">Sohbete geç</string>
+    <string name="conversationSettings">Sohbet ayarları</string>
     <string name="conversationsAddToHome">Ana ekrana ekle</string>
     <string name="conversationsAddedToHome">Ana ekrana eklendi</string>
     <string name="conversationsAudioMessages">Sesli İletiler</string>
@@ -411,9 +413,11 @@
         <item quantity="other">Seçtiğiniz iletilerden bazıları herkes için silinemiyor</item>
     </plurals>
     <string name="deleteMessagesDescriptionEveryone">İletileri herkes için silmek istediğinizden emin misiniz?</string>
+    <string name="deleteTheirMessages">Kullanıcının bütün mesajlarını sil</string>
     <string name="deleting">Siliniyor</string>
     <string name="developerToolsToggle">Geliştirici Araçlarını Aç/Kapat</string>
     <string name="deviceNotificationSettings">Cihaz Bildirim Ayarları</string>
+    <string name="deviceSettingsCallNotifications">Arama bildirimleri için Cihaz Ayarlarını açın.</string>
     <string name="deviceSettingsCommunityNotifications">Topluluk bildirimleri için Cihaz Ayarlarını açın.</string>
     <string name="deviceSettingsConversationNotifications">Sohbet bildirimleri için Cihaz Ayarlarını açın.</string>
     <string name="deviceSettingsGroupNotifications">Grup bildirimleri için Cihaz Ayarlarını açın.</string>
@@ -464,6 +468,8 @@
     <string name="displayNameVisible">Görünen Adınız, etkileşimde bulunduğunuz kullanıcılar, gruplar ve topluluklar tarafından görülebilir.</string>
     <string name="document">Belge</string>
     <string name="donate">Bağış yap</string>
+    <string name="donateSessionAppealDescription">Sekiz yıl önce, Session gizliliğinizi geri kazandırma misyonuyla kuruldu. Bugün, Session hayatta kalmasını tehdit eden bir fon sıkıntısıyla karşı karşıya.\n\nEğer Session veya misyonunda değer bulduysanız, lütfen bir dakikanızı ayırıp bu çağrıyı okuyun.</string>
+    <string name="donateSessionAppealReadMore">İtirazı oku</string>
     <string name="donateSessionDescription">Gizliliği zayıflatmaya çalışan güçlü güçler var, ancak bu mücadeleyi tek başımıza sürdüremeyiz.\n\nBağış yapmak Session uygulamasının güvenli, bağımsız ve çevrim içi kalmasına yardımcı olur.</string>
     <string name="donateSessionHelp">Session Yardımınıza İhtiyaç Duyuyor</string>
     <string name="done">Tamamlandı</string>
@@ -471,6 +477,7 @@
     <string name="downloading">İndiriliyor...</string>
     <string name="draft">Taslak</string>
     <string name="edit">Düzenle</string>
+    <string name="editCommunityDetails">Topluluk detaylarını düzenle</string>
     <string name="emojiAndSymbols">Emoji ve Semboller</string>
     <string name="emojiCategoryActivities">Etkinlikler</string>
     <string name="emojiCategoryAnimals">Hayvanlar &amp;amp; Doğa</string>
@@ -673,6 +680,8 @@
     <string name="inviteNewMemberGroupLink">Arkadaşınızın Hesap Kimliğini, ONS\'yi girerek veya QR kodunu tarayarak gruba yeni bir üye davet edin {icon}</string>
     <string name="inviteNewMemberGroupNoLink">Arkadaşınızın Hesap Kimliğini, ONS\'yi girerek ya da QR kodunu tarayarak gruba yeni bir üye davet edin</string>
     <string name="join">Katıl</string>
+    <string name="joinThisCommunity">Bu topluluğa katılmak istiyor musunuz?</string>
+    <string name="keyboardShortcuts">Klavye kısayolları</string>
     <string name="later">Sonra</string>
     <string name="launchOnStartDescriptionDesktop">Bilgisayarınız açıldığında Session uygulamasını otomatik olarak başlat.</string>
     <string name="launchOnStartDesktop">Başlangıçta Başlat</string>
@@ -720,9 +729,15 @@
     <string name="manageAdmins">Yöneticileri Yönet</string>
     <string name="manageMembers">Üyeleri Yönet</string>
     <string name="managePro">Pro Yönet</string>
+    <string name="manageRole">Rolü yönet</string>
+    <string name="manageRoles">Rolleri yönet</string>
+    <string name="manageSelf">Profil ayarları</string>
+    <string name="manageUser">Kullanıcıyı yönet</string>
+    <string name="manageYourRole">Kendi rolünü yönet</string>
     <string name="max">En Yüksek</string>
     <string name="maybeLater">Belki Daha Sonra</string>
     <string name="media">Medya</string>
+    <string name="member">Üye</string>
     <plurals name="memberSelected">
         <item quantity="one">%1$d Üye Seçildi</item>
         <item quantity="other">%1$d Üye Seçildi</item>
@@ -819,6 +834,8 @@
     <string name="modalMessageCharacterTooLongTitle">Mesaj çok uzun</string>
     <string name="modalMessageTooLongDescription">Lütfen mesajınızı {limit} karakter veya daha az olacak şekilde kısaltın.</string>
     <string name="modalMessageTooLongTitle">Mesaj çok uzun</string>
+    <string name="moderator">Moderatör</string>
+    <string name="nameAdminGroup">{name} bu grubun bir <b>adminidir</b>.</string>
     <string name="nameModeratorCommunity">{name}, Bu topluluğun bir <b>moderatörüdür</b>.</string>
     <string name="newPassword">Yeni Parola</string>
     <string name="next">İleri</string>
@@ -839,10 +856,12 @@
     <string name="noteToSelfEmpty">Note to Self\'de iletiniz yok.</string>
     <string name="noteToSelfHide">Kendime Notu Gizle</string>
     <string name="noteToSelfHideDescription">Kendime Not\'u gizlemek istediğinizden emin misiniz?</string>
+    <string name="noteToSelfOpen">Notu kendime aç</string>
     <string name="noteTosPrivacyPolicy"><b>LÜTFEN DİKKAT</b>: {action_type} işlemiyle, Session Pro <b>Hizmet Koşulları</b> {icon} ve <b>Gizlilik Politikası</b> {icon}’nı kabul etmiş olursunuz</string>
     <string name="notificationDisplay">Bildirim Görünümü</string>
     <string name="notificationSenderNameAndPreview">Gönderenin adını ve mesaj içeriğinin önizlemesini göster.</string>
     <string name="notificationSenderNameOnly">Mesaj içeriği olmadan yalnızca gönderenin adını göster.</string>
+    <string name="notificationSettings">Bildirim ayarları</string>
     <string name="notificationsAllMessages">Tüm İletiler</string>
     <string name="notificationsContent">Bildirim İçeriği</string>
     <string name="notificationsContentDescription">Bildirimlerde gösterilen bilgiler.</string>
@@ -915,6 +934,7 @@
     <string name="onsErrorNotRecognized">Bu ONS\'u tanıyamadık. Lütfen kontrol edin ve tekrar deneyin.</string>
     <string name="onsErrorUnableToSearch">Bu ONS\'u arayamadık. Lütfen daha sonra tekrar deneyin.</string>
     <string name="open">Aç</string>
+    <string name="openCommunity">Topluluğu aç</string>
     <string name="openPlatformStoreWebsite">{platform_store} Web Sitesini Aç</string>
     <string name="openPlatformWebsite">{platform} İnternet Sitesini Aç</string>
     <string name="openSettings">Ayarları Aç</string>
@@ -1011,6 +1031,7 @@
     <string name="proAccessRenew">Pro Erişimini Yenile</string>
     <string name="proAccessRenewPlatformStoreWebsite">Pro erişiminizi, Pro için kaydolurken kullandığınız {platform_account} ile <b><font color="0">{platform_store} web sitesi</font></b> üzerinden yenileyin.</string>
     <string name="proAccessRenewPlatformWebsite">Pro için kaydolduğunuz {platform_account} hesabını kullanarak <b><font color="0">{platform} web sitesinde</font></b> yenileyin.</string>
+    <string name="proAccessRenewStart">Güçlü Session Pro Beta özelliklerini kullanmaya başlamak ve projeyi tekrar desteklemek için Pro erişiminizi yenileyin.</string>
     <string name="proAccessRestored">Pro Erişimi Geri Yüklendi</string>
     <string name="proAccessRestoredDescription">Session, hesabınız için Pro erişimini algıladı ve geri yükledi. Pro durumunuz geri yüklendi!</string>
     <string name="proAccessSignUp">Session Pro\'ya ilk olarak <b>{platform_store}</b> üzerinden kaydolduğunuz için, Pro erişiminizi güncellemek üzere {platform_account} hesabınızı kullanmanız gerekir.</string>
@@ -1085,16 +1106,20 @@
     <string name="proNewInstallationUpgrade">Session uygulamasını bu cihaza {platform_store} üzerinden yeniden yükleyin, Kurtarma Parolanız ile hesabınızı geri yükleyin ve Session Pro ayarlarından Pro sürümüne geçin.</string>
     <string name="proOptionsRenewalSubtitle">Şimdilik, yenilemenin üç yolu var:</string>
     <string name="proOptionsTwoRenewalSubtitle">Şimdilik iki yenileme seçeneği var:</string>
+    <string name="proPercentOff">{percent}% indirim</string>
     <plurals name="proPinnedConversations">
         <item quantity="one">%1$s Sabitlenmiş Sohbet</item>
         <item quantity="other">%1$s Sabitlenmiş Sohbetler</item>
     </plurals>
+    <string name="proPlanBilledEvery">{price} her {plan_length}\'te ödenir</string>
     <string name="proPlanPlatformRefund">Session Pro\'ya ilk olarak <b><font color="0">{platform_store}</font></b> üzerinden kaydolduğunuz için, geri ödeme talebinde bulunmak üzere {platform_account} hesabınızı kullanmanız gerekir.</string>
+    <string name="proPlanPricePerMonth">{plan_length} - {monthly_price} / ay</string>
     <string name="proPlanRenewSupport">Session Pro erişiminiz yenilendi! Session Network desteğiniz için teşekkür ederiz.</string>
     <string name="proReactivatingActivation">yeniden etkinleştiriliyor</string>
     <string name="proRefundDescription">Seni kaybettiğimize üzüldük. İşte para iadesi talep etmeden önce bilmen gerekenler.</string>
     <string name="proRefundNextSteps">{platform} şu anda iade talebinizi işliyor. Bu işlem genellikle 24-48 saat sürer. Kararlarına bağlı olarak, Session içindeki Pro durumunuzda bir değişiklik görebilirsiniz.</string>
     <string name="proRefundRequestStorePolicies">Geri ödeme talebiniz yalnızca <b>{platform} web sitesi</b> üzerinden {platform} tarafından işlenecektir.\n\n{platform}’un geri ödeme politikaları nedeniyle, Session geliştiricileri bu taleplerin sonucunu etkileyemez. Bu, talebin onaylanıp onaylanmaması ve tam ya da kısmi geri ödeme yapılması durumlarını da kapsamaktadır.</string>
+    <string name="proRefundSupport">Geri ödeme talebinizle ilgili daha fazla bilgi için lütfen {platform} ile iletişime geçin. {platform} geri ödeme politikaları nedeniyle, Session geliştiricilerinin geri ödeme taleplerinin sonucunu etkileme olanağı yoktur.\n\n<font color="0"><b>{platform} Geri Ödeme Desteği {icon}</b></font></string>
     <string name="proRefunding">Pro Geri Ödeme</string>
     <string name="proRefundingDescription">Session Pro için geri ödemeler yalnızca {platform} tarafından {platform_store} aracılığıyla gerçekleştirilir.\n\n{platform} iade politikaları nedeniyle, Session geliştiricileri iade taleplerinin sonucunu etkileme yetkisine sahip değildir. Bu, talebin onaylanıp onaylanmaması ve tam mı yoksa kısmi mi iade yapılacağı gibi durumları da içerir.</string>
     <string name="proRenewAnimatedDisplayPicture">Animasyonlu profil resimlerini yeniden kullanmak mı istiyorsunuz?\nKaçırdığınız özellikleri açmak için Pro erişiminizi yenileyin.</string>
@@ -1104,6 +1129,7 @@
     <string name="proRenewPinFiveConversations">Yine {limit}’den fazla sohbeti sabitlemek mi istiyorsunuz?\nKaçırdığınız özellikleri açmak için Pro erişiminizi yenileyin.</string>
     <string name="proRenewPinMoreConversations">Yine daha fazla sohbet sabitlemek mi istiyorsunuz?\nKaçırdığınız özellikleri açmak için Pro erişiminizi yenileyin.</string>
     <string name="proRenewTosPrivacy">Yenileyerek, Session Pro <b>Hizmet Şartları</b> {icon} ve <b>Gizlilik Politikası</b> {icon}’nı kabul etmiş olursunuz.</string>
+    <string name="proRenewalUnsuccessful">Pro yenileme başarısız, birazdan tekrar denenecek</string>
     <string name="proRenewalUnsuccessfulTitle">Pro Yenileme Başarısız</string>
     <string name="proRenewingAction">yenileniyor</string>
     <string name="proRequestedRefund">Geri Ödeme Talep Edildi</string>
@@ -1120,13 +1146,16 @@
     <string name="proStatusLoadingDescription">Pro bilgileriniz yükleniyor. Yükleme tamamlanana kadar bu sayfadaki bazı işlemler kullanılamayabilir.</string>
     <string name="proStatusLoadingSubtitle">Pro durumu yükleniyor</string>
     <string name="proStatusNetworkErrorContinue">Pro durumunuzu kontrol etmek için ağa bağlanılamıyor. Bağlantı yeniden kurulana kadar devam edemezsiniz.\n\nLütfen ağ bağlantınızı kontrol edin ve tekrar deneyin.</string>
+    <string name="proStatusNetworkErrorDescription">Pro üyeliği kontrolü için ağ bağlantısı sağlanamadı. Bağlantı sağlanana kadar Pro üyeliği etkinleştirilemez. \n\nLütfen ağ bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="proStatusRefreshNetworkError">Pro durumunuzu yenilemek için ağa bağlanılamadı. Bağlantı yeniden kurulana kadar bu sayfadaki bazı işlemler devre dışı bırakılacaktır.\n\nLütfen ağ bağlantınızı kontrol edin ve tekrar deneyin.</string>
     <string name="proStatusRenewError">Mevcut Pro erişiminizi yüklemek için ağa bağlanılamıyor. Bağlantı yeniden sağlanana kadar Pro yenileme işlemi Session üzerinden devre dışı bırakılacaktır.\n\nLütfen ağ bağlantınızı kontrol edin ve tekrar deneyin.</string>
     <string name="proSupportDescription">Pro ile ilgili yardıma mı ihtiyacınız var? Destek ekibine bir talep gönderin.</string>
+    <string name="proThanksForSupporting">Session\'ı desteklediğiniz için teşekkürler!</string>
     <string name="proTosDescription">{action_type} işlemiyle, Session Pro uygulamasını Session Protokolü aracılığıyla {activation_type} oluyorsunuz. Bu aktivasyon {entity} tarafından kolaylaştırılacaktır ancak Session Pro sağlayıcısı değildir. {entity}, Session Pro’nun performansı, kullanılabilirliği veya işlevselliğinden sorumlu değildir.</string>
     <string name="proTosPrivacy">Güncelleyerek, Session Pro <b>Hizmet Şartları</b> {icon} ve <b>Gizlilik Politikası</b> {icon}’nı kabul etmiş olursunuz.</string>
     <string name="proUnlimitedPins">Sınırsız Sabitleme</string>
     <string name="proUnlimitedPinsDescription">Sınırsız sohbet sabitleme özelliğiyle tüm sohbetlerinizi organize edin.</string>
+    <string name="proUnsuccessfulRenewalDescription">Pro erişiminiz {platform_account} ile ilgili bir ödeme sorunu nedeniyle yenilenemedi. {platform_store} üzerinden ödemenizin durumunu kontrol edin. \n\n {platform_store} ödemenizi almayı yeniden denerken Pro erişiminiz aktif kalacak ve faturalama değişikliği yapabileceksiniz.</string>
     <string name="proUpdateAccessDescription">Mevcut faturalandırma seçeneğiniz size <b>{current_plan_length}</b> Pro erişimi sağlar. <b>{selected_plan_length_singular}</b> faturalandırma seçeneğine geçmek istediğinizden emin misiniz?\n\nGüncelleme ile birlikte, Pro erişiminiz <b>{date}</b> tarihinde otomatik olarak yenilenerek ek <b>{selected_plan_length}</b> Pro erişimi sağlayacaktır.</string>
     <string name="proUpdateAccessExpireDescription">Pro erişiminiz <b>{date}</b> tarihinde sona erecek.\n\nGüncelleme ile birlikte, Pro erişiminiz <b>{date}</b> tarihinde otomatik olarak yenilenerek ek <b>{selected_plan_length}</b> Pro erişimi sağlayacaktır.</string>
     <string name="proUpdatingAction">güncelleniyor</string>
@@ -1138,6 +1167,15 @@
     <string name="proUpgradingTo">Pro sürümüne yükseltiliyor</string>
     <string name="proUpgradingTosPrivacy">Yükselterek, Session Pro <b>Hizmet Şartları</b> {icon} ve <b>Gizlilik Politikası</b> {icon}’nı kabul etmiş olursunuz.</string>
     <string name="proUserProfileModalCallToAction">Session\'den daha fazla yararlanmak mı istiyorsunuz?\nDaha güçlü bir mesajlaşma deneyimi için Session Pro Beta\'ya yükseltin.</string>
+    <string name="pro_error_expired">Pro Aboneliğiniz sonlanmıştır.</string>
+    <string name="pro_error_not_subscribed">Aktif bir Pro aboneliğiniz bulunmamaktadır.</string>
+    <string name="pro_provider_app_store_account">Apple Hesabı</string>
+    <string name="pro_provider_app_store_device">iOS</string>
+    <string name="pro_provider_app_store_platform">Apple</string>
+    <string name="pro_provider_google_play_account">Google hesabı</string>
+    <string name="pro_provider_google_play_device">Android</string>
+    <string name="pro_provider_google_play_platform">Google</string>
+    <string name="pro_provider_stf_platform">Session Teknoloji Vakfı</string>
     <string name="processingRefundRequest">{platform}, geri ödeme talebinizi işliyor.</string>
     <string name="profile">Profil</string>
     <string name="profileDisplayPicture">Profil Resmini Seçin</string>
@@ -1170,6 +1208,8 @@
     <string name="rateSession">Session\'ı oylayın?</string>
     <string name="rateSessionApp">Uygulamayı Oyla</string>
     <string name="rateSessionModalDescription">Session\'ı beğenmenize sevindik, bir dakikanız varsa {storevariant}\'da bize oy verin. Başkalarının da özel ve güvenli mesajlaşmayı keşfetmesine yardımcı olun.</string>
+    <string name="rateSessionModalDescriptionUpdated">Session reklam içermez, verilerinizi satmaz ve yalnızca kullanıcılarına yanıt verir. {storevariant} değerlendirmeleriniz daha fazla kullanıcının gizliliklerine gerçekten saygılı mesajlaşmayı keşfetmelerine yardımcı olur.</string>
+    <string name="rateUs">Bizi değerlendirin</string>
     <string name="read">Okundu</string>
     <string name="readMoreCapital">Daha fazla oku</string>
     <string name="readReceipts">Okundu Bilgileri</string>
@@ -1293,6 +1333,7 @@
         <item quantity="other">Yönetici atamaları gönderiliyor</item>
     </plurals>
     <string name="sent">Gönderildi:</string>
+    <string name="serverWide">Sunucu Geneli</string>
     <string name="sessionAppearance">Görünüm</string>
     <string name="sessionClearData">Verileri Temizle</string>
     <string name="sessionConversations">Sohbetler</string>
@@ -1317,6 +1358,7 @@
     <string name="sessionSettings">Ayarlar</string>
     <string name="set">Set</string>
     <string name="setCommunityDisplayPicture">Topluluk Görünen Resmini Ayarla</string>
+    <string name="setIcon">{icon} seç</string>
     <string name="setPasswordModalDescription">Session için bir parola belirleyin. Yerel olarak saklanan veriler bu parola ile şifrelenecektir. Session her başlatıldığında bu parolayı girmeniz istenecektir.</string>
     <string name="settingsCannotChangeDesktop">Ayar Güncellenemiyor</string>
     <string name="settingsRestartDescription">Yeni ayarların uygulanması için Session\'i yeniden başlatmanız gerekiyor.</string>
@@ -1350,6 +1392,7 @@
     <string name="theReturn">Geri Dön</string>
     <string name="themePreview">Tema Önizlemesi</string>
     <string name="thisCommunity">Bu Topluluk</string>
+    <string name="toggleEmojiPicker">Emoji seçiciyi aç</string>
     <string name="tooltipAccountIdVisible"><b>{name}</b> adlı kişinin Hesap Kimliği, önceki etkileşimlerinize dayanarak görünür durumdadır</string>
     <string name="tooltipBlindedIdCommunities">Körleştirilmiş Kimlikler, istenmeyen mesajları (spam) azaltmak ve gizliliği artırmak için topluluklarda kullanılır</string>
     <string name="translate">Çeviri</string>
@@ -1396,6 +1439,7 @@
     <string name="urlOpenDescription">Bu URL\'yi tarayıcınızda açmak istediğinizden emin misiniz?\n\n<b>{url}</b></string>
     <string name="urlOpenDescriptionAlternative">Bağlantılar tarayıcınızda açılacaktır.</string>
     <string name="useFastMode">Hızlı Modu Kullan</string>
+    <string name="userSettings">Kullanıcı ayarları</string>
     <string name="viaPlatformWebsiteDescription">Kayıt olurken kullandığınız {platform_account} hesabını kullanarak <b><font color="0">{platform} web sitesi</font></b> üzerinden planınızı değiştirin.</string>
     <string name="viaStoreWebsite">{platform} internet sitesi üzerinden</string>
     <string name="viaStoreWebsiteDescription">Kayıt olurken kullandığınız {platform_account} hesabını kullanarak Pro erişiminizi <b><font color="0">{platform_store} web sitesi</font></b> üzerinden güncelleyin.</string>
@@ -1404,6 +1448,7 @@
     <string name="view">Görünüm</string>
     <string name="viewLess">Daha az görüntüle</string>
     <string name="viewMore">Devamını Görüntüle</string>
+    <string name="viewReactions">Tepkileri görüntüle</string>
     <string name="waitFewMinutes">Bu işlem birkaç dakika sürebilir.</string>
     <string name="waitOneMoment">Bir dakika lütfen...</string>
     <string name="warning">Uyarı</string>
@@ -1413,6 +1458,7 @@
     <string name="you">Siz</string>
     <string name="yourCpuIsUnsupportedSSE42">CPU\'nuz SSE 4.2 komutlarını desteklemiyor. Bu komutlar, Session\'in Linux x64 işletim sistemlerinde görselleri işleyebilmesi için gereklidir. Lütfen uyumlu bir CPU\'ya geçiş yapın ya da farklı bir işletim sistemi kullanın.</string>
     <string name="yourRecoveryPassword">Kurtarma Şifreniz</string>
+    <string name="yourRole">Sizin rolünüz</string>
     <string name="zoomFactor">Yakınlaştırma Faktörü</string>
     <string name="zoomFactorDescription">Metin ve görsel öğelerin boyutunu ayarlayın.</string>
 </resources>
