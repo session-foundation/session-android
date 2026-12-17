@@ -1,0 +1,140 @@
+package org.thoughtcrime.securesms.pro
+
+import androidx.annotation.VisibleForTesting
+import org.session.libsession.network.SnodeClock
+import org.session.libsession.utilities.TextSecurePreferences
+import org.session.libsignal.utilities.Log
+import org.thoughtcrime.securesms.debugmenu.DebugLogGroup
+import org.thoughtcrime.securesms.preferences.PreferenceKey
+import org.thoughtcrime.securesms.preferences.PreferenceStorage
+import org.thoughtcrime.securesms.util.State
+import java.time.Instant
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.time.Duration
+
+/**
+ * Decides when Home shows the Pro CTAs it opens on its own, the Expiring CTA and the Expired CTA, and
+ * records when one was closed so that other prompts on Home can keep clear of them.
+ *
+ * Each CTA is armed ONCE PER PRO CYCLE, not once per install and not once per launch: Pro can only
+ * expire once per cycle, so one warning per cycle is the whole intent. The latch is persisted
+ * (`has_seen_pro_expir{ing,ed}`), written on DISMISSAL rather than on display, so a CTA shown to a
+ * process that dies before the user dismisses it is shown again. Home clears it whenever the account
+ * reads Active again.
+ *
+ * Do not "correct" this to fire on every launch or every status change. Both were considered and
+ * rejected: the arm-once-per-cycle model is the ruled behaviour, and it is the one the other clients
+ * are being aligned TO.
+ */
+@Singleton
+class ProExpiryCTAManager @Inject constructor(
+    private val proStatusManager: ProStatusManager,
+    private val prefs: TextSecurePreferences,
+    private val prefStorage: PreferenceStorage,
+    private val snodeClock: SnodeClock,
+) {
+    sealed interface CTA {
+        data class Expiring(val validUntil: Instant) : CTA
+        data object Expired : CTA
+    }
+
+    /**
+     * The device clock that times the gap after a CTA was closed. The gap is measured on the same
+     * clock as the gaps after the other prompts on Home.
+     */
+    @VisibleForTesting
+    internal var clock: () -> Long = System::currentTimeMillis
+
+    /**
+     * Returns the CTA Home should show for [subscription] at [now], or null when neither is due.
+     *
+     * [now] must come from [SnodeClock]. Both comparisons are against instants the backend supplied,
+     * so device-clock skew moves the boundary rather than the subscription. The two CTAs also skew in
+     * opposite directions (a fast clock warns of expiry early and stops warning of expiration early),
+     * so a wrong reading here is not uniformly wrong.
+     */
+    fun dueCTA(subscription: ProDataState, now: Instant): CTA? {
+        // Both CTAs need a SUCCESSFUL get_pro_status request in THIS process (the round-trip completed
+        // and the backend answered, even if with "expired" or "not pro"), never stale data from a
+        // failed or in-flight fetch. On a cold launch the status is inferred from the local proof, and
+        // nothing writes to config at renewal, so a single-device account that renewed while the app
+        // was closed reads as expiring until get_pro_status says otherwise. On foreground the cached
+        // status can be pre-renewal, and a network failure must not surface a false "expired".
+        // Consistent with the iOS fix, which gates both variants above the switch.
+        if (subscription.refreshState !is State.Success) return null
+
+        return when (val type = subscription.type) {
+            is ProStatus.Active.Expiring -> {
+                if (prefs.hasSeenProExpiring()) return null
+                val validUntil = type.renewingAt
+                val due = validUntil.isBefore(now.plus(ProRefreshWindows.EXPIRING_CTA))
+                Log.d(DebugLogGroup.PRO_DATA.label, "Pro active but not auto renewing (expiring). Valid until: $validUntil - Expiring CTA due? $due")
+                if (due) CTA.Expiring(validUntil) else null
+            }
+
+            // WithPlan, because the window below is measured from a date only a response carries. An
+            // expired status derived from local state has no coverage-end instant, and there is no
+            // safe stand-in: a sentinel puts the window in the past, which suppresses the CTA without
+            // any sign that a date was missing.
+            is ProStatus.Expired.WithPlan -> {
+                if (prefs.hasSeenProExpired()) return null
+                // Anchored at coverage end, not at the payment date: the backend only reports EXPIRED
+                // once coverage has ended, so measuring from the payment date shortens this window by
+                // exactly the grace period and empties it entirely when grace is 30 days or more.
+                val coverageEnded = type.coverageEndedAt
+                val due = now.isBefore(coverageEnded.plus(ProRefreshWindows.EXPIRED_CTA))
+                Log.d(DebugLogGroup.PRO_DATA.label, "Pro expired. Coverage ended: $coverageEnded - Expired CTA due? $due")
+                if (due) CTA.Expired else null
+            }
+
+            else -> null
+        }
+    }
+
+    /**
+     * Records that the user closed the Expiring CTA, so it is not shown again this cycle.
+     */
+    fun onExpiringCTADismissed() {
+        prefs.setHasSeenProExpiring()
+        prefStorage[CLOSED_AT] = clock()
+    }
+
+    /**
+     * Records that the user closed the Expired CTA, so it is not shown again this cycle.
+     */
+    fun onExpiredCTADismissed() {
+        prefs.setHasSeenProExpired()
+        prefStorage[CLOSED_AT] = clock()
+    }
+
+    /**
+     * Returns whether Home has a Pro CTA due, could still open one in this process, or closed one less
+     * than [duration] ago. Other prompts on Home use it so that they do not open with a Pro CTA or
+     * straight after one. It may read config under its lock, so call it off the main thread.
+     *
+     * Home waits for a confirmed status before it shows a CTA, and that confirmation can arrive after
+     * another prompt has checked. So while the status is unconfirmed, a CTA counts as possible whenever
+     * config says one could fire, by the startup gate's test. When Pro is off no status is fetched, so
+     * no CTA can become due and this does not hold anything back.
+     */
+    fun isCTADueOrRecent(duration: Duration): Boolean {
+        if (wasCTAClosedWithin(duration)) return true
+
+        val subscription = proStatusManager.proDataState.value
+        if (dueCTA(subscription, snodeClock.currentTime()) != null) return true
+
+        return proStatusManager.isPostPro() &&
+                subscription.refreshState !is State.Success &&
+                proStatusManager.couldHomeCTAFireFromConfig()
+    }
+
+    private fun wasCTAClosedWithin(duration: Duration): Boolean {
+        val closedAt = prefStorage[CLOSED_AT]
+        return closedAt > 0 && clock() - closedAt < duration.inWholeMilliseconds
+    }
+
+    companion object {
+        private val CLOSED_AT = PreferenceKey.long("pro_expiry_cta_closed_at", 0L)
+    }
+}

@@ -55,7 +55,7 @@ import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_VIEWED_SE
 import org.thoughtcrime.securesms.preferences.AppPreferences
 import org.thoughtcrime.securesms.preferences.PreferenceStorage
 import org.thoughtcrime.securesms.preferences.prosettings.ProSettingsDestination
-import org.thoughtcrime.securesms.pro.ProRefreshWindows
+import org.thoughtcrime.securesms.pro.ProExpiryCTAManager
 import org.thoughtcrime.securesms.pro.ProFeatureRefusal
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
@@ -87,6 +87,7 @@ class HomeViewModel @Inject constructor(
     private val groupManager: GroupManagerV2,
     private val conversationRepository: ConversationRepository,
     private val proStatusManager: ProStatusManager,
+    private val proExpiryCTAManager: ProExpiryCTAManager,
     private val upmFactory: UserProfileUtils.UserProfileUtilsFactory,
     private val recipientRepository: RecipientRepository,
     private val dateUtils: DateUtils,
@@ -231,23 +232,8 @@ class HomeViewModel @Inject constructor(
         // observe subscription status
         viewModelScope.launch {
             proStatusManager.proDataState.collect { subscription ->
-                // show a CTA when
-                // - subscription is expiring in less than 7 days
-                // - subscription expired less than 30 days ago
-                //
-                // Armed ONCE PER PRO CYCLE, not once per install and not once per launch: Pro can only
-                // expire once per cycle, so one warning per cycle is the whole intent. The latch is
-                // persisted (`has_seen_pro_expir{ing,ed}`), written on DISMISSAL rather than on display
-                // -- so a CTA shown to a process that dies before the user dismisses it is shown again --
-                // and cleared below whenever the account reads Active again.
-                //
-                // Do not "correct" this to fire on every launch or every status change. Both were
-                // considered and rejected: the arm-once-per-cycle model is the ruled behaviour, and it is
-                // the one the other clients are being aligned TO.
-                // Network time: both comparisons below are against instants the backend supplied,
-                // so device-clock skew moves the boundary rather than the subscription. The two CTAs
-                // also skew in opposite directions — a fast clock warns of expiry early and stops
-                // warning of expiration early — so a wrong reading here is not uniformly wrong.
+                // Network time, because the CTA windows are measured against instants the backend
+                // supplied.
                 val now = snodeClock.currentTime()
 
                 var showExpiring: Boolean = false
@@ -256,55 +242,24 @@ class HomeViewModel @Inject constructor(
                 if(subscription.type is ProStatus.Active &&
                     (prefs.hasSeenProExpiring() || prefs.hasSeenProExpired())){
                     prefs.clearProExpiryView() // reset expiry view if the user is active again
-                } else if(subscription.type is ProStatus.Active.Expiring
-                    // Same confirmed-fetch gate as the Expired branch below; both read the one
-                    // `refreshState` predicate, so tightening or loosening it moves both CTAs.
-                    // Success means THIS process has had a fetch confirmed, so a cold launch cannot
-                    // warn off a stale local proof: `status` is inferred from that proof at launch, and
-                    // nothing writes to config at renewal, so a single-device account that renewed
-                    // while the app was closed reads as expiring until get_pro_status says otherwise.
-                    // Consistent with the iOS fix, which gates both variants above the switch.
-                    && subscription.refreshState is org.thoughtcrime.securesms.util.State.Success
-                    && !prefs.hasSeenProExpiring()
-                ){
-                    val validUntil = subscription.type.renewingAt
-                    showExpiring = validUntil.isBefore(now.plus(ProRefreshWindows.EXPIRING_CTA))
-                    Log.d(DebugLogGroup.PRO_DATA.label, "Home: Pro active but not auto renewing (expiring). Valid until: $validUntil - Should show Expiring CTA? $showExpiring")
-                    if (showExpiring) {
+                } else when (val cta = proExpiryCTAManager.dueCTA(subscription, now)) {
+                    is ProExpiryCTAManager.CTA.Expiring -> {
+                        showExpiring = true
                         _dialogsState.update { state ->
                             state.copy(
                                 proExpiringCTA = ProExpiringCTA(
-                                    dateUtils.getExpiryString(validUntil, now)
+                                    dateUtils.getExpiryString(cta.validUntil, now)
                                 )
                             )
                         }
                     }
-                }
-                // WithPlan, because the window below is measured from a date only a response carries.
-                // An expired status derived from local state has no coverage-end instant, and there is
-                // no safe stand-in: a sentinel puts the window in the past, which suppresses the CTA
-                // without any sign that a date was missing.
-                else if(subscription.type is ProStatus.Expired.WithPlan
-                    // Only after a SUCCESSFUL get_pro_status request (the round-trip completed and the
-                    // backend answered — even if with "expired"/"not pro"), never off stale data from a
-                    // failed or in-flight fetch: on foreground the cached status can be pre-renewal, and a
-                    // network failure must not surface a false "expired". Consistent with the iOS fix.
-                    && subscription.refreshState is org.thoughtcrime.securesms.util.State.Success
-                    && !prefs.hasSeenProExpired()) {
-                    // Anchored at coverage end, not at the payment date: the backend only reports
-                    // EXPIRED once coverage has ended, so measuring from the payment date shortens
-                    // this window by exactly the grace period and empties it entirely when grace is
-                    // 30 days or more.
-                    val coverageEnded = subscription.type.coverageEndedAt
-                    showExpired = now.isBefore(coverageEnded.plus(ProRefreshWindows.EXPIRED_CTA))
-
-                    Log.d(DebugLogGroup.PRO_DATA.label, "Home: Pro expired. Coverage ended: $coverageEnded - Should show Expired CTA? $showExpired")
-
-                    if (showExpired) {
+                    ProExpiryCTAManager.CTA.Expired -> {
+                        showExpired = true
                         _dialogsState.update { state ->
                             state.copy(proExpiredCTA = true)
                         }
                     }
+                    null -> {}
                 }
 
                 // The announcement and the donation CTA wait while a Pro CTA is due, and the
@@ -441,12 +396,12 @@ class HomeViewModel @Inject constructor(
             }
 
             is Commands.HideExpiringCTADialog -> {
-                prefs.setHasSeenProExpiring()
+                proExpiryCTAManager.onExpiringCTADismissed()
                 _dialogsState.update { it.copy(proExpiringCTA = null) }
             }
 
             is Commands.HideExpiredCTADialog -> {
-                prefs.setHasSeenProExpired()
+                proExpiryCTAManager.onExpiredCTADismissed()
                 _dialogsState.update { it.copy(proExpiredCTA = false) }
             }
 

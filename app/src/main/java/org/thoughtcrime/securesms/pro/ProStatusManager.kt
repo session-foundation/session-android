@@ -686,6 +686,19 @@ class ProStatusManager @Inject constructor(
             return@flow
         }
 
+        val reason = startupFetchReasonFromConfig(now)
+        if (reason == null) {
+            Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Startup gate: no CTA could fire, skipping the startup fetch")
+            return@flow
+        }
+
+        // Stamped on ATTEMPT, matching the floor's key: a fetch that fails still costs the backend,
+        // and stamping on success would retry hardest exactly when the server is least able to take it.
+        proDatabase.setProStatusLastStartupFetchAttemptAt(now)
+        emit("App starting up — $reason")
+    }
+
+    private fun startupFetchReasonFromConfig(now: Instant): String? {
         // All four read under ONE config lock — the gate's inputs are cheap individually but the lock is
         // not, so this deliberately does not read the proof in a second pass.
         val inputs = configFactory.get().withUserConfigs { configs ->
@@ -697,23 +710,22 @@ class ProStatusManager @Inject constructor(
             )
         }
 
-        val reason = startupFetchReason(
+        return startupFetchReason(
             renewalDue = inputs.renewalDue,
             autoRenewing = inputs.autoRenewing,
             grace = inputs.grace,
             now = now,
             hasProof = inputs.hasProof,
         )
-        if (reason == null) {
-            Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Startup gate: no CTA could fire, skipping the startup fetch")
-            return@flow
-        }
-
-        // Stamped on ATTEMPT, matching the floor's key: a fetch that fails still costs the backend,
-        // and stamping on success would retry hardest exactly when the server is least able to take it.
-        proDatabase.setProStatusLastStartupFetchAttemptAt(now)
-        emit("App starting up — $reason")
     }
+
+    /**
+     * Returns whether synced config says one of Home's Pro CTAs could fire once the status is
+     * confirmed, by the same test the startup gate uses to decide whether a cold start needs a fetch.
+     * It takes the config lock, so call it off the main thread.
+     */
+    fun couldHomeCTAFireFromConfig(): Boolean =
+        startupFetchReasonFromConfig(snodeClock.currentTime()) != null
 
     /**
      * Drives proof acquisition and renewal off libsession's `pro_renewal_target`.
