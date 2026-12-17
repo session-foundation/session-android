@@ -1,14 +1,20 @@
 package org.thoughtcrime.securesms.home
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -17,7 +23,11 @@ import org.mockito.verification.VerificationMode
 import org.session.libsession.network.SnodeClock
 import org.session.libsession.utilities.TextSecurePreferences
 import org.thoughtcrime.securesms.home.HomePromptArbiter.Decision
+import org.thoughtcrime.securesms.home.HomeViewModel.DialogsState
+import org.thoughtcrime.securesms.home.HomeViewModel.PinProCTA
+import org.thoughtcrime.securesms.home.HomeViewModel.StartConversationSheetData
 import org.thoughtcrime.securesms.home.HomePromptArbiter.Prompt
+import org.thoughtcrime.securesms.links.LinkType
 import org.thoughtcrime.securesms.pro.ProDataState
 import org.thoughtcrime.securesms.pro.ProExpiryCTAManager
 import org.thoughtcrime.securesms.pro.ProStatus
@@ -47,6 +57,7 @@ class HomePromptArbiterTest {
         assertNull(fixture.decide())
 
         fixture.ctaManager.onExpiringCTADismissed()
+        fixture.closePrompt()
         assertNull(fixture.decide())
 
         assertEquals(Decision.ShowAnnouncement, fixture.startVisit())
@@ -60,23 +71,40 @@ class HomePromptArbiterTest {
         assertNull(fixture.decide())
 
         fixture.ctaManager.onExpiredCTADismissed()
+        fixture.closePrompt()
         assertNull(fixture.decide())
 
         assertEquals(Decision.ShowDonationCTA, fixture.startVisit())
     }
 
     @Test
-    fun `the announcement takes the visit before the donation CTA, which waits for a later launch`() = runTest {
+    fun `the announcement takes the visit before the donation CTA, which waits for the next foreground`() = runTest {
         val fixture = Fixture(announcementDue = true, donationDue = true)
 
         assertEquals(Decision.ShowAnnouncement, fixture.startVisit())
         assertNull(fixture.decide())
 
         fixture.announcementDue = false
+        fixture.closePrompt()
+        assertNull(fixture.decide())
         assertNull(fixture.startVisit())
 
-        val nextLaunch = fixture.nextLaunch()
-        assertEquals(Decision.ShowDonationCTA, nextLaunch.startVisit())
+        fixture.arbiter.onForegroundEnded()
+        assertEquals(Decision.ShowDonationCTA, fixture.startVisit())
+    }
+
+    @Test
+    fun `an announcement still open on returning to the foreground counts for that foreground`() = runTest {
+        val fixture = Fixture(announcementDue = true, donationDue = true)
+
+        assertEquals(Decision.ShowAnnouncement, fixture.startVisit())
+
+        fixture.arbiter.onForegroundEnded()
+        assertNull(fixture.startVisit(openPrompt = Prompt.ANNOUNCEMENT))
+
+        fixture.announcementDue = false
+        fixture.closePrompt()
+        assertNull(fixture.startVisit())
     }
 
     @Test
@@ -201,7 +229,7 @@ class HomePromptArbiterTest {
     }
 
     @Test
-    fun `a Pro CTA that falls due while the announcement is open waits until it has closed`() = runTest {
+    fun `a Pro CTA that falls due while the announcement is open shows on the same visit once it closes`() = runTest {
         val fixture = Fixture(status = expiringIn(30.days), announcementDue = true)
 
         assertEquals(Decision.ShowAnnouncement, fixture.startVisit())
@@ -209,24 +237,113 @@ class HomePromptArbiterTest {
         fixture.status = expiringIn(3.days)
         assertNull(fixture.decide())
 
-        // Home was paused and resumed with the announcement still open.
-        assertNull(fixture.startVisit(openPrompt = Prompt.ANNOUNCEMENT))
-
-        assertEquals(Decision.ShowProCTA(EXPIRING_CTA), fixture.startVisit())
+        fixture.closePrompt()
+        assertEquals(Decision.ShowProCTA(EXPIRING_CTA), fixture.decide())
     }
 
     @Test
-    fun `a Pro CTA that falls due after the review was requested waits for the next visit`() = runTest {
+    fun `a Pro CTA that falls due while the donation CTA is open shows once it closes on a later visit`() = runTest {
+        val fixture = Fixture(status = expiringIn(30.days), donationDue = true)
+
+        assertEquals(Decision.ShowDonationCTA, fixture.startVisit())
+
+        fixture.status = expiringIn(3.days)
+        assertNull(fixture.decide())
+
+        // Home was paused and resumed with the donation CTA still open.
+        assertNull(fixture.startVisit(openPrompt = Prompt.DONATION_CTA))
+
+        fixture.closePrompt()
+        assertEquals(Decision.ShowProCTA(EXPIRING_CTA), fixture.decide())
+    }
+
+    @Test
+    fun `a Pro CTA does not open over a link dialog and shows once it closes`() = runTest {
+        val fixture = Fixture(status = expiringIn(3.days))
+
+        fixture.showDialogs(DialogsState(urlDialog = LINK_DIALOG))
+        assertNull(fixture.startVisit())
+
+        fixture.showDialogs(DialogsState())
+        assertEquals(Decision.ShowProCTA(EXPIRING_CTA), fixture.decide())
+    }
+
+    @Test
+    fun `a Pro CTA held while the start conversation sheet is open shows once it closes`() = runTest {
+        val fixture = Fixture(status = expiringIn(3.days))
+
+        fixture.showDialogs(DialogsState(showStartConversationSheet = START_CONVERSATION_SHEET))
+        assertNull(fixture.startVisit())
+
+        fixture.showDialogs(DialogsState())
+        assertEquals(Decision.ShowProCTA(EXPIRING_CTA), fixture.decide())
+    }
+
+    @Test
+    fun `a dialog the user opened holds the announcement back without taking the visit`() = runTest {
+        val fixture = Fixture(announcementDue = true)
+
+        fixture.showDialogs(DialogsState(showStartConversationSheet = START_CONVERSATION_SHEET))
+        assertNull(fixture.startVisit())
+
+        fixture.showDialogs(DialogsState())
+        assertEquals(Decision.ShowAnnouncement, fixture.decide())
+    }
+
+    @Test
+    fun `the lower prompts still wait for the next visit once the prompt that took the visit closes`() = runTest {
+        val fixture = Fixture(status = expiringIn(3.days), donationDue = true)
+
+        assertEquals(Decision.ShowProCTA(EXPIRING_CTA), fixture.startVisit())
+
+        fixture.ctaManager.onExpiringCTADismissed()
+        fixture.closePrompt()
+        assertNull(fixture.decide())
+
+        assertEquals(Decision.ShowDonationCTA, fixture.startVisit())
+    }
+
+    @Test
+    fun `a Pro CTA that falls due while the review flow runs shows once the flow has finished`() = runTest {
         val fixture = Fixture(status = expiringIn(30.days), reviewDue = true)
+        val reviewFlowFinished = CompletableDeferred<Unit>()
+        fixture.reviewFlowFinished = reviewFlowFinished
 
         assertNull(fixture.startVisit())
-        fixture.arbiter.requestReviewIfDue()
+        val review = launch { assertTrue(fixture.arbiter.requestReviewIfDue()) }
+        runCurrent()
         fixture.verifyReviewRequested(times(1))
 
         fixture.status = expiringIn(3.days)
         assertNull(fixture.decide())
 
-        assertEquals(Decision.ShowProCTA(EXPIRING_CTA), fixture.startVisit())
+        reviewFlowFinished.complete(Unit)
+        review.join()
+        assertEquals(Decision.ShowProCTA(EXPIRING_CTA), fixture.decide())
+    }
+
+    @Test
+    fun `the review is not requested while a link dialog is open`() = runTest {
+        val fixture = Fixture(reviewDue = true)
+
+        fixture.showDialogs(DialogsState(urlDialog = LINK_DIALOG))
+        assertNull(fixture.startVisit())
+
+        assertFalse(fixture.arbiter.requestReviewIfDue())
+        fixture.verifyReviewRequested(never())
+    }
+
+    @Test
+    fun `the review is not requested while a dialog the user opened is open`() = runTest {
+        val fixture = Fixture(reviewDue = true)
+
+        fixture.showDialogs(
+            DialogsState(pinCTA = PinProCTA(overTheLimit = true, proSubscription = ProStatus.NeverSubscribed))
+        )
+        assertNull(fixture.startVisit())
+
+        assertFalse(fixture.arbiter.requestReviewIfDue())
+        fixture.verifyReviewRequested(never())
     }
 
     @Test
@@ -326,13 +443,15 @@ class HomePromptArbiterTest {
             on { shouldShowDonationCTA() } doAnswer { donationDue }
         }
 
+        /** While set and not complete, the store's review flow is still running. */
+        var reviewFlowFinished: CompletableDeferred<Unit>? = null
+
         val reviewManager = mock<InAppReviewManager> {
             onBlocking { claimRequest() } doAnswer { reviewDue }
+            onBlocking { requestReviewFlow() } doSuspendableAnswer { reviewFlowFinished?.await() ?: Unit }
         }
 
-        val arbiter = newArbiter()
-
-        private fun newArbiter() = HomePromptArbiter(
+        val arbiter = HomePromptArbiter(
             proExpiryCTAManager = ctaManager,
             interfoldAnnouncementManager = announcementManager,
             donationManager = donationManager,
@@ -340,26 +459,29 @@ class HomePromptArbiterTest {
             snodeClock = snodeClock,
         )
 
-        /** Returns an arbiter for a new launch, with the same stored state as this one. */
-        fun nextLaunch(): Launch = Launch(newArbiter())
-
-        suspend fun startVisit(openPrompt: Prompt? = null): Decision? = Launch(arbiter).startVisit(openPrompt)
+        suspend fun startVisit(openPrompt: Prompt? = null): Decision? {
+            arbiter.onVisitEnded()
+            arbiter.onVisitStarted(openPrompt)
+            return arbiter.decide(subscription())
+        }
 
         suspend fun decide(): Decision? = arbiter.decide(subscription())
+
+        /** Closes whichever of Home's prompts is open, as Home reports it. */
+        fun closePrompt() {
+            showDialogs(DialogsState())
+        }
+
+        /** Reports Home's dialogs to the arbiter as Home does. */
+        fun showDialogs(dialogs: DialogsState) {
+            arbiter.onPromptOpenChanged(dialogs.isAnyDialogOpen())
+        }
 
         fun verifyReviewRequested(mode: VerificationMode) {
             verifyBlocking(reviewManager, mode) { requestReviewFlow() }
         }
 
         fun subscription() = ProDataState(type = status, showProBadge = false, refreshState = refreshState)
-
-        inner class Launch(private val arbiter: HomePromptArbiter) {
-            suspend fun startVisit(openPrompt: Prompt? = null): Decision? {
-                arbiter.onVisitEnded()
-                arbiter.onVisitStarted(openPrompt)
-                return arbiter.decide(subscription())
-            }
-        }
     }
 
     private companion object {
@@ -367,6 +489,10 @@ class HomePromptArbiterTest {
         val PRO_NOW: Instant = Instant.parse("2026-12-15T00:00:00Z")
 
         val EXPIRING_CTA = ProExpiryCTAManager.CTA.Expiring(PRO_NOW.plusMillis(3.days.inWholeMilliseconds))
+
+        val LINK_DIALOG = LinkType.GenericLink("https://example.org")
+
+        val START_CONVERSATION_SHEET = StartConversationSheetData(accountId = "05" + "0".repeat(64))
 
         fun expiringIn(duration: Duration): ProStatus = ProStatus.Active.Expiring(
             renewingAt = PRO_NOW.plusMillis(duration.inWholeMilliseconds),

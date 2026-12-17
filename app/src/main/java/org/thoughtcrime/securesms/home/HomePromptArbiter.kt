@@ -16,19 +16,19 @@ import javax.inject.Inject
  * Decides which of the prompts Home opens on its own may open on the current visit to Home. A visit
  * starts each time Home is resumed and ends when it is paused.
  *
- * At most one of these prompts opens on a visit, so they never open over one another. Of those that
- * are due, the one highest in [Prompt]'s order takes the visit, and the others wait for a later visit.
- * Once a visit has been taken, nothing else opens on it, even a higher prompt that falls due later,
- * because it would open over the one already shown or straight after it.
+ * These prompts never open over one another. Of those that are due, the one highest in [Prompt]'s
+ * order takes the visit, and the lower ones wait for a later visit. The Pro CTA is the exception: one
+ * that falls due after another prompt took the visit opens on the same visit once that prompt has
+ * closed, so a user who stays on Home is still told their Pro is ending.
  *
  * Home shows a Pro CTA only once this process has a confirmed Pro status, which can arrive after Home
  * appears. While a CTA could still become due that way, the lower prompts stay off the visit, and if
  * the confirmed status then calls for no CTA they still wait for the next visit, so that a prompt does
  * not open long after Home appeared.
  *
- * Home creates one arbiter per view model. For the arbiter's lifetime Home shows at most one of the
- * announcement and the donation CTA, which also keeps a prompt the debug menu forces from reopening on
- * every visit. Call every method from the main thread.
+ * Home shows at most one of the announcement and the donation CTA each time the app is in the
+ * foreground, which also keeps a prompt the debug menu forces from reopening on every visit. Home
+ * creates one arbiter per view model. Call every method from the main thread.
  */
 class HomePromptArbiter @Inject constructor(
     private val proExpiryCTAManager: ProExpiryCTAManager,
@@ -54,8 +54,10 @@ class HomePromptArbiter @Inject constructor(
     private var visitNumber = 0
     private var isVisitActive = false
     private var visitPrompt: Prompt? = null
+    private var isPromptOpen = false
+    private var isReviewOpen = false
     private var isVisitHeldForProCTA = false
-    private var hasShownAnnouncementOrDonationCTA = false
+    private var hasShownAnnouncementOrDonationCTAInForeground = false
 
     /**
      * Starts a new visit. [openPrompt] is the prompt that is still open from an earlier visit, if
@@ -66,6 +68,10 @@ class HomePromptArbiter @Inject constructor(
         isVisitActive = true
         visitPrompt = openPrompt
         isVisitHeldForProCTA = false
+        // A prompt still open has been shown in this foreground, even if it opened in an earlier one.
+        if (openPrompt == Prompt.ANNOUNCEMENT || openPrompt == Prompt.DONATION_CTA) {
+            hasShownAnnouncementOrDonationCTAInForeground = true
+        }
     }
 
     fun onVisitEnded() {
@@ -73,38 +79,59 @@ class HomePromptArbiter @Inject constructor(
     }
 
     /**
+     * Records whether any dialog on Home is open, one of these prompts or one the user opened. Call it
+     * whenever that changes. Nothing opens while one is, and a dialog the user opened does not take the
+     * visit. Call [decide] after it closes, so that a prompt that fell due meanwhile opens.
+     */
+    fun onPromptOpenChanged(isOpen: Boolean) {
+        isPromptOpen = isOpen
+    }
+
+    /**
+     * Ends the app's time in the foreground, so that the next one may show the announcement or the
+     * donation CTA again.
+     */
+    fun onForegroundEnded() {
+        hasShownAnnouncementOrDonationCTAInForeground = false
+    }
+
+    /**
      * Returns the prompt Home should show now for [subscription], and records that it has taken the
-     * visit, or returns null when nothing should be shown. Call it when a visit starts and whenever
-     * the Pro status changes.
+     * visit, or returns null when nothing should be shown. Call it when a visit starts, whenever the
+     * Pro status changes and whenever a prompt closes.
      */
     suspend fun decide(subscription: ProDataState): Decision? = decisionLock.withLock {
-        if (!isVisitActive || visitPrompt != null) return@withLock null
+        if (!isVisitActive || isPromptOpen || isReviewOpen) return@withLock null
         val visit = visitNumber
         val now = snodeClock.currentTime()
 
         proExpiryCTAManager.dueCTA(subscription, now)?.let { cta ->
             visitPrompt = Prompt.PRO_EXPIRY_CTA
+            isPromptOpen = true
             return@withLock Decision.ShowProCTA(cta)
         }
+        if (visitPrompt != null) return@withLock null
 
         val proCTACouldBecomeDue = withContext(Dispatchers.IO) {
             proExpiryCTAManager.couldCTABecomeDue(subscription, now)
         }
-        // The visit can end while config is read.
-        if (!isVisitActive || visitNumber != visit) return@withLock null
+        // The visit can end, or a dialog open, while config is read.
+        if (!isVisitActive || visitNumber != visit || isPromptOpen) return@withLock null
         if (proCTACouldBecomeDue) isVisitHeldForProCTA = true
-        if (isVisitHeldForProCTA || hasShownAnnouncementOrDonationCTA) return@withLock null
+        if (isVisitHeldForProCTA || hasShownAnnouncementOrDonationCTAInForeground) return@withLock null
 
         when {
             interfoldAnnouncementManager.shouldShowAnnouncement() -> {
                 visitPrompt = Prompt.ANNOUNCEMENT
-                hasShownAnnouncementOrDonationCTA = true
+                isPromptOpen = true
+                hasShownAnnouncementOrDonationCTAInForeground = true
                 Decision.ShowAnnouncement
             }
 
             donationManager.shouldShowDonationCTA() -> {
                 visitPrompt = Prompt.DONATION_CTA
-                hasShownAnnouncementOrDonationCTA = true
+                isPromptOpen = true
+                hasShownAnnouncementOrDonationCTAInForeground = true
                 Decision.ShowDonationCTA
             }
 
@@ -114,17 +141,28 @@ class HomePromptArbiter @Inject constructor(
 
     /**
      * Requests the store's review prompt if no other prompt has taken this visit and the review is
-     * due. The review manager applies its own conditions, including its gaps after the other prompts.
+     * due, and returns once the store's review flow has finished. The review manager applies its own
+     * conditions, including its gaps after the other prompts. Returns whether the review was
+     * requested; if it was, call [decide] afterwards, so that a Pro CTA that fell due meanwhile opens.
      */
-    suspend fun requestReviewIfDue() {
+    suspend fun requestReviewIfDue(): Boolean {
         val claimed = decisionLock.withLock {
-            if (!isVisitActive || visitPrompt != null || isVisitHeldForProCTA) return@withLock false
+            if (!isVisitActive || visitPrompt != null || isPromptOpen || isVisitHeldForProCTA) {
+                return@withLock false
+            }
             val visit = visitNumber
             if (!inAppReviewManager.claimRequest()) return@withLock false
             if (visitNumber == visit) visitPrompt = Prompt.REVIEW
+            isReviewOpen = true
             true
         }
+        if (!claimed) return false
 
-        if (claimed) inAppReviewManager.requestReviewFlow()
+        try {
+            inAppReviewManager.requestReviewFlow()
+        } finally {
+            isReviewOpen = false
+        }
+        return true
     }
 }

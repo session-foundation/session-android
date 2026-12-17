@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -63,6 +64,7 @@ import org.thoughtcrime.securesms.repository.ConversationRepository
 import org.thoughtcrime.securesms.sskenvironment.TypingStatusRepository
 import org.thoughtcrime.securesms.ui.dialog.SimpleDialogData
 import org.thoughtcrime.securesms.ui.isWhitelistedFromDoze
+import org.thoughtcrime.securesms.util.AppVisibilityManager
 import org.thoughtcrime.securesms.util.DateUtils
 import org.thoughtcrime.securesms.util.DonationManager
 import org.thoughtcrime.securesms.util.DonationManager.Companion.URL_DONATE
@@ -95,6 +97,7 @@ class HomeViewModel @Inject constructor(
     private val snodeClock: SnodeClock,
     private val donationManager: DonationManager,
     private val interfoldAnnouncementManager: InterfoldAnnouncementManager,
+    appVisibilityManager: AppVisibilityManager,
     private val audioPlaybackManager: AudioPlaybackManager,
     private val openGroupManager: OpenGroupManager,
     private val sentMessageThreshold: SentMessageThreshold,
@@ -231,6 +234,27 @@ class HomeViewModel @Inject constructor(
                 proExpiryCTAManager.rearmForStatus(subscription.type)
                 showHomePrompt(homePromptArbiter.decide(subscription))
             }
+        }
+
+        // The announcement and the donation CTA share one showing each time the app is in the
+        // foreground. The limit is lifted when the app goes to the background rather than when it
+        // returns, so that lifting it cannot race the first decision of the next visit.
+        viewModelScope.launch {
+            appVisibilityManager.isAppVisible
+                .filter { visible -> !visible }
+                .collect { homePromptArbiter.onForegroundEnded() }
+        }
+
+        viewModelScope.launch {
+            _dialogsState
+                .map { it.isAnyDialogOpen() }
+                .distinctUntilChanged()
+                .collect { isOpen ->
+                    homePromptArbiter.onPromptOpenChanged(isOpen)
+                    // Posted rather than run here, because the announcement's Read more closes it and
+                    // opens the link dialog in one click, and nothing may open between the two.
+                    if (!isOpen) viewModelScope.launch(Dispatchers.Main) { decideHomePrompt() }
+                }
         }
 
         // observe current user's recipient data change
@@ -471,18 +495,8 @@ class HomeViewModel @Inject constructor(
      * resumed.
      */
     fun onHomeVisitStarted() {
-        val state = _dialogsState.value
-        val openPrompt = when {
-            state.proExpiringCTA != null || state.proExpiredCTA -> HomePromptArbiter.Prompt.PRO_EXPIRY_CTA
-            state.interfoldAnnouncement -> HomePromptArbiter.Prompt.ANNOUNCEMENT
-            state.donationCTA -> HomePromptArbiter.Prompt.DONATION_CTA
-            else -> null
-        }
-        homePromptArbiter.onVisitStarted(openPrompt)
-
-        viewModelScope.launch {
-            showHomePrompt(homePromptArbiter.decide(proStatusManager.proDataState.value))
-        }
+        homePromptArbiter.onVisitStarted(_dialogsState.value.openHomePrompt())
+        viewModelScope.launch { decideHomePrompt() }
     }
 
     /**
@@ -494,10 +508,14 @@ class HomeViewModel @Inject constructor(
 
     /**
      * Requests the store's review prompt if it is due and no other prompt has taken this visit to
-     * Home.
+     * Home. Once the store's review flow has finished, shows a Pro CTA that fell due meanwhile.
      */
     suspend fun requestAppReviewIfDue() {
-        homePromptArbiter.requestReviewIfDue()
+        if (homePromptArbiter.requestReviewIfDue()) decideHomePrompt()
+    }
+
+    private suspend fun decideHomePrompt() {
+        showHomePrompt(homePromptArbiter.decide(proStatusManager.proDataState.value))
     }
 
     private fun showHomePrompt(decision: HomePromptArbiter.Decision?) {
@@ -604,7 +622,26 @@ class HomeViewModel @Inject constructor(
         val donationCTA: Boolean = false,
         val interfoldAnnouncement: Boolean = false,
         val urlDialog: LinkType? = null,
-    )
+    ) {
+        /** Returns which of the prompts Home opens on its own is open, if any. */
+        fun openHomePrompt(): HomePromptArbiter.Prompt? = when {
+            proExpiringCTA != null || proExpiredCTA -> HomePromptArbiter.Prompt.PRO_EXPIRY_CTA
+            interfoldAnnouncement -> HomePromptArbiter.Prompt.ANNOUNCEMENT
+            donationCTA -> HomePromptArbiter.Prompt.DONATION_CTA
+            else -> null
+        }
+
+        /**
+         * Returns whether any of these dialogs is open, whether Home opened it on its own or the user
+         * did. No automatic prompt opens over one.
+         */
+        fun isAnyDialogOpen(): Boolean = openHomePrompt() != null ||
+                pinCTA != null ||
+                userProfileModal != null ||
+                showStartConversationSheet != null ||
+                showSimpleDialog != null ||
+                urlDialog != null
+    }
 
     data class PinProCTA(
         val overTheLimit: Boolean,
