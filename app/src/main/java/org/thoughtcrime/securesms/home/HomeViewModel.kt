@@ -228,12 +228,7 @@ class HomeViewModel @Inject constructor(
         // observe subscription status
         viewModelScope.launch {
             proStatusManager.proDataState.collect { subscription ->
-                if(subscription.type is ProStatus.Active &&
-                    (prefs.hasSeenProExpiring() || prefs.hasSeenProExpired())){
-                    prefs.clearProExpiryView() // reset expiry view if the user is active again
-                    return@collect
-                }
-
+                proExpiryCTAManager.rearmForStatus(subscription.type)
                 showHomePrompt(homePromptArbiter.decide(subscription))
             }
         }

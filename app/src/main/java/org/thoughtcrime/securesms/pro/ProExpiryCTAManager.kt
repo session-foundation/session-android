@@ -20,8 +20,8 @@ import kotlin.time.Duration
  * Each CTA is armed ONCE PER PRO CYCLE, not once per install and not once per launch: Pro can only
  * expire once per cycle, so one warning per cycle is the whole intent. The latch is persisted
  * (`has_seen_pro_expir{ing,ed}`), written on DISMISSAL rather than on display, so a CTA shown to a
- * process that dies before the user dismisses it is shown again. Home clears it whenever the account
- * reads Active again.
+ * process that dies before the user dismisses it is shown again. [rearmForStatus] clears a latch once
+ * the status shows that its cycle is over.
  *
  * Do not "correct" this to fire on every launch or every status change. Both were considered and
  * rejected: the arm-once-per-cycle model is the ruled behaviour, and it is the one the other clients
@@ -97,6 +97,35 @@ class ProExpiryCTAManager @Inject constructor(
             }
 
             else -> null
+        }
+    }
+
+    /**
+     * Clears the latch of each CTA that [status] shows belongs to a cycle that is over, so that the CTA
+     * can be shown again in the next cycle. Home calls it on every status it receives.
+     *
+     * An auto-renewing plan ends both cycles. A plan that is active but not known to renew (Expiring,
+     * or active from local state) has outlived any earlier expiry, so only the Expired latch is
+     * cleared: the Expiring CTA closed for this plan must not come back while the same plan runs. An
+     * expired plan has ended the cycle the Expiring CTA warned about, so only the Expiring latch is
+     * cleared, which lets a later non-renewing plan be warned before it ends.
+     */
+    fun rearmForStatus(status: ProStatus) {
+        when (status) {
+            is ProStatus.Active.AutoRenewing -> {
+                if (prefs.hasSeenProExpiring()) prefs.clearHasSeenProExpiring()
+                if (prefs.hasSeenProExpired()) prefs.clearHasSeenProExpired()
+            }
+
+            is ProStatus.Active.Expiring, ProStatus.Active.FromLocalState -> {
+                if (prefs.hasSeenProExpired()) prefs.clearHasSeenProExpired()
+            }
+
+            is ProStatus.Expired -> {
+                if (prefs.hasSeenProExpiring()) prefs.clearHasSeenProExpiring()
+            }
+
+            ProStatus.NeverSubscribed -> {}
         }
     }
 

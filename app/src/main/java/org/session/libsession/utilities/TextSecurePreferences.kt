@@ -165,7 +165,8 @@ interface TextSecurePreferences {
     fun setHasSeenProExpiring()
     fun hasSeenProExpired(): Boolean
     fun setHasSeenProExpired()
-    fun clearProExpiryView()
+    fun clearHasSeenProExpiring()
+    fun clearHasSeenProExpired()
     fun watchPostProStatus(): StateFlow<Boolean>
     fun hasSeenSlowModeCallWarning(): Boolean
     fun setHasSeenSlowModeCallWarning(value: Boolean)
@@ -1154,9 +1155,12 @@ class AppTextSecurePreferences @Inject constructor(
         setBooleanPreference(HAS_SEEN_PRO_EXPIRED, true)
     }
 
-    override fun clearProExpiryView() {
-        setBooleanPreference(HAS_SEEN_PRO_EXPIRED, false)
+    override fun clearHasSeenProExpiring() {
         setBooleanPreference(HAS_SEEN_PRO_EXPIRING, false)
+    }
+
+    override fun clearHasSeenProExpired() {
+        setBooleanPreference(HAS_SEEN_PRO_EXPIRED, false)
     }
 
     override fun watchPostProStatus(): StateFlow<Boolean> {
