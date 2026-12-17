@@ -13,6 +13,7 @@ import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.APP_REVIEW_SENT_MESSAGE_THRESHOLD
 import org.thoughtcrime.securesms.onboarding.SentMessageThreshold
 import org.thoughtcrime.securesms.util.DonationManager
+import org.thoughtcrime.securesms.util.InterfoldAnnouncementManager
 import org.thoughtcrime.securesms.util.appFirstInstallTime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,6 +27,7 @@ class InAppReviewManager @Inject constructor(
     private val storeReviewManager: StoreReviewManager,
     private val sentMessageThreshold: SentMessageThreshold,
     private val donationManager: DonationManager,
+    private val interfoldAnnouncementManager: InterfoldAnnouncementManager,
 ) {
     private val claimLock = Mutex()
 
@@ -59,6 +61,7 @@ class InAppReviewManager @Inject constructor(
         if (!storeReviewManager.supportsReviewFlow || hasBeenRequested()) return@withLock false
         if (!isInstalledLongEnough()) return@withLock false
         if (isDonationPromptDueOrRecent()) return@withLock false
+        if (isAnnouncementDueOrRecent()) return@withLock false
         val hasSentEnough = withContext(Dispatchers.IO) {
             sentMessageThreshold.hasSentAtLeast(APP_REVIEW_SENT_MESSAGE_THRESHOLD)
         }
@@ -82,6 +85,16 @@ class InAppReviewManager @Inject constructor(
         donationManager.shouldShowDonationCTA() ||
                 donationManager.wasDonationCTAShownWithin(DONATION_PROMPT_GAP)
 
+    /**
+     * Returns whether the Interfold announcement is due or was closed within the last day. Both the
+     * announcement and this prompt open over the home screen shortly after it appears, so without this
+     * check they could open on the same launch. This prompt waits while the announcement is due, which
+     * includes while it is open, and for a day after it was closed.
+     */
+    private fun isAnnouncementDueOrRecent(): Boolean =
+        interfoldAnnouncementManager.shouldShowAnnouncement() ||
+                interfoldAnnouncementManager.wasAnnouncementShownWithin(ANNOUNCEMENT_GAP)
+
     private fun hasBeenRequested(): Boolean = when (prefs.reviewState) {
         InAppReviewState.DismissedForever, is InAppReviewState.DismissedUntil -> true
         InAppReviewState.WaitingForTrigger, InAppReviewState.ReviewRequestPending, null -> false
@@ -103,5 +116,7 @@ class InAppReviewManager @Inject constructor(
         private val MIN_INSTALL_AGE = 7.days
 
         private val DONATION_PROMPT_GAP = 1.days
+
+        private val ANNOUNCEMENT_GAP = 1.days
     }
 }

@@ -22,6 +22,8 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verifyBlocking
 import org.thoughtcrime.securesms.util.DonationManager
+import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
+import org.thoughtcrime.securesms.util.InterfoldAnnouncementManager
 import org.thoughtcrime.securesms.util.MockLoggingRule
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -80,6 +82,54 @@ class InAppReviewManagerTest {
 
         verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
         assertEquals(null, fixture.storedState)
+    }
+
+    @Test
+    fun `nothing is requested while the Interfold announcement is due`() = runTest {
+        val announcementManager = announcementManager(now = BEFORE_ANNOUNCEMENT_END)
+        val fixture = Fixture(interfoldAnnouncementManager = announcementManager)
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
+        assertEquals(null, fixture.storedState)
+    }
+
+    @Test
+    fun `nothing is requested within a day of the Interfold announcement being closed`() = runTest {
+        val announcementManager = announcementManager(now = BEFORE_ANNOUNCEMENT_END)
+        announcementManager.onAnnouncementDismissed()
+        announcementManager.clock = { BEFORE_ANNOUNCEMENT_END + (1.days - 1.hours).inWholeMilliseconds }
+        val fixture = Fixture(interfoldAnnouncementManager = announcementManager)
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, never()) { requestReviewFlow() }
+        assertEquals(null, fixture.storedState)
+    }
+
+    @Test
+    fun `the review flow is requested a day after the Interfold announcement was closed`() = runTest {
+        val announcementManager = announcementManager(now = BEFORE_ANNOUNCEMENT_END)
+        announcementManager.onAnnouncementDismissed()
+        announcementManager.clock = { BEFORE_ANNOUNCEMENT_END + 1.days.inWholeMilliseconds }
+        val fixture = Fixture(interfoldAnnouncementManager = announcementManager)
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
+        assertEquals(REQUESTED, fixture.storedState)
+    }
+
+    @Test
+    fun `an Interfold announcement that was never shown does not hold back the review after its end time`() = runTest {
+        val announcementManager = announcementManager(now = InterfoldAnnouncementManager.END_TIME_MS)
+        val fixture = Fixture(interfoldAnnouncementManager = announcementManager)
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
+        assertEquals(REQUESTED, fixture.storedState)
     }
 
     @Test
@@ -204,6 +254,10 @@ class InAppReviewManagerTest {
         sentMessages: () -> Int = { 10 },
         installedAgo: Duration = 30.days,
         donationManager: DonationManager = mockDonationManager(),
+        // By default the announcement's clock is past its end time and it was never shown, so it does
+        // not hold back the review.
+        interfoldAnnouncementManager: InterfoldAnnouncementManager =
+            announcementManager(now = InterfoldAnnouncementManager.END_TIME_MS),
         val storeReviewManager: StoreReviewManager = mockStoreReviewManager(),
         initialState: String? = null,
     ) {
@@ -226,11 +280,14 @@ class InAppReviewManagerTest {
                 on { hasSentAtLeast(any()) } doAnswer { sentMessages() >= it.arguments[0] as Int }
             },
             donationManager = donationManager,
+            interfoldAnnouncementManager = interfoldAnnouncementManager,
         )
     }
 
     private companion object {
         const val REQUESTED = """{"type":"dismissed_forever"}"""
+
+        val BEFORE_ANNOUNCEMENT_END = InterfoldAnnouncementManager.END_TIME_MS - 10.days.inWholeMilliseconds
     }
 }
 
@@ -244,6 +301,24 @@ private fun mockContextInstalledAgo(installedAgo: Duration): Context {
         on { this.packageManager } doReturn packageManager
         on { packageName } doReturn "network.loki.messenger"
     }
+}
+
+/**
+ * Returns an announcement manager whose clock reads [now], on an install 30 days older than [now]. The
+ * announcement keeps its own clock, so these times do not need to match the device clock the review
+ * prompt reads.
+ */
+private fun announcementManager(now: Long): InterfoldAnnouncementManager {
+    val packageManager = mock<PackageManager> {
+        on { getPackageInfo(any<String>(), any<Int>()) } doReturn PackageInfo().apply {
+            firstInstallTime = now - 30.days.inWholeMilliseconds
+        }
+    }
+    val context = mock<Context> {
+        on { this.packageManager } doReturn packageManager
+        on { packageName } doReturn "network.loki.messenger"
+    }
+    return InterfoldAnnouncementManager(context, InMemoryPreferenceStorage()).apply { clock = { now } }
 }
 
 private fun mockDonationManager(
