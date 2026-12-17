@@ -395,6 +395,11 @@
     <string name="groupInviteFailedMultiple">Neuspelo pozivanje {name} i {count} drugih u {group_name}</string>
     <string name="groupInviteFailedTwo">Neuspelo pozivanje {name} i {other_name} u {group_name}</string>
     <string name="groupInviteFailedUser">Neuspelo pozivanje {name} u {group_name}</string>
+    <plurals name="groupInviteSending">
+        <item quantity="one">Slanje pozivnice</item>
+        <item quantity="few">Slanje pozivnica</item>
+        <item quantity="other">Slanje pozivnica</item>
+    </plurals>
     <string name="groupInviteSent">Poziv je poslat</string>
     <string name="groupInviteSuccessful">Poziv u grupu je bio uspešan</string>
     <string name="groupInviteVersion">Korisnici moraju imati najnoviju verziju da bi primili pozivnice</string>
@@ -465,6 +470,11 @@
     <string name="incognitoKeyboardDescription">Zahtev za incognito režim ako je dostupan. U zavisnosti od tastature koju koristite, vaša tastatura može ignorisati ovaj zahtev.</string>
     <string name="info">Info</string>
     <string name="invalidShortcut">Neispravna prečica</string>
+    <plurals name="inviteFailedDescription">
+        <item quantity="one">Slanje pozivnice neuspešno. Da li želite da pokušate ponovo?</item>
+        <item quantity="few">Slanje pozivnica neuspešno. Da li želite da pokušate ponovo?</item>
+        <item quantity="other">Slanje pozivnice neuspešno. Da li želite da pokušate ponovo?</item>
+    </plurals>
     <string name="join">Pridruži se</string>
     <string name="later">Kasnije</string>
     <string name="learnMore">Saznajte više</string>
@@ -572,6 +582,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Glasovna poruka</string>
     <string name="messages">Poruke</string>
     <string name="minimize">Minimizuj</string>
+    <string name="modalMessageCharacterTooLongTitle">Poruka je predugačka</string>
     <string name="next">Dalje</string>
     <string name="nicknameDescription">Odaberite nadimak za <b>{name}</b>. Ovo će vam se pojaviti u vašim razgovorima jedan na jedan i grupnim razgovorima.</string>
     <string name="nicknameEnter">Unesite nadimak</string>

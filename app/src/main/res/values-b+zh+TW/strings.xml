@@ -15,7 +15,13 @@
     <string name="accountIdYoursDescription">這是您的帳號 ID。其他使用者可以掃描來與你對話。</string>
     <string name="actualSize">實際大小</string>
     <string name="add">新增</string>
+    <plurals name="addAdmin">
+        <item quantity="other">新增管理員</item>
+    </plurals>
+    <string name="addAdminSingular">新增管理員</string>
     <string name="addAdminsDescription">請輸入您要晉升為管理員的使用者的 Account ID。\n\n若要新增多位使用者，請輸入以逗號分隔的每個 Account ID。一次最多可指定 20 個 Account ID。</string>
+    <string name="admin">管理員</string>
+    <string name="adminCannotBeDemoted">無法從群組中降級或移除管理員。</string>
     <string name="adminCannotBeRemoved">無法移除管理員。</string>
     <string name="adminMorePromotedToAdmin"><b>{name}</b> 和 <b>{count} 位其他成員</b> 被設置為管理員。</string>
     <string name="adminPromote">提升為管理員</string>
@@ -47,7 +53,10 @@
         <item quantity="other">晉升中</item>
     </plurals>
     <string name="adminSettings">管理員設定</string>
+    <string name="adminStatusYou">你無法變更你的管理員狀態。要離開群組，請開啟對話設定並選擇離開群組。</string>
     <string name="adminTwoPromotedToAdmin"><b>{name}</b> 和 <b>{other_name}</b> 被設置為管理員</string>
+    <string name="admins">管理員</string>
+    <string name="allow">允許</string>
     <string name="andMore">+{count}</string>
     <string name="anonymous">匿名</string>
     <string name="appIcon">圖示</string>
@@ -67,6 +76,8 @@
     <string name="appNameNotes">筆記</string>
     <string name="appNameStocks">股票</string>
     <string name="appNameWeather">天氣</string>
+    <string name="appProBadge">Session Pro 徽章</string>
+    <string name="appearanceAutoDarkMode">自動深色模式</string>
     <string name="appearanceHideMenuBar">隱藏選單列</string>
     <string name="appearanceLanguage">語言</string>
     <string name="appearanceLanguageDescription">選擇您的語言設定 Session。更改語言設置後 Session 會重新啟動。</string>
@@ -162,6 +173,7 @@
     <string name="blockUnblockNameMultiple">您確定要解除封鎖 <b>{name}</b> 和 <b>{count} 位其他人嗎</b>？</string>
     <string name="blockUnblockNameTwo">您確定要解除封鎖 <b>{name}</b> 和另一個人嗎？</string>
     <string name="blockUnblockedUser">解除封鎖 {name}</string>
+    <string name="blockedContactsManageDescription">檢視與管理已封鎖聯絡人。</string>
     <string name="browserNotFound">沒有找到能開啟此網址的瀏覽器，請改為手動複製此網址</string>
     <string name="call">撥打</string>
     <string name="callsCalledYou">{name} 來電</string>
@@ -187,9 +199,14 @@
     <string name="callsSettings">通話 (Beta)</string>
     <string name="callsVoiceAndVideo">語音和視訊通話</string>
     <string name="callsVoiceAndVideoBeta">語音和視訊通話 (Beta)</string>
+    <string name="callsVoiceAndVideoModalDescription">在使用測試版通話時，你的 IP 會顯示給通話對象和Session Foundation伺服器。</string>
     <string name="callsVoiceAndVideoToggleDescription">啟用語音通話和視像通話功能。</string>
     <string name="callsYouCalled">您撥打給 {name}</string>
     <string name="callsYouMissedCallPermissions">您錯過了<b>{name} </b>的一個通話，因為您沒有在隱私設定中啟用<b>語音和視頻通話</b>。</string>
+    <string name="cameraAccessDeniedMessage">Session 需要你的相機權限以啟用視訊通話，但此權限被否決。你無法在通話時更新相機權限。\n\n 你想現在結束通話以開啟相機權限？還是通話結束後再提醒你？</string>
+    <string name="cameraAccessInstructions">要允許相機權限，開啟設定並打開相機許可。</string>
+    <string name="cameraAccessReminderMessage">你上次的通話時，試圖使用視訊但無法使用，因為相機權限之前是拒絕的，要允許相機權限，開啟設定並打開相機許可。</string>
+    <string name="cameraAccessRequired">要求相機存取</string>
     <string name="cameraErrorNotFound">未找到相機</string>
     <string name="cameraErrorUnavailable">相機無法使用。</string>
     <string name="cameraGrantAccess">授予相機存取權限</string>
@@ -197,7 +214,20 @@
     <string name="cameraGrantAccessDescription">Session 需要使用相機來拍攝照片和影片，或掃描 QR 圖碼。</string>
     <string name="cameraGrantAccessQr">Session 需要相機存取權來掃描 QR code</string>
     <string name="cancel">取消</string>
+    <string name="cancelAccess">取消 Pro</string>
+    <string name="cancelProPlatform">在 <b><font color="0">{platform} 網站 </font></b> 取消，使用你註冊 Pro 的 {platform_account}。</string>
+    <string name="cancelProPlatformStore">在 <b><font color="0">{platform_store} 網站 </font></b> 取消，使用你註冊 Pro 的 {platform_account}。</string>
+    <string name="change">更改</string>
     <string name="changePasswordFail">更改密碼失敗</string>
+    <string name="changePasswordModalDescription">更改Session的密碼。本地已儲存的資料將以新密碼重新加密。</string>
+    <string name="changeScope">變更範圍</string>
+    <string name="changeSetting">更改設定</string>
+    <string name="checkingProStatus">正在檢查 Pro 狀態</string>
+    <string name="checkingProStatusContinue">正在確認你的 Pro 狀態。檢查完成時，你將能繼續。</string>
+    <string name="checkingProStatusDescription">正在確認你的 Pro 詳情。此頁面一些功能可能無法使用直到檢查完成。</string>
+    <string name="checkingProStatusEllipsis">正在檢查 Pro 狀態……</string>
+    <string name="checkingProStatusRenew">正在檢查你的 Pro 詳情。檢查完成前，你無法續訂。</string>
+    <string name="checkingProStatusUpgradeDescription">正在確認你的 Pro 狀態。檢查完成時，你將能升級成 Pro。</string>
     <string name="clear">清除</string>
     <string name="clearAll">清除全部</string>
     <string name="clearDataAll">清除所有資料</string>
@@ -230,10 +260,13 @@
     <string name="clearOnThisDevice">在此裝置上清除</string>
     <string name="close">關閉</string>
     <string name="closeApp">關閉應用程式</string>
+    <string name="closeFocusedConversation">關閉重點對話</string>
     <string name="closeWindow">關閉視窗</string>
     <string name="commitHashDesktop">變更集: {hash}</string>
+    <string name="communitUrlJoinScanned">你掃描了一個社群網址。\n\n你想加入此社群嗎？</string>
     <string name="communityBanDeleteDescription">將會禁止選定的成員使用此社群並刪除所有成員訊息。確定要繼續嗎？</string>
     <string name="communityBanDescription">將會禁止選定的成員使用此社群。確定要繼續嗎？</string>
+    <string name="communityBanUserDescription">你確定你想從此社群封鎖 <b>{name}</b>？</string>
     <string name="communityDescriptionEnter">輸入社群描述</string>
     <string name="communityEnterUrl">輸入社群連結</string>
     <string name="communityEnterUrlErrorInvalid">無效連結</string>
@@ -250,19 +283,30 @@
     <string name="communityLeave">離開社群</string>
     <string name="communityLeaveError">無法退出 {community_name}</string>
     <string name="communityModLegacyHostedServer">此社群由架設在傳統 Session 軟體的伺服器運作，且除非已升級 {icon} 否則將只能讀取</string>
+    <string name="communityModModeratorCannotManage">身為主持人，你不能管理其他用戶的職位。只有管理員有此權限。</string>
     <string name="communityModOtherBlindedId">其他社群成員將能看到你的已遮蔽ID。</string>
     <string name="communityModSelfManagement">你的職位自主管理即將在未來更新。</string>
     <string name="communityNameEnter">輸入社群名稱</string>
     <string name="communityNameEnterPlease">請輸入社群名稱</string>
+    <string name="communityReadOnly">此社群現在只能讀取。架設在此社群的伺服器必須升級它的 Session 軟體以恢復存取 {icon}</string>
+    <string name="communityUnbanUserDescription">你確定你想從此社群解除封鎖 <b>{name}</b>？</string>
     <string name="communityUnknown">未知的社群</string>
     <string name="communityUrl">社群連結</string>
     <string name="communityUrlCopy">複製社群連結</string>
+    <string name="communityUrlJoinEntered">你輸入了一個社群網址。\n\n你想加入此社群嗎？</string>
+    <string name="communityUrlOpenEntered">你輸入了一個社群網址。\n\n 你已是 <b>{community_name}</b> 社群的成員。你想開啟此網址嗎？</string>
+    <string name="communityUrlOpenScanned">你掃描了一個社群網址。\n\n 你已是 <b>{community_name}</b> 社群的成員。你想開啟此網址嗎？</string>
     <string name="confirm">確認</string>
+    <string name="confirmPromotion">確認晉升</string>
+    <string name="confirmPromotionDescription">你確定要這麼做？無法從群組中降級或移除管理員。</string>
     <string name="contactContacts">聯絡人</string>
     <string name="contactDelete">刪除聯絡人</string>
     <string name="contactDeleteDescription">您確定要從聯絡人中刪除 <b>{name}</b> 嗎？刪除後來自 <b>{name}</b> 的新訊息將變為訊息請求。</string>
     <string name="contactNone">您尚未添加聯絡人</string>
     <string name="contactSelect">選取聯絡人</string>
+    <plurals name="contactSelected">
+        <item quantity="other">%1$d 管理員已選中</item>
+    </plurals>
     <string name="contactUserDetails">使用者詳細資料</string>
     <string name="contentDescriptionCamera">相機</string>
     <string name="contentDescriptionChooseConversationType">選擇一個操作以開始對話</string>
@@ -270,6 +314,9 @@
     <string name="contentDescriptionMessageComposition">編輯訊息</string>
     <string name="contentDescriptionQuoteThumbnail">引用訊息的縮圖</string>
     <string name="contentDescriptionStartConversation">與新聯絡人開始對話</string>
+    <string name="contentNotificationDescription">選擇在收到訊息時本地通知的顯示內容。</string>
+    <string name="conversationNavigate">前往對話</string>
+    <string name="conversationSettings">對話設定</string>
     <string name="conversationsAddToHome">新增至主畫面</string>
     <string name="conversationsAddedToHome">已新增至主畫面</string>
     <string name="conversationsAudioMessages">語音訊息</string>
@@ -282,14 +329,18 @@
     <string name="conversationsDeleted">對話已刪除</string>
     <string name="conversationsEmpty">{conversation_name} 中沒有訊息。</string>
     <string name="conversationsEnter">回車鍵</string>
+    <string name="conversationsEnterDescription">定義 Enter 和 Shift+Enter 鍵在對話的功能。</string>
+    <string name="conversationsEnterNewLine">按 SHIFT + ENTER 發送訊息, 按 ENTER 換行。</string>
     <string name="conversationsEnterSends">按 ENTER 發送訊息，SHIFT + ENTER 創建新行。</string>
     <string name="conversationsGroups">群組</string>
     <string name="conversationsMessageTrimming">訊息清理</string>
     <string name="conversationsMessageTrimmingTrimCommunities">刪裁社群舊訊息</string>
+    <string name="conversationsMessageTrimmingTrimCommunitiesDescription">在有2000+訊息的群組中，自動刪除6個月以前的訊息。</string>
     <string name="conversationsNew">新對話</string>
     <string name="conversationsNone">您還沒有任何對話</string>
     <string name="conversationsSendWithEnterKey">按 Enter 發送</string>
     <string name="conversationsSendWithEnterKeyDescription">回車鍵發送訊息，而不是另起一行。</string>
+    <string name="conversationsSendWithShiftEnter">按 Shift+Enter 發送</string>
     <string name="conversationsSettingsAllMedia">所有媒體</string>
     <string name="conversationsSpellCheck">拼寫檢查</string>
     <string name="conversationsSpellCheckDescription">輸入訊息時進行拼寫檢查。</string>
@@ -298,14 +349,21 @@
     <string name="copy">拷貝</string>
     <string name="create">建立</string>
     <string name="creatingCall">正在建立通話</string>
+    <string name="currentBilling">目前帳單</string>
+    <string name="currentPassword">目前密碼</string>
+    <string name="currentRole">目前職位</string>
     <string name="cut">剪下</string>
+    <string name="darkMode">深色模式</string>
     <string name="databaseErrorClearDataWarning">您確定要從此裝置中刪除所有訊息、附件及帳號資料，並建立一個新帳號嗎？</string>
+    <string name="databaseErrorClearDeviceWarning">這將從此裝置中刪除全部訊息、附件跟帳號資料。\n\n你的帳戶僅能透過恢復密碼復原。若沒有，你將失去你的帳號。</string>
     <string name="databaseErrorGeneric">發生資料庫錯誤。\n\n請匯出您的應用程式日誌以便分享並協助故障排除。如果仍無法解決，請重新安裝 Session 並還原您的帳號。</string>
     <string name="databaseErrorRestoreDataWarning">您確定要從此裝置中刪除所有訊息、附件及帳號資料，並從網路中還原您的帳號嗎？</string>
     <string name="databaseErrorTimeout">我們注意到 Session 啟動時間過長。\n\n您可以繼續等待，匯出您的設備日誌以便排除故障，或者嘗試重新啟動 Session。</string>
     <string name="databaseErrorUpdate">您的應用程式資料庫與此版本的 Session 不相容。重新安裝應用程式並恢復您的帳戶以生成新的資料庫並繼續使用 Session。\n\n警告：這將導致丟失所有兩週前的訊息和附件。</string>
     <string name="databaseOptimizing">最佳化資料庫中</string>
     <string name="debugLog">除錯紀錄</string>
+    <string name="debugModeDisabled">偵錯模式已停用</string>
+    <string name="debugModeEnabled">偵錯模式已啟用</string>
     <string name="decline">拒絕</string>
     <string name="delete">刪除</string>
     <string name="deleteAfterGroupFirstReleaseConfigOutdated">您的部分裝置正在使用過時的版本。在更新之前，同步可能不可靠。</string>
@@ -323,6 +381,12 @@
     <string name="deleteAfterLegacyGroupsGroupCreation">請稍候，正在建立群組……</string>
     <string name="deleteAfterLegacyGroupsGroupUpdateErrorTitle">無法更新群組</string>
     <string name="deleteAfterMessageDeletionStandardisationMessageDeletionForbidden">您無權刪除他人訊息</string>
+    <plurals name="deleteAttachments">
+        <item quantity="other">刪除所選附件</item>
+    </plurals>
+    <plurals name="deleteAttachmentsDescription">
+        <item quantity="other">確定要刪除所選附件嗎？與該附件相關的訊息也將一併刪除。</item>
+    </plurals>
     <string name="deleteContactDescription">您確定要從聯絡人中刪除 <b>{name}</b> 嗎？\n\n這將刪除您的對話，包括所有訊息與附件。來自 <b>{name}</b> 的未來訊息將會顯示為 Message request。</string>
     <string name="deleteConversationDescription">您確定要刪除與 <b>{name}</b> 的對話嗎？\n這將永久刪除所有訊息和附件。</string>
     <plurals name="deleteMessage">
@@ -352,9 +416,13 @@
     <plurals name="deleteMessageWarning">
         <item quantity="other">您選擇的一些訊息不能為所有人刪除</item>
     </plurals>
+    <string name="deleteMessagesAndReactions">刪除訊息 &amp;amp; 回覆</string>
     <string name="deleteMessagesDescriptionEveryone">您確定要為所有人刪除這些訊息嗎？</string>
+    <string name="deleteTheirMessages">刪除他們的全部訊息</string>
     <string name="deleting">刪除中</string>
+    <string name="developerSettings">開發者設定</string>
     <string name="developerToolsToggle">切換開發者工具</string>
+    <string name="deviceNotificationSettings">裝置通知設定</string>
     <string name="deviceSettingsCallNotifications">開啟裝置設定管理通話通知。</string>
     <string name="deviceSettingsCommunityNotifications">開啟裝置設定管理社群通知。</string>
     <string name="deviceSettingsConversationNotifications">開啟裝置設定管理對話通知。</string>
@@ -394,6 +462,7 @@
     <string name="disappearingMessagesUpdated"><b>{admin_name}</b> 更新了訊息自動銷毀的設定。</string>
     <string name="disappearingMessagesUpdatedYou"><b>你</b> 更新了訊息總動銷毀功能設定。</string>
     <string name="dismiss">關閉</string>
+    <string name="display">顯示</string>
     <string name="displayNameDescription">它可以是您的真名、別名或任何您喜歡的名字—並且可以隨時更改。</string>
     <string name="displayNameEnter">輸入顯示名稱</string>
     <string name="displayNameErrorDescription">請輸入一個顯示名稱</string>
@@ -408,11 +477,14 @@
     <string name="donateSessionAppealDescription">八年前，Session 創立時肩負著恢復您隱私的使命。如今，Session 面臨資金短缺，使其生存本身岌岌可危。\n\n如果您曾從 Session 或其使命中獲得價值，請給我一點您的時間，讀一讀這份呼籲。</string>
     <string name="donateSessionAppealReadMore">閱讀呼籲</string>
     <string name="donateSessionAppealTitle"><font color="0">請閱讀：</font>\n來自 Cofounder of Session Chris McCabe 的個人呼籲</string>
+    <string name="donateSessionDescription">強大的力量正試圖削弱隱私，但我們無法獨自與之對抗。\n\n 捐贈將幫助 Session 保持安全性、獨立性與保持在線。</string>
+    <string name="donateSessionHelp">Session 需要你的幫助</string>
     <string name="done">完成</string>
     <string name="download">下載</string>
     <string name="downloading">下載中…</string>
     <string name="draft">草稿</string>
     <string name="edit">編輯</string>
+    <string name="editCommunityDetails">編輯社群細節</string>
     <string name="emojiAndSymbols">表情和符號</string>
     <string name="emojiCategoryActivities">活動</string>
     <string name="emojiCategoryAnimals">動物與自然</string>
@@ -436,25 +508,43 @@
     <string name="emojiReactsHoverYouNameTwoDesktop">您和 {name} 回應了 {emoji_name}</string>
     <string name="emojiReactsNotification">已對您的訊息做出反應 {emoji}。</string>
     <string name="enable">啟用</string>
+    <string name="enableCameraAccess">啟用相機存取？</string>
+    <string name="enableNotifications">當你收到新訊息時顯示通知。</string>
+    <string name="endCallToEnable">結束通話以啟用</string>
     <string name="enjoyingSession">喜歡使用 Session 嗎？</string>
     <string name="enjoyingSessionButtonNegative">有待改進 {emoji}</string>
     <string name="enjoyingSessionButtonPositive">很棒 {emoji}</string>
     <string name="enjoyingSessionDescription">您已使用 Session 一段時間，使用體驗如何？我們非常希望能聽到您的想法。</string>
+    <string name="enter">輸入</string>
+    <string name="enterPasswordDescription">輸入你為 Session 設的密碼</string>
+    <string name="enterPasswordTooltip">輸入啟動時你解鎖 Session 密碼，而非你的恢復密碼</string>
+    <string name="errorCheckingProStatus">檢查 Pro 狀態時出現錯誤</string>
     <string name="errorConnection">請檢查您的網路連線，然後再試一次。</string>
     <string name="errorCopyAndQuit">複製錯誤並離開。</string>
     <string name="errorDatabase">資料庫錯誤</string>
     <string name="errorGeneric">發生錯誤。請稍後再試。</string>
+    <string name="errorLoadingProAccess">載入 Pro 權限時出現錯誤</string>
+    <string name="errorNoLookupOns">Session 無法查找此 ONS。請檢查你的網路連線再試一次。</string>
     <string name="errorUnknown">發生不明錯誤。</string>
+    <string name="errorUnregisteredOns">此 ONS 尚未註冊。請檢查是否正確並再試一次。</string>
+    <string name="failedResendInvite">無法將邀請重新發送給 <b>{name}</b>  
+（<b>{group_name}</b> 組）</string>
     <string name="failedResendInviteMultiple">無法將邀請重新發送給在 <b>{group_name}</b> 中的 <b>{name}</b> 跟 <b>{count}</b> 位其他成員</string>
     <string name="failedResendInviteTwo">無法將邀請重新發送給在 <b>{group_name}</b> 中的 <b>{name}</b> 跟 <b>{other_name}</b></string>
+    <string name="failedResendPromotion">無法將管理員邀請重新發送給 <b>{name}</b>  
+（<b>{group_name}</b> 組）</string>
+    <string name="failedResendPromotionMultiple">無法將管理員邀請重新發送給在 <b>{group_name}</b> 中的 <b>{name}</b> 跟 <b>{count} 名其他成員</b></string>
     <string name="failedResendPromotionTwo">無法將管理員邀請重新發送給在 <b>{group_name}</b> 中的 <b>{name}</b> 跟 <b>{other_name}</b></string>
     <string name="failedToDownload">下載失敗</string>
     <string name="failures">失敗</string>
+    <string name="feedback">反饋</string>
     <string name="feedbackDescription">透過完成一份簡短的問卷，分享你對Session使用體驗。</string>
     <string name="file">檔案</string>
     <string name="files">檔案</string>
     <string name="finalAppeal"><font color="0">我們最後的呼籲：</font>\nSession 將在 90 天後停止服務</string>
     <string name="finalAppealDescription">您的捐款已帶來幫助，但 Session Technology Foundation (STF) 目前只獲得足以支應關鍵營運至 7 月 8 日的資金。\n\n開發已暫停，若沒有額外資金，STF 將停止運作，導致 Session 從應用程式商店下架，且必要服務離線。\n\n請幫助我們確保 Session 的未來。</string>
+    <string name="focusTextArea">專注輸入框</string>
+    <string name="followSystemSettings">遵循系統設定。</string>
     <string name="forever">永遠</string>
     <string name="from">來自：</string>
     <string name="fullScreenToggle">切換全螢幕</string>
@@ -464,6 +554,7 @@
     <string name="giveFeedback">提供回饋？</string>
     <string name="giveFeedbackDescription">很遺憾聽到您在使用 Session 時的體驗不盡理想。如果您能花點時間在簡短問卷中分享您的想法，我們將不勝感激</string>
     <string name="globalSearchAccountId">你輸入的搜尋條件中包含一個帳號 ID。\n\n你想用此帳號 ID 開始對話嗎？</string>
+    <string name="globalSearchUrlJoinCommunity">你輸入的搜尋條件中包含一個社群網址。\n\n你想加入此群組嗎？</string>
     <string name="groupAddMemberMaximum">群組最多可容納100個成員</string>
     <string name="groupCreate">建立群組</string>
     <string name="groupCreateErrorNoMembers">請選擇至少一名群組成員。</string>
@@ -501,6 +592,9 @@
     <string name="groupLeaveDescription">您確定要離開 <b>{group_name}</b> 嗎？</string>
     <string name="groupLeaveDescriptionAdmin">您確定要離開 <b>{group_name}</b> 嗎？\n\n這將移除所有成員並刪除所有群組內容。</string>
     <string name="groupLeaveErrorFailed">無法退出 {group_name}</string>
+    <string name="groupMemberInvitedHistory"><b>{name}</b> 被邀請加入群組。 過去 14 天的聊天記錄已分享。</string>
+    <string name="groupMemberInvitedHistoryMultiple"><b>{name}</b> 和 <b>{count}</b> 位其他成員被邀請加入群組。過去 14 天的聊天記錄已分享。</string>
+    <string name="groupMemberInvitedHistoryTwo"><b>{name}</b> 和 <b>{other_name}</b> 被邀請加入群組。過去 14 天的聊天記錄已分享。</string>
     <string name="groupMemberLeft"><b>{name}</b> 離開此群組。</string>
     <string name="groupMemberLeftMultiple"><b>{name}</b> 和 <b>{count} 位其他成員</b> 離開了群組。</string>
     <string name="groupMemberLeftTwo"><b>{name}</b> 和 <b>{other_name}</b> 離開此群組。</string>
@@ -512,10 +606,15 @@
     <string name="groupMemberNewTwo"><b>{name}</b> 和 <b>{other_name}</b> 已被邀請加入群組。</string>
     <string name="groupMemberNewYouHistoryMultiple"><b>您</b> 和 <b>{count} 位其他成員</b> 加入了群組。聊天記錄已分享。</string>
     <string name="groupMemberNewYouHistoryTwo"><b>您</b> 和 <b>{other_name}</b> 加入了群組。聊天記錄已分享。</string>
+    <string name="groupMemberRemoveFailed">無法將 <b>{name}</b> 從 <b>{group_name}</b> 中移除</string>
+    <string name="groupMemberRemoveFailedMultiple">無法將 <b>{name}</b> 跟 <b>{count}</b> 人從 <b>{group_name}</b> 中移除</string>
+    <string name="groupMemberRemoveFailedOther">無法將 <b>{name}</b> 跟 <b>{other_name}</b> 從 <b>{group_name}</b> 中移除</string>
     <string name="groupMemberYouLeft"><b>你</b>離開了此群組。</string>
     <string name="groupMembers">群組成員</string>
     <string name="groupMembersNone">這個群組沒有其他成員。</string>
     <string name="groupName">群組名稱</string>
+    <string name="groupNameContainedUrlJoinCommunity">你輸入得群組名稱中包含一個社群網址。\n\n你想加入此社群對話而非創建新群組嗎？</string>
+    <string name="groupNameContainedUrlOpenCommunity">你輸入得群組名稱中包含一個社群網址。\n\n你已加入 <b>{community_name}</b> 社群，你想開啟此社群對話而非創建新群組嗎？</string>
     <string name="groupNameEnter">輸入群組名稱</string>
     <string name="groupNameEnterPlease">請輸入群組名稱</string>
     <string name="groupNameEnterShorter">請輸入一個較短的群組名稱。</string>
@@ -525,7 +624,9 @@
     <string name="groupNoMessages">您沒有來自 <b>{group_name}</b> 的訊息。發送訊息以開始對話！</string>
     <string name="groupNotUpdatedWarning">此群組已超過 30 天未更新。您可能在傳送訊息或查看群組資訊時遇到問題。</string>
     <string name="groupOnlyAdmin">您是 <b>{group_name}</b> 中唯一的管理員。\n\n沒有管理員，群組成員和設定將無法更改。</string>
+    <string name="groupOnlyAdminLeave">你是 <b>{group_name}</b> 中唯一的管理員。\n\n 沒有管理員將無法更改群組成員與設定。如果要退出而不刪除群組，請先新增新管理員。</string>
     <string name="groupPendingRemoval">等待移除</string>
+    <string name="groupPermissionReadOnly">此群組只能查看</string>
     <string name="groupPromotedYou"><b>你</b> 被提拔為管理員。</string>
     <string name="groupPromotedYouMultiple"><b>您</b> 和 <b>{count} 位其他成員</b> 被設置為管理員。</string>
     <string name="groupPromotedYouTwo"><b>您</b> 和 <b>{other_name}</b> 被設置為管理員。</string>
@@ -552,32 +653,48 @@
     <string name="helpFAQ">常見問題</string>
     <string name="helpFAQDescription">常見問題請查看Session 常見問題尋找答案。</string>
     <string name="helpHelpUsTranslateSession">幫助我們翻譯 Session</string>
+    <string name="helpReportABug">回報 Bug</string>
     <string name="helpReportABugDescription">將一些細節分享給我們, 以幫助我們解決您的問題。導出您的日誌, 然後通過 Session 的幫助台上傳檔案。</string>
     <string name="helpReportABugExportLogs">匯出日誌記錄</string>
     <string name="helpReportABugExportLogsDescription">匯出你的日誌記錄，然後透過幫助服務台 Session 上傳日誌記錄。</string>
     <string name="helpReportABugExportLogsSaveToDesktop">儲存到桌面</string>
+    <string name="helpReportABugExportLogsSaveToDesktopDescription">保存此檔案, 並分享給Session的開發者們。</string>
     <string name="helpSupport">支援</string>
     <string name="helpTranslateSessionDescription">幫助將 Session 翻譯成超過80種語言！</string>
     <string name="helpWedLoveYourFeedback">請提供我們建議</string>
     <string name="hide">隱藏</string>
+    <string name="hideMenuBarDescription">切換系統選單欄可見度。</string>
     <string name="hideNoteToSelfDescription">您確定要將 <b>小筆記</b> 從您的對話清單中隱藏嗎？</string>
     <string name="hideOthers">隱藏其他</string>
     <string name="image">圖片</string>
     <string name="images">圖片</string>
+    <string name="important">重要</string>
     <string name="incognitoKeyboard">隱私鍵盤</string>
     <string name="incognitoKeyboardDescription">請求隱身模式。您的鍵盤程式不一定會響應此請求。</string>
     <string name="info">資訊</string>
     <string name="invalidShortcut">無效的捷徑</string>
+    <plurals name="inviteContactsPlural">
+        <item quantity="other">邀請聯絡人</item>
+    </plurals>
     <plurals name="inviteFailed">
         <item quantity="other">邀請失敗</item>
     </plurals>
     <plurals name="inviteFailedDescription">
         <item quantity="other">無法傳送邀請，您要再試一次嗎？</item>
     </plurals>
+    <plurals name="inviteMembers">
+        <item quantity="other">邀請成員</item>
+    </plurals>
     <string name="inviteNewMemberGroupLink">透過輸入你朋友的帳號 ID 、ONS 或掃描他們的 QR code {icon}，邀請新成員進群組</string>
     <string name="inviteNewMemberGroupNoLink">透過輸入你朋友的帳號 ID 、ONS 或掃描他們的 QR code ，邀請新成員進群組</string>
     <string name="join">加入</string>
+    <string name="joinThisCommunity">你想加入此社群嗎？</string>
+    <string name="joinedCommunityOpen">你已加入 <b>{community_name}</b> 社群。\n\n 你想開啟此社群嗎？</string>
+    <string name="keyboardShortcuts">快捷鍵</string>
     <string name="later">稍後</string>
+    <string name="launchOnStartDescriptionDesktop">當你的電腦開機時，自動啟動 Session。</string>
+    <string name="launchOnStartDesktop">開機時啟動</string>
+    <string name="launchOnStartupDisabledDesktop">此設定透過你的 Linux 系統管理。要開啟自動啟動，在系統設定中新增 Session 到你的啟動應用程式中。</string>
     <string name="learnMore">瞭解更多</string>
     <string name="leave">離開</string>
     <string name="leaving">離開中…</string>
@@ -592,6 +709,8 @@
     <string name="legacyGroupMemberNewYouOther"><b>您</b> 和 <b>{other_name}</b> 加入了群組。</string>
     <string name="legacyGroupMemberTwoNew"><b>{name}</b> 和 <b>{other_name}</b> 加入了群組。</string>
     <string name="legacyGroupMemberYouNew"><b>您</b> 加入了群組。</string>
+    <string name="limitBackgroundActivity">要限制背景活動嗎？</string>
+    <string name="limitBackgroundActivityDescription">你目前允許 Session 在背景運行，使通知穩定性提昇。更改此設定會導致通知穩定性下降。</string>
     <string name="linkPreviews">連結預覽</string>
     <string name="linkPreviewsDescription">為支援的連結顯示連結預覽。</string>
     <string name="linkPreviewsEnable">啟用連結預覽</string>
@@ -602,6 +721,7 @@
     <string name="linkPreviewsSendModalDescription">您在傳送連結預覽時無法得到完整的元數據保護。</string>
     <string name="linkPreviewsTurnedOff">已停用連結預覽</string>
     <string name="linkPreviewsTurnedOffDescription">Session 需連線至您傳送和接收的網址，以產生網址預覽。\n\n您可以在 Session 的設定中啟用此功能。</string>
+    <string name="links">連結</string>
     <string name="loadAccount">載入帳號</string>
     <string name="loadAccountProgressMessage">正在載入您的帳戶...</string>
     <string name="loading">載入中…</string>
@@ -614,9 +734,19 @@
     <string name="lockAppStatus">鎖定狀態</string>
     <string name="lockAppUnlock">輕觸即可解鎖</string>
     <string name="lockAppUnlocked">Session 已解鎖</string>
+    <string name="logs">日誌</string>
+    <string name="manageAdmins">管理管理員</string>
     <string name="manageMembers">管理成員</string>
+    <string name="managePro">管理 Pro</string>
+    <string name="manageRole">管理職位</string>
+    <string name="manageRoles">管理職位</string>
+    <string name="manageSelf">自主管理</string>
+    <string name="manageUser">管理用戶</string>
+    <string name="manageYourRole">管理你的職位</string>
     <string name="max">最大</string>
+    <string name="maybeLater">稍後再說</string>
     <string name="media">媒體</string>
+    <string name="member">成員</string>
     <plurals name="memberSelected">
         <item quantity="other">%1$d 管理員以選中</item>
     </plurals>
@@ -627,7 +757,9 @@
         <item quantity="other">%1$d 位線上成員</item>
     </plurals>
     <string name="membersAddAccountIdOrOns">新增帳號 ID 或 ONS</string>
+    <string name="membersGroupPromotionAcceptInvite">成員只能在被邀請進群組時升級職位。</string>
     <string name="membersInvite">邀請聯絡人</string>
+    <string name="membersInviteNoContacts">你沒有可以邀請加入此群組的聯繫人。\n 返回並使用帳號 ID 或 ONS 邀請成員。</string>
     <plurals name="membersInviteSend">
         <item quantity="other">傳送邀請</item>
     </plurals>
@@ -635,10 +767,14 @@
     <string name="membersInviteShareDescriptionMultiple">您是否想要與 <b>{name}</b> 和 <b>{count} 名其他成員</b> 分享群組訊息歷史？</string>
     <string name="membersInviteShareDescriptionTwo">您是否想要與 <b>{name}</b> 和 <b>{other_name}</b> 分享群組訊息歷史？</string>
     <string name="membersInviteShareMessageHistory">分享舊訊息記錄</string>
+    <string name="membersInviteShareMessageHistoryDays">共享過去 14 天訊息歷史</string>
     <string name="membersInviteShareNewMessagesOnly">僅分享新訊息</string>
     <string name="membersInviteTitle">邀請</string>
+    <string name="membersNonAdmins">成員（非管理員）</string>
+    <string name="menuBar">選單欄</string>
     <string name="message">訊息</string>
     <string name="messageBubbleReadMore">閱讀更多</string>
+    <string name="messageCopy">複製訊息</string>
     <string name="messageEmpty">訊息內容是空的。</string>
     <string name="messageErrorDelivery">訊息傳送失敗</string>
     <string name="messageErrorLimit">訊息長度已達限制</string>
@@ -652,6 +788,7 @@
     </plurals>
     <string name="messageNewDescriptionDesktop">通過輸入你朋友的帳號 ID 或 ONS 開始一個新的對話。</string>
     <string name="messageNewDescriptionMobile">通過輸入你朋友的帳號 ID、ONS 或掃描他們的 QR 碼開始一個新的對話。</string>
+    <string name="messageNewDescriptionMobileLink">通過輸入你朋友的帳號 ID、ONS 或掃描他們的 QR 碼 {icon} 開始一個新的對話</string>
     <plurals name="messageNewYouveGot">
         <item quantity="other">你有 %1$d 則新訊息。</item>
     </plurals>
@@ -683,6 +820,7 @@
     <string name="messageStatusSyncing">同步中</string>
     <string name="messageUnread">未讀訊息</string>
     <string name="messageUnsupported">不能顯示此訊息。更新 Session 以檢視。</string>
+    <string name="messageUnsupportedBanner">有一些訊息不能在此裝置展示。更新 Session 以閱讀。</string>
     <string name="messageUnsupportedBannerLinkedDevice">你的其他裝置之中有一個正在使用更新版本的 Session。請更新此裝置以保持訊息同步。</string>
     <string name="messageVoice">語音訊息</string>
     <string name="messageVoiceErrorShort">按住錄製語音消息</string>
@@ -691,6 +829,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} 語音訊息</string>
     <string name="messages">訊息</string>
     <string name="minimize">最小化</string>
+    <string name="missingServerWideAdminPermissions">你不能管理此成員職位，因為你沒有伺服器管理員的許可。</string>
     <plurals name="modalMessageCharacterDisplayDescription">
         <item quantity="other">訊息最多限制 %1$s 個字元。您還剩下 %2$d 個字元可以使用。</item>
     </plurals>
@@ -699,8 +838,15 @@
     <string name="modalMessageCharacterTooLongTitle">訊息過長</string>
     <string name="modalMessageTooLongDescription">請將您的訊息縮短至 {limit} 個字元或更少。</string>
     <string name="modalMessageTooLongTitle">訊息過長</string>
+    <string name="moderator">主持人</string>
+    <string name="nameAdminCommunities">{name} 是所有透過此伺服器主辦的社群的 <b> 管理員 </b>。</string>
     <string name="nameAdminCommunity">{name} 是此社群的 <b> 管理員 </b>。</string>
+    <string name="nameAdminGroup">{name} 是此群組的 <b> 管理員 </b>。</string>
+    <string name="nameModeratorCommunities">{name} 是所有透過此伺服器主辦的社群的 <b> 主持人 </b>。</string>
+    <string name="nameModeratorCommunity">{name} 是此社群的 <b> 主持人 </b>。</string>
+    <string name="newPassword">新密碼</string>
     <string name="next">下一步</string>
+    <string name="nextSteps">下一步</string>
     <string name="nicknameDescription">為 <b>{name}</b> 選擇一個暱稱。這將在您的一對一和群組對話中顯示。</string>
     <string name="nicknameEnter">輸入暱稱</string>
     <string name="nicknameErrorShorter">請輸入一個較短的暱稱</string>
@@ -709,13 +855,23 @@
     <string name="no">否</string>
     <string name="noNonAdminsInGroup">此群組沒有非管理員成員。</string>
     <string name="noSuggestions">沒有建議</string>
+    <string name="nonProLongerMessagesDescription">在所有對話中，能傳送最多10,000 個字元的訊息。</string>
+    <string name="nonProUnlimitedPinnedDescription">用無限釘選整理對話。</string>
     <string name="none">無</string>
     <string name="notNow">暫不</string>
     <string name="noteToSelf">小筆記</string>
     <string name="noteToSelfEmpty">您在「小筆記」中沒有任何訊息。</string>
     <string name="noteToSelfHide">隱藏小筆記</string>
     <string name="noteToSelfHideDescription">您確定要隱藏小筆記嗎？</string>
+    <string name="noteToSelfOpen">開啟自己的筆記</string>
+    <string name="noteTosPrivacyPolicy"><b> 請注意 </b>： 透過 {action_type}，即表示你同意 Session Pro 的 <b> 服務條款 </b> {icon} 與 <b> 隱私政策 </b> {icon}</string>
+    <string name="notificationDisplay">顯示通知</string>
+    <string name="notificationSenderNameAndPreview">顯示傳送者名稱跟訊息內容預覽。</string>
     <string name="notificationSenderNameOnly">僅顯示傳送者名稱，不顯示任何訊息內容。</string>
+    <string name="notificationSettings">通知設定</string>
+    <string name="notificationWarning">警示通知</string>
+    <string name="notificationWarningDescription">當 Session 關閉時，要穩定的收到電話通知必須開啟快速通知。
+此裝置目前正使用慢速通知。\n\n你想更改你的通知設定嗎？</string>
     <string name="notificationsAllMessages">所有訊息</string>
     <string name="notificationsContent">通知內容</string>
     <string name="notificationsContentDescription">在通知面板中展示的資訊。</string>
@@ -726,6 +882,7 @@
     <string name="notificationsFastModeDescription">您將會透過 Google 的通知服務可靠且迅速的收到通知。</string>
     <string name="notificationsFastModeDescriptionHuawei">您將會透過華為的通知伺服器即時且可靠地收到新訊息通知。</string>
     <string name="notificationsFastModeDescriptionIos">您將會透過 Apple 的通知服務可靠且迅速的收到通知。</string>
+    <string name="notificationsGenericOnly">顯示一般的Session通知，沒有傳送者名字或訊息內容。</string>
     <string name="notificationsGoToDevice">打開設備通知設定</string>
     <string name="notificationsHeaderAllMessages">通知 - 全部</string>
     <string name="notificationsHeaderMentionsOnly">通知 - 僅提及</string>
@@ -733,6 +890,7 @@
     <string name="notificationsIosGroup">{name} 至 {conversation_name}</string>
     <string name="notificationsIosRestart">您的設備 {device} 在重新啟動時可能接收到了訊息。</string>
     <string name="notificationsLedColor">LED 顏色</string>
+    <string name="notificationsMakeSound">當你收到新訊息時撥放音效。</string>
     <string name="notificationsMentionsOnly">僅限「被提及」</string>
     <string name="notificationsMessage">訊息通知</string>
     <string name="notificationsMostRecent">最新來自：{name}</string>
@@ -754,7 +912,12 @@
     <string name="off">關閉</string>
     <string name="okay">好的</string>
     <string name="on">開啟</string>
+    <string name="onDevice">在你的 {device_type} 裝置上</string>
+    <string name="onDeviceCancelDescription">在登入了你最初註冊的 {platform_account} 的 {device_type} 裝置開啟此 Session 帳號。接著透過 Session Pro 設定取消 Pro。</string>
     <string name="onDeviceDescription">在登入了你最初註冊的 {platform_account} 的 {device_type} 裝置開啟此 Session 帳號。接著透過 Session Pro 設定更新你的 Pro 權限。</string>
+    <string name="onLinkedDevice">在已連動裝置上</string>
+    <string name="onPlatformStoreWebsite">在 {platform_store} 網站</string>
+    <string name="onPlatformWebsite">在 {platform} 網站</string>
     <string name="onboardingAccountCreate">建立帳號</string>
     <string name="onboardingAccountCreated">帳號已建立</string>
     <string name="onboardingAccountExists">我已有帳戶</string>
@@ -781,11 +944,19 @@
     <string name="onsErrorNotRecognized">我們無法識別此 ONS。 請檢查後再試一次。</string>
     <string name="onsErrorUnableToSearch">我們無法搜尋此 ONS。 請稍後再試。</string>
     <string name="open">開啟</string>
+    <string name="openCommunity">開啟社群</string>
+    <string name="openMessageContextMenu">開啟訊息內容選單</string>
+    <string name="openPlatformStoreWebsite">開啟 {platform_store} 網站</string>
+    <string name="openPlatformWebsite">開啟 {platform} 網站</string>
+    <string name="openSettings">開啟設定</string>
     <string name="openSurvey">開啟問卷</string>
     <string name="other">其他</string>
+    <string name="password">密碼</string>
     <string name="passwordChange">變更密碼</string>
     <string name="passwordChangeShortDescription">更改 Session 的解鎖密碼。</string>
+    <string name="passwordChangedDescriptionToast">您的密碼已更改。請小心保管。</string>
     <string name="passwordConfirm">確認密碼</string>
+    <string name="passwordCreate">創建密碼</string>
     <string name="passwordCurrentIncorrect">您目前的密碼不正確。</string>
     <string name="passwordEnter">輸入密碼</string>
     <string name="passwordEnterCurrent">請輸入您目前的密碼</string>
@@ -795,10 +966,24 @@
     <string name="passwordErrorMatch">密碼不一致</string>
     <string name="passwordFailed">設定密碼失敗</string>
     <string name="passwordIncorrect">密碼錯誤</string>
+    <string name="passwordNewConfirm">確認新密碼</string>
     <string name="passwordRemove">移除密碼</string>
     <string name="passwordRemoveShortDescription">移除解鎖Session密碼</string>
+    <string name="passwordRemovedDescriptionToast">已移除密碼。</string>
     <string name="passwordSet">設定密碼</string>
+    <string name="passwordSetDescriptionToast">您的密碼已設定完成。請小心保管。</string>
+    <string name="passwordSetShortDescription">啟動時需要密碼以解鎖Session。</string>
+    <string name="passwordStrengthCharLength">長於12個字元</string>
+    <string name="passwordStrengthIncludeNumber">包含數字</string>
+    <string name="passwordStrengthIncludesLowercase">包含小寫字母</string>
+    <string name="passwordStrengthIncludesSymbol">含有符號</string>
+    <string name="passwordStrengthIncludesUppercase">包含大寫字母</string>
+    <string name="passwordStrengthIndicator">密碼強度指標</string>
+    <string name="passwordStrengthIndicatorDescription">設定強度高的密碼，有助於在裝置遭竊或遺失時保護你的訊息跟附件。</string>
+    <string name="passwords">密碼</string>
     <string name="paste">貼上</string>
+    <string name="paymentError">付款錯誤</string>
+    <string name="paymentProError">你的付款已處理成功，但你的 Pro 狀態有一個 {action_type} 錯誤。\n\n 請檢查你的網路連線並再試一次。</string>
     <string name="permissionChange">權限變更</string>
     <string name="permissionMusicAudioDenied">Session 需要音樂和音頻存取權限才能傳送檔案、音樂和音頻，但已被永久拒絕。點擊設置 → 權限，並打開「音樂和音頻」。</string>
     <string name="permissionsAppleMusic">Session 需要使用 Apple Music 來播放媒體附件。</string>
@@ -810,6 +995,7 @@
     <string name="permissionsCameraDescriptionIos">允許使用相機以進行視訊通話。</string>
     <string name="permissionsFaceId">Session 上的螢幕鎖功能使用 Face ID。</string>
     <string name="permissionsKeepInSystemTray">保持在系統的通知區域</string>
+    <string name="permissionsKeepInSystemTrayDescription">當您關閉視窗之後，Session 會繼續在系統後台運行。</string>
     <string name="permissionsLibrary">Session 需要照片庫存取權才能繼續。您可以在應用程式設定中啟用存取權。</string>
     <string name="permissionsLocalNetworkAccessRequiredCallsIos">需要存取本地網路才能進行通話。請在「設定」中切換「本地網路」權限以繼續。</string>
     <string name="permissionsLocalNetworkAccessRequiredIos">Session 需要存取本地網路以進行語音與視訊通話。</string>
@@ -836,34 +1022,197 @@
     <string name="pinConversation">置頂對話</string>
     <string name="pinUnpin">取消置頂</string>
     <string name="pinUnpinConversation">取消置頂</string>
+    <string name="plusLoadsMore">還有更多內容……</string>
     <string name="plusLoadsMoreDescription">Pro 即將推出新功能。在 <b>Pro 未來規劃</b>{icon} 了解未來即將推出的新功能</string>
+    <string name="preferences">偏好設定</string>
     <string name="preview">預覽</string>
+    <string name="previewNotification">通知預覽</string>
+    <string name="proAccessActivatedAutoShort">你的 Pro 權限已啟用! \n\n 你的 Pro 權限將在 <b>{date}</b> 自動續訂 \n<b>{current_plan_length}</b>。</string>
+    <string name="proAccessActivatedNotAuto">你的 Pro 權限將在 <b>{date}</b> 到期。\n\n立即更新你的 Pro 設定，確保你在 Pro 權限到期前自動續訂。</string>
+    <string name="proAccessActivatesAuto">你的 Pro 權限已啟用! \n\n 你的 Pro 權限將在 <b>{date}</b> 自動續訂 \n<b>{current_plan_length}</b>。任何你在期間做的改動都將在下次續訂時生效。</string>
+    <string name="proAccessError">Pro 存取錯誤</string>
+    <string name="proAccessExpireDate">你的 Pro 權限將於 <b>{date}</b> 到期。</string>
+    <string name="proAccessLoading">Pro 權限加載中</string>
+    <string name="proAccessLoadingDescription">你的 Pro 權限資料還正在載入。你無法更新直到此過程完成。</string>
+    <string name="proAccessLoadingEllipsis">Pro 權限加載中……</string>
+    <string name="proAccessNetworkLoadError">無法連接到網路以載入你的 Pro 權限資料。連線恢復前，將無法透過 Session 更新 Pro。\n\n請檢查你的網路連線並再試一次。</string>
+    <string name="proAccessNotFound">未找到 Pro 權限</string>
+    <string name="proAccessNotFoundDescription">Session 偵測到你的帳戶並沒有 Pro 權限。如果你認為這是一個錯誤，請向 Session 支援 尋求幫助。</string>
+    <string name="proAccessRecover">恢復 Pro 權限</string>
+    <string name="proAccessRenew">續訂 Pro 權限</string>
+    <string name="proAccessRenewDesktop">目前只能透過我們已支援的平台，購買跟續訂 Pro 權限。 
+{pro_stores}\n 因為你正在使用 Session 桌面版，你不能在此續訂。
+\n\nSession 開發人員正在努力開發其他付款方式，使用戶能在上述平台之外購買 Pro 權限。<b>Pro 未來規劃 </b>{icon}</string>
+    <string name="proAccessRenewPlatformStoreWebsite">使用你註冊 Pro 的 {platform_account}，在 <b><font color="0">{platform_store} 網頁 </font></b> 續訂你的 Pro 權限。</string>
+    <string name="proAccessRenewPlatformWebsite">在 <b><font color="0">{platform} 網站 </font></b> 續訂，使用你註冊 Pro 的 {platform_account}。</string>
+    <string name="proAccessRenewStart">續訂你的 Pro 權限來開始使用 Session Pro Beta 強大的功能，並再次支持本計畫。</string>
+    <string name="proAccessRestored">已恢復 Pro 權限</string>
     <string name="proAccessRestoredDescription">Session 偵測並已為你的帳戶恢復 Pro 權限。你已恢復 Pro 狀態！</string>
+    <string name="proAccessSignUp">因為你原先是透過 <b>{platform_store}</b> 註冊 Session Pro，你將需要使用你的 {platform_account} 更新你的 Pro 權限。</string>
+    <string name="proAccessUpgradeDesktop">目前只能透過我們已支援的平台，購買 Pro 權限。 
+{pro_stores}\n 因為你正使用桌面版的 Session，你不能在此升級成 Pro。
+\n\nSession 開發人員正在努力開發其他付款方式，使用戶能在上述平台之外購買 Pro 權限。<b>Pro 未來規劃 </b>{icon}</string>
     <string name="proActivated">已啟用</string>
+    <string name="proActivatingActivation">正在啟動</string>
+    <string name="proAllSet">一切就緒！</string>
+    <string name="proAllSetDescription">你的 Session Pro 權限已更新! 當 Pro 於 <b>{date}</b> 自動續訂時，你將被扣款。</string>
     <string name="proAlreadyPurchased">您已擁有</string>
     <string name="proAnimatedDisplayPicture">您可以為您的顯示圖片上傳 GIF 或動畫 WebP 圖片了！</string>
+    <string name="proAnimatedDisplayPictureCallToActionDescription">使用Session Pro Beta 獲得動畫頭像, 並解鎖進階功能</string>
     <string name="proAnimatedDisplayPictureFeature">動畫顯示圖片</string>
     <string name="proAnimatedDisplayPictureModalDescription">用戶可以上傳 GIF</string>
+    <string name="proAnimatedDisplayPictures">動畫頭像</string>
+    <string name="proAnimatedDisplayPicturesDescription">可設定動畫 GIF 跟 WebP 圖片當你的頭像。</string>
     <string name="proAnimatedDisplayPicturesNonProModalDescription">上傳 GIF</string>
+    <string name="proAutoRenewTime">Pro 將於<b>{time}</b> 自動續訂</string>
+    <string name="proBadge">Pro 徽章</string>
+    <string name="proBadgeVisible">對其他用戶顯示 Session Pro 徽章</string>
+    <string name="proBadges">徽章</string>
+    <string name="proBadgesDescription">通過你的名稱旁的專屬徽章，展示你對 Session 的支持。</string>
+    <plurals name="proBadgesSent">
+        <item quantity="other">已傳送 %1$s 個 Pro 徽章</item>
+    </plurals>
+    <string name="proBetaFeatures">Pro Beta功能</string>
     <string name="proCallToActionLongerMessages">想傳送更長的訊息嗎？\n使用 Session Pro Beta 傳送更多文本並解鎖進階功能</string>
+    <string name="proCallToActionPinnedConversations">想要釘選更多對話？\n使用 Session Pro Beta 整理您的對話並解鎖進階功能</string>
+    <string name="proCallToActionPinnedConversationsMoreThan">想要釘選超過{limit}個對話?\n使用Session Pro Beta 整理你的聊天, 並解鎖進階功能</string>
+    <string name="proCancelSorry">很遺憾看見你取消 Pro。 在你取消 Pro 權限前，這裡有些資訊需要知道。</string>
+    <string name="proCancellation">取消</string>
+    <string name="proCancellationDescription">取消 Pro 權限將阻止在 Pro 到期前自動續訂。取消 Pro <b> 不 </b> 會因此退款。你的 Pro 權限到期前，你將能繼續使用 Session Pro 功能。\n\n因為你最初是用 <b>{platform_account}</b> 註冊 Session Pro 的，你需要使用相同的 {platform_account} 來取消 Pro。</string>
+    <string name="proCancellationOptions">取消 Pro 權限的兩種方法:</string>
+    <string name="proCancellationShortDescription">取消 Pro 權限將阻止在 Pro 到期前自動續訂。\n\n取消 Pro <b> 不 </b> 會因此退款。你的 Pro 權限到期前，你將能繼續使用 Session Pro 功能。</string>
+    <string name="proChooseAccess">選擇 Pro 權限選項是你的最佳選擇。\n 更長的權限意為著更多的折扣。</string>
+    <string name="proClearAllDataDevice">你確定要刪除你來自此裝置的資料？\n\n<b>Session Pro</b> 不能轉移到其他帳號。請保存你的恢復密碼確保之後能恢復你的 Pro 權限。</string>
+    <string name="proClearAllDataNetwork">你確定要刪除你所有來自網路的資料？繼續的話，你將不能恢復你的訊息或附件。\n\n<b>Session Pro</b> 不能轉移到其他帳號。請保存你的恢復密碼確保之後能恢復你的 Pro 權限。</string>
+    <string name="proDiscountTooltip">你的 Pro 權限已折扣 {percent}% 的 Session Pro 原價優惠。</string>
+    <string name="proErrorRefreshingStatus">刷新 Pro 狀態時出現錯誤</string>
+    <string name="proExpired">已過期</string>
+    <string name="proExpiredDescription">很不幸的，你的 Pro 權限已過期。\n續訂以重新啟用 Session Pro Beta 的專屬福利與功能。</string>
+    <string name="proExpiringSoon">即將到期</string>
+    <string name="proExpiringSoonDescription">你的 Pro 權限即將在 <b>{time}</b> 後到期。 \n 立即更新，以繼續使用 Session Pro Beta 的專屬福利與功能</string>
+    <string name="proExpiringTime">Pro 將於 <b>{time}</b> 後到期</string>
+    <string name="proFaq">Pro 常見問題</string>
+    <string name="proFaqDescription">在 Session Pro 常見問題中，尋找常見問題的答案。</string>
     <string name="proFeatureListAnimatedDisplayPicture">上傳 GIF 和 WebP 顯示圖片</string>
     <string name="proFeatureListLargerGroups">最大支援 300 位成員的大型群組聊天室</string>
     <string name="proFeatureListLoadsMore">以及更多獨家功能</string>
     <string name="proFeatureListLongerMessages">支援最多 10,000 字元的訊息</string>
     <string name="proFeatureListPinnedConversations">釘選不限數量的對話</string>
+    <string name="proFullestPotential">你想發揮的 Session 最大潛力嗎？\n 升級成 Session Pro Beta 以獲得權限使用獨特功能與幫助支持此計畫。</string>
     <string name="proGroupActivated">群組已啟用</string>
     <string name="proGroupActivatedDescription">此群組已擴充容量！由於群組管理員的設定，現在可支援多達 300 位成員</string>
+    <plurals name="proGroupsUpgraded">
+        <item quantity="other">已升級 %1$s 個群組</item>
+    </plurals>
+    <string name="proImportantDescription">申請退款後將無法撤回。如果通過，你的 Pro 權限將立即取消，且你將無法再使用所有 Pro 功能。</string>
     <string name="proIncreasedAttachmentSizeFeature">附件大小提升</string>
     <string name="proIncreasedMessageLengthFeature">訊息長度提升</string>
+    <string name="proLargerGroups">更大的群組</string>
+    <string name="proLargerGroupsDescription">你做為管理員的群組，將自動升級成容納300的成員。</string>
+    <string name="proLargerGroupsTooltip">更大的對話群組（多達300人）即將為所有 Pro Beta 用戶獻上！</string>
+    <string name="proLongerMessages">更長的訊息</string>
+    <string name="proLongerMessagesDescription">你可以在所有對話中，能傳送最多10,000 個字元的訊息。</string>
+    <plurals name="proLongerMessagesSent">
+        <item quantity="other">已發送 %1$s 則較長訊息</item>
+    </plurals>
     <string name="proMessageInfoFeatures">本訊息使用了以下 Session Pro 功能：</string>
+    <string name="proNewInstallation">通過新安裝</string>
+    <string name="proNewInstallationDescription">透過 {platform_store} 在此裝置重新下載 Session，用你的恢復密碼復原帳號，並從 Session Pro 設定中續訂 Pro。</string>
+    <string name="proNewInstallationUpgrade">透過 {platform_store} 在此裝置重新下載 Session，用你的恢復密碼復原帳號，並從 Session Pro 設定中升級成 Pro。</string>
+    <string name="proOptionsRenewalSubtitle">目前，有三種續訂方式：</string>
+    <string name="proOptionsTwoRenewalSubtitle">目前，有兩種續訂方式：</string>
     <string name="proPercentOff">折扣 {percent}%</string>
+    <plurals name="proPinnedConversations">
+        <item quantity="other">%1$s 個已釘選的對話</item>
+    </plurals>
+    <string name="proPlanBilledEvery">每 {plan_length} 花費 {price}</string>
+    <string name="proPlanLifetime">終生</string>
+    <string name="proPlanPlatformRefund">因為你原先是透過 <b><font color="0">{platform_store}</font></b> 註冊 Session Pro，你將需要使用你的 {platform_account} 申請退款。</string>
+    <string name="proPlanPlatformRefundLong">因為你原先是透過 <b><font color="0">{platform_store}</font></b> 註冊 Session Pro，你的退款申請將由 Session 支援團隊處理。
+\n\n按下方按鈕申請退款與向 Session Pro 支援提交工單。\n\n 雖然 Session 支援團隊在 24 到 72 小時內盡力處理退款申請，若一時間收到大量請求，可能會花較長時間處理。</string>
+    <string name="proPlanPricePerMonth">{plan_length} - {monthly_price} /每月</string>
+    <string name="proPlanRenewSupport">你的 Session Pro 權限已續訂！感謝你支持 Session Network。</string>
+    <string name="proReactivatingActivation">正在重新啟動</string>
     <string name="proRefundAccountDevice">在登入了你最初註冊的 {platform_account} 的 {device_type} 裝置開啟此 Session 帳號。接著透過 Session Pro 設定申請退款。</string>
+    <string name="proRefundDescription">很遺憾看到你離開。在你申請退款前，請先了解以下資訊。</string>
+    <string name="proRefundNextSteps">{platform} 正在處理你的退款請求。這通常要花 24到48 小時。根據他們的決策，你在 Session 中的 Pro 狀態可能會有變化。</string>
+    <string name="proRefundRequestSessionSupport">你的退款申請將由 Session 支援團隊處理。
+\n\n按下方按鈕申請退款與向 Session Pro 支援提交工單。\n\n 雖然 Session 支援團隊在 24 到 72 小時內盡力處理退款申請，若一時間收到大量請求，可能會花較長時間處理。</string>
+    <string name="proRefundRequestStorePolicies">你的退款申請將僅藉由 {platform} 通過 <b>{platform} 網站 </b> 處理。\n\n由於 {platform} 退款政策， Session 開發者沒有能力更改退款請求的結果。這包括請求是否通過或拒絕，以及是否全額退款或部分退款。</string>
+    <string name="proRefundSupport">請聯繫 {platform} 了解更多你的退款申請更新資訊。由於 {platform} 退款政策， Session 開發者沒有能力更改退款請求的結果。\n\n<font color="0"><b>{platform} 退款支援 {icon}</b></font></string>
+    <string name="proRefunding">退款中 Pro</string>
+    <string name="proRefundingDescription">Session Pro 的退款僅藉由 {platform} 通過 {platform_store} 處理。\n\n由於 {platform} 退款政策， Session 開發者沒有能力更改退款請求的結果。這包括請求是否通過或拒絕，以及是否全額退款或部分退款。</string>
+    <string name="proRenewAnimatedDisplayPicture">想再使用動畫頭像嗎？\n續訂你的 Pro 權限以解鎖你錯過的功能。</string>
+    <string name="proRenewBeta">續訂 Pro Beta</string>
+    <string name="proRenewDesktopLinked">透過已安裝 Session 的關聯裝置，從 Session Pro 設定中續訂你的 Pro 權限，應用程式能透過支援平台之一 {pro_stores} 
+ 安裝</string>
+    <string name="proRenewLongerMessages">想再發送更長的訊息嗎？\n續訂你的 Pro 權限以解鎖你錯過的功能。</string>
+    <string name="proRenewMaxPotential">想再發揮 Session 的最大潛能嗎？\n續訂你的 Pro 權限以解鎖你錯過的功能。</string>
+    <string name="proRenewPinFiveConversations">想再釘選多達 {limit} 的對話嗎？\n續訂你的 Pro 權限以解鎖你錯過的功能。</string>
+    <string name="proRenewPinMoreConversations">想再釘選更多對話嗎？\n續訂你的 Pro 權限以解鎖你錯過的功能。</string>
+    <string name="proRenewTosPrivacy">續訂後，即表示你同意 Session Pro 的 <b> 服務條款 </b> {icon} 與 <b> 隱私政策 </b> {icon}</string>
+    <string name="proRenewalUnsuccessful">Pro 續訂失敗，請稍後再試</string>
+    <string name="proRenewalUnsuccessfulTitle">Pro 續訂失敗</string>
+    <string name="proRenewingAction">正在續訂</string>
+    <string name="proRenewingNoAccessBilling">目前只能透過我們已支援的平台，購買跟續訂 Pro 權限。 
+{pro_stores}\n 因為你已下載正使用 {build_variant} 的 Session，你不能在此續訂。
+\n\nSession 開發人員正在努力開發其他付款方式，使用戶能在上述平台之外購買 Pro 權限。<b>Pro 未來規劃 </b> {icon}</string>
+    <string name="proRequestedRefund">已申請退款</string>
     <string name="proSendMore">升級後可傳送更多內容</string>
+    <string name="proSettings">Pro 設定</string>
+    <string name="proStartUsing">開始使用 Pro</string>
+    <string name="proStats">你的 Pro 統計資料</string>
+    <string name="proStatsLoading">Pro 數據加載中</string>
+    <string name="proStatsLoadingDescription">你的 Pro 統計資料正在載入，請稍等。</string>
     <string name="proStatsTooltip">Pro 統計資料反映此裝置的使用情況，在其他關連裝置上可能會有所不同</string>
+    <string name="proStatusError">Pro 狀態錯誤</string>
+    <string name="proStatusInfoInaccurateNetworkError">無法連接到網路以檢查你的 Pro 狀態。直到連線恢復前，此頁面顯示的資訊可能是不完整的。\n\n請檢查你的網路連線並再試一次。</string>
+    <string name="proStatusLoading">Pro 狀態加載中</string>
+    <string name="proStatusLoadingDescription">你的 Pro 資料已正在載入。此頁面的一些功能在載入完成前可能無法使用。</string>
+    <string name="proStatusLoadingSubtitle">正在載入 Pro 狀態</string>
     <string name="proStatusNetworkErrorContinue">無法連接到網路以檢查你的 Pro 狀態。你無法繼續直到連線恢復。
 \n\n請檢查你的網路連線並再試一次。</string>
     <string name="proStatusNetworkErrorDescription">無法連接到網路以檢查你的 Pro 狀態。你無法升級到 Pro 直到連線恢復。\n\n請檢查你的網路連線並再試一次。</string>
+    <string name="proStatusRefreshNetworkError">無法連接到網路以刷新你的 Pro 狀態。此頁面一些功能將停用，直到連線恢復。\n\n請檢查你的網路連線並再試一次。</string>
+    <string name="proStatusRenewError">無法連接到網路以載入你目前的 Pro 權限。連線恢復前，將無法透過 Session 續訂 Pro。\n\n請檢查你的網路連線並再試一次。</string>
+    <string name="proSupportDescription">使用 Pro 時需要幫助? 向支援團隊提交請求。</string>
+    <string name="proThanksForSupporting">感謝您對 Session 的支持！</string>
+    <string name="proTosDescription">透過 {action_type}，你正藉由 Session 協定 {activation_type}Session Pro。{entity} 將協助該啟動過程，但非 Session Pro 的提供方。{entity} 不對 Session Pro 的效能、可用性或功能負責。</string>
+    <string name="proTosPrivacy">透過更新，即表示你同意 Session Pro 的 <b> 服務條款 </b> {icon} 跟 <b> 隱私政策 </b> {icon}</string>
+    <string name="proUnlimitedPins">無限釘選訊息</string>
+    <string name="proUnlimitedPinsDescription">用無限釘選整理你的所有對話。</string>
+    <string name="proUnsuccessfulRenewalDescription">你的 Pro 權限因為你 {platform_account} 的支付問題無法續訂。請檢查你在 {platform_store} 的支付狀態。\n\n 你的 Pro 權限將保持啟動，且當 {platform_store} 交易重試時你可能繼續更改帳單。</string>
+    <string name="proUpdateAccessDescription">您目前的計費選項將在下次續約時，為您額外提供 <b>{current_plan_length}</b> 的 Pro 使用權限。確定要切換至 <b>{selected_plan_length_singular}</b> 的計費選項嗎？\n\n更新後，您的 Pro 使用權限將於 <b>{date}</b> 自動續約，並額外獲得 <b>{selected_plan_length}</b> 的 Pro 使用權限。</string>
+    <string name="proUpdateAccessExpireDescription">你的 Pro 權限將於 <b>{date}</b> 過期。\n\n更新後，您的 Pro 使用權限將於 <b>{date}</b> 自動續約，並額外獲得 <b>{selected_plan_length}</b> 的 Pro 使用權限。</string>
+    <string name="proUpdatingAction">正在更新</string>
+    <string name="proUpgradeAccess">升級成 Session Pro Beta 以獲取權限使用專屬福利與功能。</string>
+    <string name="proUpgradeDesktopLinked">透過已安裝 Session 的關聯裝置，從 Session Pro 設定中升級你的 Pro 權限，應用程式能透過支援平台之一 {pro_stores} 
+ 安裝</string>
+    <string name="proUpgradeNoAccessBilling">目前只能透過我們已支援的平台，購買 Pro 權限。 
+{pro_stores}\n 因為你已下載正使用 {build_variant} 的 Session，你不能在此升級成 Pro。
+\n\nSession 開發人員正在努力開發其他付款方式，使用戶能在上述平台之外購買 Pro 權限。<b>Pro 未來規劃 </b> {icon}</string>
+    <string name="proUpgradeOption">目前，只有一種升級方式：</string>
+    <string name="proUpgradeOptionsTwo">目前，有兩種升級方式：</string>
+    <string name="proUpgraded">你已升級成 Session Pro！\n 感謝你對 Session Network 的支持。</string>
+    <string name="proUpgradingAction">正在升級</string>
+    <string name="proUpgradingTo">正在升級成 Pro</string>
+    <string name="proUpgradingTosPrivacy">經過升級後，即表示你同意 Session Pro 的 <b> 服務條款 </b> {icon} 跟 <b> 隱私政策 </b> {icon}</string>
     <string name="proUserProfileModalCallToAction">想要充分利用 Session？\n升級為 Session Pro Beta 享受更強大的訊息體驗。</string>
+    <string name="pro_error_expired">你的 Pro 訂閱已過期。</string>
+    <string name="pro_error_not_subscribed">你沒有一個有效的 Pro 訂閱。</string>
+    <string name="pro_error_revoked">你的 Pro 訂閱不久後將失效</string>
+    <string name="pro_error_stale_request">你裝置的時間顯示是錯誤的。檢查你的日期與時間設定並再試一次。</string>
+    <string name="pro_error_unknown_payment">你的 Pro 付款未被確認。請幾分鐘後再試一次。</string>
+    <string name="pro_provider_app_store_account">Apple帳號</string>
+    <string name="pro_provider_app_store_device">iOS</string>
+    <string name="pro_provider_app_store_platform">Apple</string>
+    <string name="pro_provider_app_store_store">Apple App Store</string>
+    <string name="pro_provider_google_play_account">Google 帳號</string>
+    <string name="pro_provider_google_play_device">Android</string>
+    <string name="pro_provider_google_play_platform">Google</string>
+    <string name="pro_provider_google_play_store">Google Play 商店</string>
+    <string name="pro_provider_stf_platform">Session Technology Foundation</string>
+    <string name="processingRefundRequest">{platform} 正在處理你的退款請求</string>
     <string name="profile">個人檔案</string>
     <string name="profileDisplayPicture">顯示圖片</string>
     <string name="profileDisplayPictureRemoveError">無法刪除顯示圖片。</string>
@@ -871,6 +1220,7 @@
     <string name="profileDisplayPictureSizeError">請選擇一個較小的檔案。</string>
     <string name="profileErrorUpdate">更新個人資料失敗。</string>
     <string name="promote">提升</string>
+    <string name="promoteAdminsWarning">管理員能看到前 14 天的對話紀錄，且無法從群組中降級或移除管理員。</string>
     <plurals name="promoteMember">
         <item quantity="other">提升成員</item>
     </plurals>
@@ -891,6 +1241,8 @@
     <string name="rateSession">要為 Session 評分嗎？</string>
     <string name="rateSessionApp">評分應用程式</string>
     <string name="rateSessionModalDescription">很高興您喜歡使用 Session，如果有空，請在 {storevariant} 中給我們評分，幫助更多人找到私密、安全的訊息工具！</string>
+    <string name="rateSessionModalDescriptionUpdated">Session 以無廣告、不販賣資料並只對用戶負責。你的 {storevariant} 評分將幫助更多人找到真正尊重隱私的通訊軟體。</string>
+    <string name="rateUs">給我們評分</string>
     <string name="read">已讀</string>
     <string name="readMoreCapital">了解更多</string>
     <string name="readReceipts">已讀回條</string>
@@ -902,37 +1254,77 @@
     <string name="recommended">建議</string>
     <string name="recoveryPasswordBannerDescription">保存您的恢復密碼以防帳號丟失</string>
     <string name="recoveryPasswordBannerTitle">保存您的恢復密碼</string>
+    <string name="recoveryPasswordDescription">使用恢復密碼讓你在新裝置能載入你的帳號。\n\n沒有恢復密碼,將無法恢復你的帳號。請確保密碼存放於安全的地方 — 且<b>不要與任何人分享</b>。</string>
     <string name="recoveryPasswordEnter">輸入您的恢復密碼</string>
     <string name="recoveryPasswordErrorLoad">載入您的恢復密碼時發生錯誤。\n\n請匯出您的日誌，然後透過 Session 的協助台上傳檔案以解決此問題。</string>
     <string name="recoveryPasswordErrorMessageGeneric">請檢查您的恢復密碼，再試一次。</string>
     <string name="recoveryPasswordErrorMessageIncorrect">您復原密碼中的某些詞不正確。請檢查並重試。</string>
+    <string name="recoveryPasswordErrorMessageOtherAccount">此裝置有來自一個不同帳號的訊息。恢復此帳號將使其無法存取。輸入其帳號的恢復密碼以保留訊息。</string>
     <string name="recoveryPasswordErrorMessageShort">你輸入的恢復密碼不夠長。請檢查並重試。</string>
     <string name="recoveryPasswordErrorTitle">恢復密碼錯誤</string>
     <string name="recoveryPasswordExplanation">欲加載您的帳戶，請輸入您的恢復密碼。</string>
     <string name="recoveryPasswordHidePermanently">永久隱藏恢復密碼</string>
     <string name="recoveryPasswordHidePermanentlyDescription1">沒有您的恢復密碼，您無法在新設備上加載您的帳戶。\n\n我們強烈建議您在繼續操作前，將您的恢復保存在一個安全可靠的地方。</string>
+    <string name="recoveryPasswordHidePermanentlyDescription2">您確定要在此裝置上永久隱藏您的恢復密碼嗎？\n\n此操作無法撤銷。</string>
     <string name="recoveryPasswordHideRecoveryPassword">隱藏恢復密碼</string>
     <string name="recoveryPasswordHideRecoveryPasswordDescription">在此設備上永久隱藏您的恢復密碼。</string>
     <string name="recoveryPasswordRestoreDescription">輸入您的恢復密碼以載入您的帳戶。如果您尚未保存它，可以在應用設置中找到。</string>
+    <string name="recoveryPasswordView">檢視恢復密碼</string>
+    <string name="recoveryPasswordVisibility">恢復密碼可見性</string>
     <string name="recoveryPasswordWarningSendDescription">這是你的恢復密碼。獲得這段復密碼的任何人都可以全權存取你的帳戶。</string>
     <string name="recreateGroup">重新建立群組</string>
     <string name="redo">重做</string>
+    <string name="refundNonOriginatorApple">因為你原先註冊 Session Pro 是透過不同的 {platform_account}，你將需要使用此 <b><font color="0">{platform_account}</font></b> 更新你的 Pro 權限。</string>
+    <string name="refundRequestOptions">申請退款的兩個方式：</string>
     <string name="remainingCharactersOverTooltip">請減少訊息長度 {count} 個字元</string>
     <plurals name="remainingCharactersTooltip">
         <item quantity="other">剩餘 %1$d 個字元</item>
     </plurals>
+    <string name="remindMeLater">稍後提醒我</string>
     <string name="remove">移除</string>
+    <plurals name="removeMember">
+        <item quantity="other">移除成員</item>
+    </plurals>
+    <plurals name="removeMemberLowercase">
+        <item quantity="other">移除成員</item>
+    </plurals>
+    <plurals name="removeMemberMessages">
+        <item quantity="other">移除成員及其訊息</item>
+    </plurals>
     <string name="removePasswordFail">無法移除密碼</string>
+    <string name="removePasswordModalDescription">移除目前Session設的密碼。本地已儲存的資料將會以隨機生成的密鑰重新加密，並儲存在你的裝置。</string>
+    <plurals name="removingMember">
+        <item quantity="other">正在移除成員</item>
+    </plurals>
+    <string name="renew">續訂</string>
+    <string name="renewingPro">正在續訂 Pro</string>
     <string name="reply">回覆</string>
+    <string name="requestRefund">申請退款</string>
+    <string name="requestRefundPlatformWebsite">在 <b><font color="0">{platform} 網站 </font></b> 申請退款，使用你註冊 Pro 的 {platform_account}。</string>
     <string name="resend">重新傳送</string>
+    <plurals name="resendInvite">
+        <item quantity="other">重新發送邀請</item>
+    </plurals>
+    <plurals name="resendPromotion">
+        <item quantity="other">重新傳送晉升要求</item>
+    </plurals>
+    <plurals name="resendingInvite">
+        <item quantity="other">正在重新發送邀請</item>
+    </plurals>
+    <plurals name="resendingPromotion">
+        <item quantity="other">正在重新傳送晉升要求</item>
+    </plurals>
     <string name="resolving">載入國家代號資料...</string>
     <string name="restart">重新啟動</string>
     <string name="resync">重新同步</string>
     <string name="retry">重試</string>
     <string name="reviewLimit">評分次數上限</string>
     <string name="reviewLimitDescription">看起來您最近已經對 Session 給予評價，感謝您的回饋！</string>
+    <string name="runAppBackground">在背景執行應用程式</string>
     <string name="runSessionBackground">在背景執行 Session？</string>
+    <string name="runSessionBackgroundDescription">由於你正使用慢速模式，我們建議要改善通知接收，請允許 Session 在背景執行。這能改善通知一致性，即使你的系統可能仍自動限制背景活動。\n\n你稍後能在設定中更改。</string>
     <string name="save">儲存</string>
+    <string name="saveMessageAttachment">保存訊息附件</string>
     <string name="saved">已儲存</string>
     <string name="savedMessages">已儲存的訊息</string>
     <string name="saving">儲存中...</string>
@@ -940,6 +1332,8 @@
     <string name="screenSecurity">螢幕安全性</string>
     <string name="screenshotNotifications">螢幕截圖通知</string>
     <string name="screenshotNotificationsDescription">在聯絡人擷取一對一聊天的截圖時，收到通知。</string>
+    <string name="screenshotProtectionDescriptionDesktop">在此裝置截圖中隱藏 Session 視窗。</string>
+    <string name="screenshotProtectionDesktop">螢幕截圖保護</string>
     <string name="screenshotTaken"><b>{name}</b> 擷取了螢幕畫面。</string>
     <string name="search">搜尋</string>
     <string name="searchContacts">搜尋聯絡人</string>
@@ -959,7 +1353,11 @@
     <string name="sending">傳送中</string>
     <string name="sendingCallOffer">正在傳送通話邀請</string>
     <string name="sendingConnectionCandidates">正在傳送連線候選項目</string>
+    <plurals name="sendingPromotion">
+        <item quantity="other">正在傳送晉升要求</item>
+    </plurals>
     <string name="sent">傳送與：</string>
+    <string name="serverWide">伺服器配置</string>
     <string name="sessionAppearance">外觀</string>
     <string name="sessionClearData">清除資料</string>
     <string name="sessionConversations">對話</string>
@@ -979,38 +1377,62 @@
     <string name="sessionNotifications">通知</string>
     <string name="sessionPermissions">權限</string>
     <string name="sessionPrivacy">隱私</string>
+    <string name="sessionProBeta">Session Pro Beta</string>
     <string name="sessionRecoveryPassword">恢復密碼</string>
     <string name="sessionSettings">設定</string>
     <string name="set">設定</string>
     <string name="setCommunityDisplayPicture">設定社群顯示圖片</string>
+    <string name="setIcon">設置 {icon}</string>
+    <string name="setPasswordModalDescription">為Session設定密碼。本地已儲存的資料將會以此密碼加密。每次開啟Session都將要求你輸入該密碼。</string>
+    <string name="settingsCannotChangeDesktop">無法更新設定</string>
     <string name="settingsRestartDescription">您必須重新啓動 Session 以應用您的新設定。</string>
     <string name="settingsScreenSecurityDesktop">螢幕安全性</string>
+    <string name="settingsStartCategoryDesktop">啟動</string>
     <string name="share">分享</string>
     <string name="shareAccountIdDescription">分享您的帳號 ID 來邀請好友在 Session 上聊天。</string>
     <string name="shareAccountIdDescriptionCopied">在任何與朋友連線的地方與他們分享, 然後將你們的對話轉移至此。</string>
     <string name="shareExtensionDatabaseError">打開資料庫時出現問題。請重新啟動應用程式並重試。</string>
     <string name="shareExtensionNoAccountError">哎呀！您似乎尚未擁有 Session 帳號。\n\n您需要先在 Session 應用程式中建立帳號才能進行分享。</string>
+    <string name="shareGroupMessageHistory">您是否想要與此用戶分享群組訊息歷史？</string>
     <string name="shareToSession">分享到 Session</string>
+    <string name="sharingSupportMultipleMedia">抱歉，Session 只支援同時分享多張圖片跟影片</string>
+    <string name="sharingSupportMultipleMediaExcluded">分享僅支援媒體檔案。不包括非媒體檔案</string>
     <string name="show">顯示</string>
     <string name="showAll">顯示全部</string>
     <string name="showLess">顯示較少</string>
     <string name="showNoteToSelf">顯示小筆記</string>
     <string name="showNoteToSelfDescription">您確定要在對話列表中顯示 <b>小筆記</b> 嗎？</string>
+    <string name="skip">略過</string>
+    <string name="spellChecker">拼寫檢查器</string>
     <string name="stickers">貼圖</string>
+    <string name="strength">強度</string>
+    <string name="supportDescription">遇到問題嗎？看看幫助文章或向Session支援提出問題。</string>
     <string name="supportGoTo">前往支援頁面</string>
     <string name="systemInformationDesktop">系統資訊：{information}</string>
     <string name="tapToRetry">輕觸以重試</string>
     <string name="theContinue">繼續</string>
     <string name="theDefault">預設</string>
     <string name="theError">錯誤</string>
+    <string name="theReturn">返回</string>
+    <string name="themePreview">預覽主題</string>
+    <string name="thisCommunity">此社群</string>
+    <string name="toggleEmojiPicker">切換 Emoji 選擇器</string>
+    <string name="toggleReactionBarMessage">切換訊息回覆欄</string>
+    <string name="toggleReplyMessage">切換訊息的回覆</string>
     <string name="tooltipAccountIdVisible"><b>{name}</b> 的 Account ID 因先前的互動而可見</string>
     <string name="tooltipBlindedIdCommunities">在 Community 中使用隱藏 ID 可減少垃圾訊息並提升隱私</string>
+    <string name="translate">翻譯</string>
+    <string name="tray">通知區</string>
     <string name="tryAgain">再試一次</string>
     <string name="typingIndicators">輸入狀態</string>
     <string name="typingIndicatorsDescription">查看並分享鍵入狀態。</string>
     <string name="unavailable">無法使用</string>
     <string name="undo">復原</string>
     <string name="unknown">不明</string>
+    <string name="unsupportedCpu">不支援的CPU</string>
+    <string name="update">更新</string>
+    <string name="updateAccess">更新 Pro 存取權限</string>
+    <string name="updateAccessTwo">有兩種方法來更新你的 Pro 權限:</string>
     <string name="updateApp">應用程式更新</string>
     <string name="updateCommunityInformation">更新社群資訊</string>
     <string name="updateCommunityInformationDescription">社群名稱和描述對所有社群成員可見</string>
@@ -1025,28 +1447,45 @@
     <string name="updateGroupInformationEnterShorterDescription">請輸入一個較短的群組描述</string>
     <string name="updateNewVersion">有新版本的 Session，輕觸更新</string>
     <string name="updateNewVersionDescription">Session 有新版本（{version}）可用。</string>
+    <string name="updateProfileInformation">更新個人資訊</string>
+    <string name="updateProfileInformationDescription">你的顯示名稱與頭像會在所有對話中可見。</string>
     <string name="updateReleaseNotes">前往發行紀錄</string>
     <string name="updateSession">Session 更新</string>
     <string name="updateVersion">版本： {version}</string>
     <string name="updated">上次更新於 {relative_time} 前</string>
+    <string name="updates">更新</string>
     <string name="updating">更新中……</string>
+    <string name="upgrade">升級</string>
+    <string name="upgradeSession">升級 Session</string>
     <string name="upgradeTo">升級為</string>
     <string name="uploading">上傳中</string>
     <string name="urlCopy">複製連結</string>
     <string name="urlOpen">開啟連結</string>
     <string name="urlOpenBrowser">這將在您的瀏覽器中打開。</string>
     <string name="urlOpenDescription">您確定要在瀏覽器中打開此連結嗎？\n\n<b>{url}</b></string>
+    <string name="urlOpenDescriptionAlternative">連結將在你的瀏覽器中開啟。</string>
     <string name="useFastMode">使用快速模式</string>
+    <string name="userSettings">用戶設定</string>
+    <string name="viaPlatformWebsiteDescription">透過 <b><font color="0">{platform} 網站 </font></b>，使用你註冊時使用的  {platform_account} 更改你的方案。</string>
+    <string name="viaStoreWebsite">透過 {platform} 網站</string>
+    <string name="viaStoreWebsiteDescription">透過 <b><font color="0">{platform_store} 網站 </font></b>，使用你註冊時使用的 
+ {platform_account} 更新你的 Pro 權限。</string>
     <string name="video">影片</string>
     <string name="videoErrorPlay">無法播放影片。</string>
     <string name="view">檢視</string>
     <string name="viewLess">顯示較少</string>
     <string name="viewMore">顯示更多</string>
+    <string name="viewReactions">查看回應</string>
     <string name="waitFewMinutes">這可能需要幾分鐘的時間。</string>
     <string name="waitOneMoment">請稍候...</string>
     <string name="warning">警告</string>
+    <string name="warningIosVersionEndingSupport">已終止支援 iOS 15。更新至 iOS 16 或更新版本以繼續接收應用程式更新。</string>
     <string name="window">視窗</string>
     <string name="yes">是</string>
     <string name="you">你</string>
+    <string name="yourCpuIsUnsupportedSSE42">你的 CPU 不支援 SSE 4.2 指令集，此指令集在 Linux x64 作業系統的 Session 上是必須的，以處理影像。請升級成兼容的 CPU 或使用不同的作業系統。</string>
+    <string name="yourRecoveryPassword">你的恢復密碼</string>
+    <string name="yourRole">你的職位</string>
+    <string name="zoomFactor">縮放係數</string>
     <string name="zoomFactorDescription">調整文本跟視覺元素的大小。</string>
 </resources>

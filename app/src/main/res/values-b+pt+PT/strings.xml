@@ -993,6 +993,7 @@
     <string name="preview">Pré-visualizar</string>
     <string name="previewNotification">Pré-visualizar notificação</string>
     <string name="proAccessActivatedAutoShort">Seu acesso ao Pro está ativo!\n\nSeu acesso ao Pro será renovado automaticamente por mais <b>{current_plan_length}</b> em <b>{date}</b>.</string>
+    <string name="proAccessActivatedNotAuto">O seu acesso Pro expirará em <b>{date}</b>.\n\nAtualize o seu acesso Pro agora para garantir a renovação automática antes que o seu Pro expire.</string>
     <string name="proAccessActivatesAuto">Seu acesso ao Pro está ativo!\n\nSeu acesso ao Pro será renovado automaticamente por mais \n<b>{current_plan_length}</b> em <b>{date}</b>. Quaisquer alterações feitas aqui entrarão em vigor na próxima renovação.</string>
     <string name="proAccessError">Erro de acesso Pro</string>
     <string name="proAccessExpireDate">Seu acesso Pro expirará em <b>{date}</b>.</string>
@@ -1006,6 +1007,7 @@
     <string name="proAccessRenew">Renovar acesso Pro</string>
     <string name="proAccessRenewPlatformStoreWebsite">Renove seu acesso ao Pro no <b><font color="0">site da {platform_store}</font></b> usando a {platform_account} com a qual você criou sua conta Pro.</string>
     <string name="proAccessRenewPlatformWebsite">Renove no <b><font color="0">site da {platform}</font></b> usando a {platform_account} com a qual subscreveu o Pro.</string>
+    <string name="proAccessRenewStart">Renove o seu acesso Pro para começar a usar as poderosas funcionalidades Beta do Session Pro e apoiar o projeto novamente.</string>
     <string name="proAccessRestored">Acesso Pro Recuperado</string>
     <string name="proAccessRestoredDescription">O Session detectou e recuperou o acesso Pro da sua conta. Seu status Pro foi restaurado!</string>
     <string name="proAccessSignUp">Como você se registrou originalmente no Session Pro pela <b>{platform_store}</b>, será necessário usar sua conta {platform_account} para atualizar seu acesso ao Pro.</string>
@@ -1092,6 +1094,7 @@
     <string name="proRefundDescription">Lamentamos ver você partir. Aqui está o que você precisa saber antes de solicitar o reembolso.</string>
     <string name="proRefundNextSteps">O {platform} está processando sua solicitação de reembolso. Isso normalmente leva entre 24 e 48 horas. Dependendo da decisão deles, você poderá ver seu status Pro mudar no Session.</string>
     <string name="proRefundRequestStorePolicies">Sua solicitação de reembolso será tratada exclusivamente pela {platform} através do <b>site da {platform}</b>.\n\nDevido às políticas de reembolso da {platform}, os desenvolvedores do Session não têm meios de influenciar o resultado das solicitações de reembolso. Isso inclui a aprovação ou a recusa da solicitação, bem como se o reembolso será total ou parcial.</string>
+    <string name="proRefundSupport">Por favor contacte {platform} para mais atualizações sobre o seu pedido de reembolso. Devido ás políticas de reembolso do {platform}, os programadores do Session não têm a capacidade de influenciar o resultado dos pedidos de reembolso.\n\n<font color="0"><b>{platform} Suporte do Reembolso {icon}</b></font></string>
     <string name="proRefunding">Reembolsando Pro</string>
     <string name="proRefundingDescription">Reembolsos do Session Pro são processados exclusivamente pelo {platform} por meio da {platform_store}.\n\nDevido às políticas de reembolso do {platform}, os desenvolvedores do Session não têm qualquer possibilidade de influenciar o resultado de pedidos de reembolso. Isso inclui se o pedido será aprovado ou recusado, assim como se será emitido um reembolso integral ou parcial.</string>
     <string name="proRenewAnimatedDisplayPicture">Quer voltar a usar imagens de exibição animadas?\nRenove seu acesso ao Pro para desbloquear os recursos dos quais você sentiu falta.</string>

@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Ձայնային հաղորդագրություն</string>
     <string name="messages">Հաղորդագրություններ</string>
     <string name="minimize">Փոքրացնել</string>
+    <string name="modalMessageCharacterTooLongTitle">Հաղորդագրությունը չափազանց երկար է</string>
     <string name="next">Հաջորդը</string>
     <string name="nicknameDescription">Ընտրեք մի մականուն <b>{name}</b>-ի համար: Սա ծրագրում ցուցադրված կլինի ձեր զրույցներում</string>
     <string name="nicknameEnter">Մուտքագրե՛ք կեղծանունը</string>

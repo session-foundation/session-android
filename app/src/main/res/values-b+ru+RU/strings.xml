@@ -461,6 +461,7 @@
     <string name="deleteMessagesDescriptionEveryone">Вы уверены, что хотите удалить эти сообщения для всех?</string>
     <string name="deleteTheirMessages">Удалить все сообщения</string>
     <string name="deleting">Удаление</string>
+    <string name="developerSettings">Настройки Разработчика</string>
     <string name="developerToolsToggle">Инструменты разработчика</string>
     <string name="deviceNotificationSettings">Настройки уведомлений устройства</string>
     <string name="deviceSettingsCallNotifications">Откройте настройки устройства для уведомлений о звонках.</string>
@@ -1124,6 +1125,7 @@
     <string name="proAccessRenew">Возобновить доступ к Pro</string>
     <string name="proAccessRenewPlatformStoreWebsite">Продлите свой доступ к Pro на <b><font color="0">сайте {platform_store}</font></b>, используя {platform_account}, с которым вы оформили подписку на Pro.</string>
     <string name="proAccessRenewPlatformWebsite">Продлите на <b><font color="0">сайте {platform}</font></b>, используя аккаунт {platform_account}, с которым вы оформили подписку на Pro.</string>
+    <string name="proAccessRenewStart">Обновите свой доступ Pro, чтобы снова начать использовать многочисленные возможности Session Pro Beta и поддержать проект.</string>
     <string name="proAccessRestored">Доступ к Pro восстановлен</string>
     <string name="proAccessRestoredDescription">Session обнаружил и восстановил доступ вашего аккаунта к Pro. Ваш статус Pro был восстановлен!</string>
     <string name="proAccessSignUp">Поскольку вы изначально оформили подписку на Session Pro через <b>{platform_store}</b>, для обновления доступа к Pro необходимо использовать аккаунт {platform_account}.</string>
@@ -1215,11 +1217,13 @@
     <string name="proPlanBilledEvery">{price} списывается каждый {plan_length}</string>
     <string name="proPlanLifetime">Доступ навсегда</string>
     <string name="proPlanPlatformRefund">Поскольку вы изначально оформили подписку на Session Pro через <b><font color="0">{platform_store}</font></b>, чтобы запросить возврат средств, необходимо использовать аккаунт {platform_account}.</string>
+    <string name="proPlanPricePerMonth">{plan_length} - {monthly_price} / месяц</string>
     <string name="proPlanRenewSupport">Ваш доступ к Session Pro был продлён! Спасибо за поддержку Session Network.</string>
     <string name="proReactivatingActivation">повторная активация</string>
     <string name="proRefundAccountDevice">Откройте этот аккаунт Session на устройстве {device_type}, где выполнен вход в аккаунт {platform_account}, с которым вы изначально зарегистрировались. Затем запросите возврат средств через настройки Session Pro</string>
     <string name="proRefundDescription">Жаль, что вы уходите. Вот что полезно знать перед запросом возврата средств.</string>
     <string name="proRefundNextSteps">{platform} сейчас обрабатывает ваш запрос на возврат. Обычно это занимает 24–48 часов. В зависимости от принятого решения статус Pro может измениться в Session.</string>
+    <string name="proRefundRequestSessionSupport">Ваш запрос на возврат средств будет обработан Поддержкой Session.\n\nЗапросите возврат средств, нажав кнопку внизу и подав заявку поддержки Session Pro.\n\nПока Поддержка Session стремится обработать запросы на возврат в течение 24-72 часов, обработка может занять дольше во время большого объёма запросов.</string>
     <string name="proRefundRequestStorePolicies">Ваш запрос на возврат средств будет обрабатываться исключительно через <b>веб-сайт {platform}</b> самой платформой {platform}.\n\nВ соответствии с политикой возврата {platform}, разработчики Session не могут повлиять на результат обработки запроса. Это касается как полного/частичного одобрения, так и возврата.</string>
     <string name="proRefundSupport">Пожалуйста, обратитесь в {platform} за дальнейшей информацией по вашему запросу о возврате средств. Согласно политике {platform} в отношении возврата средств разработчики Session не могут влиять на решения о возврат средств.\n\n<font color="0"><b>Служба поддержки по вопросам возврата средств {platform} {icon}</b></font></string>
     <string name="proRefunding">Возврат средств Pro</string>
@@ -1252,6 +1256,7 @@
     <string name="proStatusRefreshNetworkError">Не удалось подключиться к сети для обновления статуса Pro. Некоторые действия на этой странице будут недоступны, пока соединение не будет восстановлено.\n\nПожалуйста, проверьте сетевое подключение и повторите попытку.</string>
     <string name="proStatusRenewError">Не удалось подключиться к сети для загрузки текущего доступа Pro. Продление Pro через Session будет недоступно до восстановления соединения.\n\nПожалуйста, проверьте сетевое подключение и попробуйте снова.</string>
     <string name="proSupportDescription">Нужна помощь с Pro? Отправьте запрос в службу поддержки.</string>
+    <string name="proThanksForSupporting">Спасибо за поддержку Session!</string>
     <string name="proTosDescription">Выполняя {action_type}, вы {activation_type} Session Pro через протокол Session. {entity} обеспечивает активацию, но не является поставщиком Session Pro. {entity} не несёт ответственности за производительность, доступность или функциональность Session Pro.</string>
     <string name="proTosPrivacy">Подтверждая, вы соглашаетесь с <b>Условиями использования</b> {icon} и <b>Политикой приватности</b> {icon} Session Pro</string>
     <string name="proUnlimitedPins">Неограниченные закрепления</string>
@@ -1268,6 +1273,20 @@
     <string name="proUpgradingTo">Обновление до Pro</string>
     <string name="proUpgradingTosPrivacy">Обновляя, вы соглашаетесь с <b>Условиями обслуживания</b> {icon} и <b>Политикой приватности</b> {icon} от Session Pro</string>
     <string name="proUserProfileModalCallToAction">Хотите больше от Session?\nПереходите на Session Pro Beta и расширьте свои возможности обмена сообщениями.</string>
+    <string name="pro_error_expired">Срок действия вашей подписки Pro истёк.</string>
+    <string name="pro_error_not_subscribed">У вас нет активной подписки Pro.</string>
+    <string name="pro_error_revoked">Ваша подписка Pro больше не активна</string>
+    <string name="pro_error_stale_request">Похоже, настройки времени на вашем устройстве установлены неверно. Пожалуйста, проверьте настройки даты и времени и повторите позже.</string>
+    <string name="pro_error_unknown_payment">Ваш Pro платеж не удалось подтвердить. Подождите несколько минут и попробуйте еще раз.</string>
+    <string name="pro_provider_app_store_account">Аккаунт Apple</string>
+    <string name="pro_provider_app_store_device">iOS</string>
+    <string name="pro_provider_app_store_platform">Apple</string>
+    <string name="pro_provider_app_store_store">Магазин App Store</string>
+    <string name="pro_provider_google_play_account">Аккаунт Google</string>
+    <string name="pro_provider_google_play_device">Андроид</string>
+    <string name="pro_provider_google_play_platform">Google</string>
+    <string name="pro_provider_google_play_store">Магазин Google Play</string>
+    <string name="pro_provider_stf_platform">Фонд технологий Session</string>
     <string name="processingRefundRequest">{platform} обрабатывает ваш запрос на возврат средств</string>
     <string name="profile">Профиль</string>
     <string name="profileDisplayPicture">Показать изображение</string>

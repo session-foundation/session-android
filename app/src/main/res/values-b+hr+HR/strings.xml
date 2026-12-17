@@ -572,6 +572,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Glasovna poruka</string>
     <string name="messages">Poruke</string>
     <string name="minimize">Minimiziraj</string>
+    <string name="modalMessageCharacterTooLongTitle">Poruka je preduga</string>
     <string name="next">Sljedeće</string>
     <string name="nicknameDescription">Odaberite nadimak za <b>{name}</b>. Ovo će vam se prikazati u razgovorima jedan-na-jedan i grupnim razgovorima.</string>
     <string name="nicknameEnter">Unesite nadimak</string>

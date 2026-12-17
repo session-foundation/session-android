@@ -493,6 +493,7 @@
     <string name="messageVoiceSlideToCancel">Desliza para cancelar</string>
     <string name="messages">Mensaxes</string>
     <string name="minimize">Minimizar</string>
+    <string name="modalMessageCharacterTooLongTitle">Mensaxe demasiado longa</string>
     <string name="next">Seguinte</string>
     <string name="nicknameEnter">Introduza un alcume</string>
     <string name="nicknameRemove">Eliminar nome</string>

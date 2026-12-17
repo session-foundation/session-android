@@ -206,6 +206,7 @@
     <string name="messageRequestsCommunitiesDescription">ໃຫ້ການຮັບຄຳຂໍຂ່ອງການສົ່ງຂໍ້ຄວາມໃນ Community.</string>
     <string name="messageRequestsDelete">ທ່ານແນ່ໃຈບໍ່ວ່າທ່ານຕ້ອງການລຶບ message request นี้?</string>
     <string name="messageRequestsTurnedOff"><b>{name}</b> has message requests from Community conversations turned off, so you cannot send them a message.</string>
+    <string name="modalMessageCharacterTooLongTitle">ຂໍ້ຄວາມຍາວເກີນໄປ</string>
     <string name="nicknameEnter">ປ້ອນຊື່ທີ່ໃຊ້ເທບ</string>
     <string name="noteToSelfHideDescription">ທ່ານແນ່ໃຈບໍ່ວ່າທ່ານຕ້ອງການລຶບ Note to Self?</string>
     <string name="notificationsAllMessages">ຂໍ້ຄວາມທັງໝົດ</string>
@@ -240,6 +241,7 @@
     <string name="sessionAppearance">ຮູບລັກສະນະ</string>
     <string name="sessionClearData">ລ້າງເວດຂໍ້ມູນ</string>
     <string name="sessionConversations">ຫຼາຍເເລກ</string>
+    <string name="settingsScreenSecurityDesktop">ຄວາມປອດໄພໜ້າຈໍ</string>
     <string name="theContinue">ເຂົ້າໄປ</string>
     <string name="theDefault">ການຕັ້ງຕົ້ນ</string>
     <string name="theError">ມີຂໍ້ຜິດພາດ</string>

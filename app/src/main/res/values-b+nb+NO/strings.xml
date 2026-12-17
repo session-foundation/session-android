@@ -520,6 +520,7 @@
     <string name="feedbackDescription">Del din erfaring med Session ved å fullføre en kort undersøkelse.</string>
     <string name="file">Fil</string>
     <string name="files">Filer</string>
+    <string name="focusTextArea">Fokuser Tekst Område</string>
     <string name="followSystemSettings">Følg systeminnstillinger.</string>
     <string name="forever">For alltid</string>
     <string name="from">Fra:</string>
@@ -593,7 +594,7 @@
     <string name="groupNameEnterShorter">Vennligst skriv inn et kortere gruppenavn.</string>
     <string name="groupNameNew">Gruppens navn er nå {group_name}.</string>
     <string name="groupNameUpdated">Gruppenavnet oppdatert.</string>
-    <string name="groupNameVisible">Gruppenavnet er synlig for alle gruppemedlemmer.</string>
+    <string name="groupNameVisible">Gruppenavnet er synlig for alle medlemmene.</string>
     <string name="groupNoMessages">Du har ingen meldinger fra <b>{group_name}</b>. Send en melding for å starte samtalen!</string>
     <string name="groupNotUpdatedWarning">Denne gruppen har ikke blitt oppdatert på over 30 dager. Du kan oppleve problemer med å sende meldinger eller vise gruppeinformasjon.</string>
     <string name="groupOnlyAdmin">Du er den eneste administratoren i <b>{group_name}</b>.\n\nGruppemedlemmer og innstillinger kan ikke endres uten en administrator.</string>
@@ -1218,8 +1219,8 @@
     <string name="requestRefundPlatformWebsite">Be om refusjon på <b><font color="0">{platform}-nettstedet</font></b>, ved å bruke {platform_account} som du registrerte deg for Pro med.</string>
     <string name="resend">Send på nytt</string>
     <plurals name="resendInvite">
-        <item quantity="one">Send invitasjon på nytt</item>
-        <item quantity="other">Send invitasjoner på nytt</item>
+        <item quantity="one">Send invitasjonen igjen</item>
+        <item quantity="other">Send invitasjonene igjen</item>
     </plurals>
     <plurals name="resendPromotion">
         <item quantity="one">Send forfremmelse på nytt</item>
@@ -1378,6 +1379,7 @@
     <string name="urlOpenDescription">Er du sikker på at du vil åpne denne URL-en i nettleseren din?\n\n<b>{url}</b></string>
     <string name="urlOpenDescriptionAlternative">Lenker åpnes i nettleseren din.</string>
     <string name="useFastMode">Bruk rask modus</string>
+    <string name="userSettings">Bruker Innstillinger</string>
     <string name="viaPlatformWebsiteDescription">Endre abonnementet ditt ved å bruke {platform_account}-kontoen du registrerte deg med, via <b><font color="0">{platform}-nettstedet</font></b>.</string>
     <string name="viaStoreWebsite">Via {platform}-nettstedet</string>
     <string name="video">Video</string>

@@ -561,6 +561,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Ovozli xabar</string>
     <string name="messages">Xabarlar</string>
     <string name="minimize">Ihchamlahstirish</string>
+    <string name="modalMessageCharacterTooLongTitle">Xabar juda uzun</string>
     <string name="next">Keyingi</string>
     <string name="nicknameDescription"><b>{name}</b> uchun bir taxallus tanlang. Bu, sizning bir-birli va guruh suhbatlaringizda ko\'rinadi.</string>
     <string name="nicknameEnter">Taxallusni kiritish</string>

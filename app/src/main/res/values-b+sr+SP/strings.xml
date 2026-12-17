@@ -281,6 +281,11 @@
     </plurals>
     <string name="deleteMessageDeletedGlobally">Ова порука је обрисана</string>
     <string name="deleteMessageDeletedLocally">Ова порука је обрисана на овом уређају</string>
+    <plurals name="deleteMessageDescriptionDevice">
+        <item quantity="one">Да ли сте сигурни да желите да обришете ову поруку само са овог уређаја?</item>
+        <item quantity="few">Да ли сте сигурни да желите да обришете ове поруке само са овог уређаја?</item>
+        <item quantity="other">Да ли сте сигурни да желите да обришете ове поруке само са овог уређаја?</item>
+    </plurals>
     <string name="deleteMessageDescriptionEveryone">Да ли сте сигурни да желите да обришете ову поруку за све?</string>
     <string name="deleteMessageDeviceOnly">Обриши само на овом уређају</string>
     <string name="deleteMessageDevicesAll">Обриши на свим мојим уређајима</string>
@@ -289,6 +294,11 @@
         <item quantity="one">Неуспешно брисање поруке</item>
         <item quantity="few">Неуспешно брисање порука</item>
         <item quantity="other">Неуспешно брисање порука</item>
+    </plurals>
+    <plurals name="deleteMessageWarning">
+        <item quantity="one">Ова порука није обрисана за све</item>
+        <item quantity="few">Неке од изабраних порука не могу бити обрисане за све</item>
+        <item quantity="other">Неке од изабраних порука не могу бити обрисане за све</item>
     </plurals>
     <string name="deleteMessagesDescriptionEveryone">Да ли сте сигурни да желите да обришете ове поруке за све?</string>
     <string name="deleting">Брисање</string>
@@ -465,6 +475,11 @@
     <string name="incognitoKeyboardDescription">Затражи инкогнито режим ако је доступан. У зависности од тастатуре коју користите, ваша тастатура можда игнорише овај захтев.</string>
     <string name="info">Инфо</string>
     <string name="invalidShortcut">Неважећа пречица</string>
+    <plurals name="inviteFailed">
+        <item quantity="one">Позив неуспешан</item>
+        <item quantity="few">Позиви неуспешни</item>
+        <item quantity="other">Позиви неуспешни</item>
+    </plurals>
     <string name="join">Придружите се</string>
     <string name="later">Касније</string>
     <string name="learnMore">Сазнајте више</string>
@@ -572,6 +587,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Гласовна порука</string>
     <string name="messages">Поруке</string>
     <string name="minimize">Минимизуј</string>
+    <string name="modalMessageCharacterTooLongTitle">Порука је предугачка</string>
     <string name="next">Следеће</string>
     <string name="nicknameDescription">Изаберите надимак за <b>{name}</b>. Ово ће вам се појавити у један-на-један и групним конверзацијама.</string>
     <string name="nicknameEnter">Унесите надимак</string>
@@ -721,7 +737,22 @@
     <string name="recoveryPasswordWarningSendDescription">Ово је ваша фраза за опоравак. Уколико је пошаљете неком, имаће комплетан приступ вашем налогу.</string>
     <string name="redo">Понови</string>
     <string name="remove">Уклони</string>
+    <plurals name="removeMemberLowercase">
+        <item quantity="one">Уклони члана</item>
+        <item quantity="few">Уклони чланове</item>
+        <item quantity="other">Уклони чланове</item>
+    </plurals>
+    <plurals name="removeMemberMessages">
+        <item quantity="one">Уклони корисника и његове поруке</item>
+        <item quantity="few">Уклони кориснике и њихове поруке</item>
+        <item quantity="other">Уклони корисника и његове поруке</item>
+    </plurals>
     <string name="removePasswordFail">Неуспех у уклањању лозинке</string>
+    <plurals name="removingMember">
+        <item quantity="one">Уклањање корисника</item>
+        <item quantity="few">Уклањање корисника</item>
+        <item quantity="other">Уклањање корисника</item>
+    </plurals>
     <string name="reply">Одговор</string>
     <string name="resend">Пошаљи поново</string>
     <string name="resolving">Учитавање информација о државама...</string>

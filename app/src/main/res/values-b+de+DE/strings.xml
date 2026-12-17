@@ -21,6 +21,7 @@
     </plurals>
     <string name="addAdminSingular">Admin hinzufügen</string>
     <string name="addAdminsDescription">Gib die Account-ID des Nutzers ein, den du zum Administrator ernennst.\n\nUm mehrere Nutzer hinzuzufügen, gib jede Account-ID durch ein Komma getrennt ein. Es können bis zu 20 Account-IDs gleichzeitig angegeben werden.</string>
+    <string name="admin">Admin</string>
     <string name="adminCannotBeDemoted">Administratoren können nicht herabgestuft oder aus der Gruppe entfernt werden.</string>
     <string name="adminCannotBeRemoved">Admins können nicht entfernt werden.</string>
     <string name="adminMorePromotedToAdmin"><b>{name}</b> und <b>{count} andere</b> wurden zu Admin befördert.</string>
@@ -154,6 +155,7 @@
     <string name="authenticateNotAccessed">Authentifizierung konnte nicht abgerufen werden.</string>
     <string name="authenticateToOpen">Authentifizieren, um Session zu öffnen.</string>
     <string name="back">Zurück</string>
+    <string name="banAndUnbanUsers">Benutzer sperren &amp;amp; entsperren</string>
     <string name="banDeleteAll">Sperren und alles löschen</string>
     <string name="banErrorFailed">Sperren fehlgeschlagen</string>
     <string name="banUnbanErrorFailed">Mitglied konnte nicht entsperrt werden</string>
@@ -216,9 +218,12 @@
     <string name="cameraGrantAccessQr">Session benötigt Kamera-Zugriff um QR-Codes scannen zu können</string>
     <string name="cancel">Abbrechen</string>
     <string name="cancelAccess">Pro kündigen</string>
+    <string name="cancelProPlatform">Kündige auf der <b><font color="0">{platform} Website</font></b> mit dem {platform_account}, mit dem du dich für Pro registriert hast.</string>
+    <string name="cancelProPlatformStore">Kündige auf der <b><font color="0">{platform_store} Website</font></b> mit dem {platform_account}, mit dem du dich für Pro registriert hast.</string>
     <string name="change">Ändern</string>
     <string name="changePasswordFail">Passwortänderung fehlgeschlagen</string>
     <string name="changePasswordModalDescription">Ändere dein Passwort für Session. Lokal gespeicherte Dateien werden mit deinem neuen Passwort entschlüsselt.</string>
+    <string name="changeScope">Bereich ändern</string>
     <string name="changeSetting">Einstellung ändern</string>
     <string name="checkingProStatus">Pro-Status wird überprüft</string>
     <string name="checkingProStatusContinue">Pro-Status wird überprüft. Du kannst fortfahren, sobald diese Prüfung abgeschlossen ist.</string>
@@ -259,10 +264,13 @@
     <string name="clearOnThisDevice">Auf diesem Gerät löschen</string>
     <string name="close">Schließen</string>
     <string name="closeApp">App schließen</string>
+    <string name="closeFocusedConversation">Fokussierte Unterhaltung schließen</string>
     <string name="closeWindow">Fenster schließen</string>
     <string name="commitHashDesktop">Commit Hash: {hash}</string>
+    <string name="communitUrlJoinScanned">Es sieht so aus, als hättest du eine Community-URL gescannt.\n\nMöchtest du dieser Community beitreten?</string>
     <string name="communityBanDeleteDescription">Das ausgewählte Mitglied wird von dieser Community gesperrt und alle deren Nachrichten gelöscht. Bist du sicher, dass du fortfahren möchtest?</string>
     <string name="communityBanDescription">Das ausgewählte Mitglied wird von dieser Community gesperrt. Bist du sicher, dass du fortfahren möchtest?</string>
+    <string name="communityBanUserDescription">Bist du sicher, dass du <b>{name}</b> aus dieser Community verbannen möchtest?</string>
     <string name="communityDescriptionEnter">Community-Beschreibung eingeben</string>
     <string name="communityEnterUrl">Community-URL eingeben</string>
     <string name="communityEnterUrlErrorInvalid">Ungültige URL</string>
@@ -278,11 +286,19 @@
     <string name="communityJoinedAlready">Du bist bereits ein Mitglied dieser Community.</string>
     <string name="communityLeave">Community Verlassen</string>
     <string name="communityLeaveError">Fehler beim Verlassen von {community_name}</string>
+    <string name="communityModLegacyHostedServer">Diese Community wird auf einem Server mit veralteter Session-Software gehostet und wird schreibgeschützt, sofern sie nicht aktualisiert wird {icon}</string>
+    <string name="communityModModeratorCannotManage">Als Moderator kannst du die Rollen anderer Benutzer nicht verwalten. Nur Administratoren haben diese Berechtigung.</string>
+    <string name="communityModOtherBlindedId">Andere Community-Mitglieder sehen deine ausgeblendete ID.</string>
+    <string name="communityModSelfManagement">Die Selbstverwaltung deiner Rolle kommt in einem zukünftigen Update.</string>
     <string name="communityNameEnter">Community-Namen eingeben</string>
     <string name="communityNameEnterPlease">Bitte gib einen Community-Namen ein.</string>
+    <string name="communityReadOnly">Diese Community ist jetzt schreibgeschützt. Der Server, der diese Community hostet, muss seine Session-Software aktualisieren, um den Zugriff wiederherzustellen {icon}</string>
+    <string name="communityUnbanUserDescription">Bist du sicher, dass du die Verbannung von <b>{name}</b> aus dieser Community aufheben möchtest?</string>
     <string name="communityUnknown">Unbekannte Community</string>
     <string name="communityUrl">Community-URL</string>
     <string name="communityUrlCopy">Community-URL kopieren</string>
+    <string name="communityUrlJoinEntered">Es sieht so aus, als hättest du eine Community-URL eingegeben.\n\nMöchtest du dieser Community beitreten?</string>
+    <string name="communityUrlOpenEntered">Es sieht so aus, als hättest du eine Community-URL eingegeben.\n\nDu bist bereits Mitglied der <b>{community_name}</b>-Community. Möchtest du diese Community öffnen?</string>
     <string name="communityUrlOpenScanned">Es sieht so aus, als hättest du eine Community-URL gescannt.\n\nDu bist bereits Mitglied der <b>{community_name}</b> Community. Möchtest du diese Community öffnen?</string>
     <string name="confirm">Bestätigen</string>
     <string name="confirmPromotion">Beförderung bestätigen</string>
@@ -304,6 +320,8 @@
     <string name="contentDescriptionQuoteThumbnail">Miniaturbild aus zitierter Nachricht</string>
     <string name="contentDescriptionStartConversation">Erstelle eine Unterhaltung mit einem neuen Kontakt</string>
     <string name="contentNotificationDescription">Wähle den Inhalt, der bei eingehenden Nachrichten in lokalen Benachrichtigungen angezeigt wird.</string>
+    <string name="conversationNavigate">Zur Unterhaltung navigieren</string>
+    <string name="conversationSettings">Unterhaltungseinstellungen</string>
     <string name="conversationsAddToHome">Zum Startbildschirm hinzufügen</string>
     <string name="conversationsAddedToHome">Zum Startbildschirm hinzugefügt</string>
     <string name="conversationsAudioMessages">Audio-Nachrichten</string>
@@ -338,6 +356,7 @@
     <string name="creatingCall">Anruf wird erstellt</string>
     <string name="currentBilling">Aktuelle Abrechnung</string>
     <string name="currentPassword">Aktuelles Passwort</string>
+    <string name="currentRole">Aktuelle Rolle</string>
     <string name="cut">Ausschneiden</string>
     <string name="darkMode">Dunkelmodus</string>
     <string name="databaseErrorClearDataWarning">Möchtest du wirklich alle Nachrichten, Anhänge und Kontodaten von diesem Gerät löschen und ein neues Konto erstellen?</string>
@@ -347,6 +366,8 @@
     <string name="databaseErrorUpdate">Deine App-Datenbank ist mit dieser Version von Session nicht kompatibel. Installiere die App neu und stelle deinen Account wieder her, um eine neue Datenbank zu erstellen und Session weiter zu verwenden.\n\nWarnung: Dadurch gehen alle Nachrichten und Anhänge verloren, die älter als zwei Wochen sind.</string>
     <string name="databaseOptimizing">Datenbank wird optimiert</string>
     <string name="debugLog">Debug-Protokoll</string>
+    <string name="debugModeDisabled">Debug-Modus deaktiviert</string>
+    <string name="debugModeEnabled">Debug-Modus aktiviert</string>
     <string name="decline">Ablehnen</string>
     <string name="delete">Löschen</string>
     <string name="deleteAfterGroupFirstReleaseConfigOutdated">Einige deiner Geräte verwenden veraltete Versionen. Die Synchronisierung kann unzuverlässig sein, bis sie aktualisiert werden.</string>
@@ -408,10 +429,17 @@
         <item quantity="one">Diese Nachricht kann nicht für alle gelöscht werden</item>
         <item quantity="other">Einige der ausgewählten Nachrichten können nicht für alle gelöscht werden</item>
     </plurals>
+    <string name="deleteMessagesAndReactions">Alle Nachrichten &amp;amp; Reaktionen löschen</string>
     <string name="deleteMessagesDescriptionEveryone">Möchtest du diese Nachrichten wirklich für alle löschen?</string>
+    <string name="deleteTheirMessages">Alle seine Nachrichten löschen</string>
     <string name="deleting">Wird gelöscht</string>
+    <string name="developerSettings">Entwickler-Einstellungen</string>
     <string name="developerToolsToggle">Entwicklertools ein-/ausblenden</string>
     <string name="deviceNotificationSettings">Benachrichtigungseinstellungen des Geräts</string>
+    <string name="deviceSettingsCallNotifications">Öffne die Geräteeinstellungen für Anrufbenachrichtigungen.</string>
+    <string name="deviceSettingsCommunityNotifications">Öffne die Geräteeinstellungen für Community-Benachrichtigungen.</string>
+    <string name="deviceSettingsConversationNotifications">Geräteeinstellungen für Unterhaltungsbenachrichtigungen öffnen.</string>
+    <string name="deviceSettingsGroupNotifications">Öffne die Geräteeinstellungen für Gruppenbenachrichtigungen.</string>
     <string name="dictationStart">Diktat starten...</string>
     <string name="disappearingMessages">Verschwindende Nachrichten</string>
     <string name="disappearingMessagesCountdownBig">Nachricht wird in {time_large} gelöscht</string>
@@ -469,6 +497,7 @@
     <string name="downloading">Wird heruntergeladen...</string>
     <string name="draft">Entwurf</string>
     <string name="edit">Bearbeiten</string>
+    <string name="editCommunityDetails">Community Details bearbeiten</string>
     <string name="emojiAndSymbols">Emoji und Symbole</string>
     <string name="emojiCategoryActivities">Aktivitäten</string>
     <string name="emojiCategoryAnimals">Tiere &amp;amp; Natur</string>
@@ -526,6 +555,7 @@
     <string name="files">Dateien</string>
     <string name="finalAppeal"><font color="0">Unser letzter Appell:</font>\nSession wird in 90 Tagen eingestellt</string>
     <string name="finalAppealDescription">Ihre Spenden haben geholfen, aber das Session Technology Foundation (STF) hat nur genug Mittel erhalten, um kritische Abläufe bis zum 8. Juli zu unterstützen.\n\nDie Entwicklung wurde pausiert, und ohne zusätzliche Finanzierung wird das STF eingestellt, was dazu führt, dass Session aus den App Stores entfernt wird und essenzielle Dienste offline gehen.\n\nBitte helfen Sie uns, die Zukunft von Session zu sichern.</string>
+    <string name="focusTextArea">Textbereich fokussieren</string>
     <string name="followSystemSettings">Systemeinstellungen übernehmen.</string>
     <string name="forever">Für immer</string>
     <string name="from">Von:</string>
@@ -535,6 +565,8 @@
     <string name="giphyWarningDescription">Session wird sich mit Giphy verbinden, um Suchergebnisse zu liefern. Beim Senden von GIFs wirst du nicht den vollständigen Metadatenschutz haben.</string>
     <string name="giveFeedback">Feedback geben?</string>
     <string name="giveFeedbackDescription">Es tut uns leid zu hören, dass deine Erfahrung mit Session nicht ideal war. Wir würden uns freuen, wenn du dir einen Moment Zeit nimmst und deine Gedanken in einer kurzen Umfrage mit uns teilst.</string>
+    <string name="globalSearchAccountId">Der von dir eingegebene Suchbegriff enthielt eine Konto-ID.\n\nMöchtest du eine Konversation mit dieser Konto-ID starten?</string>
+    <string name="globalSearchUrlJoinCommunity">Der von dir eingegebene Suchbegriff enthielt eine Community-URL.\n\nMöchtest du dieser Community beitreten?</string>
     <string name="groupAddMemberMaximum">Gruppen haben maximal 100 Mitglieder</string>
     <string name="groupCreate">Gruppe erstellen</string>
     <string name="groupCreateErrorNoMembers">Bitte wähle mindestens ein anderes Gruppenmitglied.</string>
@@ -594,6 +626,8 @@
     <string name="groupMembers">Gruppenmitglieder</string>
     <string name="groupMembersNone">Es gibt keine anderen Mitglieder in dieser Gruppe.</string>
     <string name="groupName">Gruppenname</string>
+    <string name="groupNameContainedUrlJoinCommunity">Der von dir eingegebene Gruppenname enthielt eine Community-URL.\n\nMöchtest du stattdessen dieser Community beitreten, anstatt eine neue Gruppe zu erstellen?</string>
+    <string name="groupNameContainedUrlOpenCommunity">Der von dir eingegebene Gruppenname enthielt eine Community-URL.\n\nDu bist der <b>{community_name}</b>-Community bereits beigetreten. Möchtest du stattdessen diese Community-Unterhaltung öffnen, anstatt eine neue Gruppe zu erstellen?</string>
     <string name="groupNameEnter">Gruppenname eingeben</string>
     <string name="groupNameEnterPlease">Bitte gib einen Gruppennamen ein.</string>
     <string name="groupNameEnterShorter">Bitte gib einen kürzeren Gruppennamen ein.</string>
@@ -605,6 +639,7 @@
     <string name="groupOnlyAdmin">Du bist der einzige Admin in <b>{group_name}</b>.\n\nGruppenmitglieder und -einstellungen können ohne einen Admin nicht geändert werden.</string>
     <string name="groupOnlyAdminLeave">Du bist der einzige Administrator in <b>{group_name}</b>.\n\nGruppenmitglieder und Einstellungen können ohne Administrator nicht geändert werden. Um die Gruppe zu verlassen, ohne sie zu löschen, füge bitte zuerst einen neuen Administrator hinzu.</string>
     <string name="groupPendingRemoval">Ausstehende Entfernung</string>
+    <string name="groupPermissionReadOnly">Diese Gruppe ist schreibgeschützt</string>
     <string name="groupPromotedYou"><b>Du</b> wurdest zum Admin befördert.</string>
     <string name="groupPromotedYouMultiple"><b>Du</b> und <b>{count} andere</b> wurden zu Admin befördert.</string>
     <string name="groupPromotedYouTwo"><b>Du</b> und <b>{other_name}</b> wurden zu Admin befördert.</string>
@@ -672,6 +707,9 @@
     <string name="inviteNewMemberGroupLink">Lade ein neues Mitglied in die Gruppe ein, indem du die Account-ID oder ONS deines Freundes eingibst oder seinen QR-Code scannst {icon}</string>
     <string name="inviteNewMemberGroupNoLink">Lade ein neues Mitglied zur Gruppe ein, indem du die Account-ID, den ONS deines Freundes eingibst oder dessen QR-Code scannst</string>
     <string name="join">Beitreten</string>
+    <string name="joinThisCommunity">Möchtest du dieser Community beitreten?</string>
+    <string name="joinedCommunityOpen">Du bist der Community <b>{community_name}</b> bereits beigetreten.\n\nMöchtest du diese Community öffnen?</string>
+    <string name="keyboardShortcuts">Tastaturkürzel</string>
     <string name="later">Später</string>
     <string name="launchOnStartDescriptionDesktop">Starten Sie Session automatisch, wenn Ihr Computer hochfährt.</string>
     <string name="launchOnStartDesktop">Beim Start starten</string>
@@ -719,9 +757,15 @@
     <string name="manageAdmins">Admins verwalten</string>
     <string name="manageMembers">Mitglieder verwalten</string>
     <string name="managePro">Pro verwalten</string>
+    <string name="manageRole">Rolle verwalten</string>
+    <string name="manageRoles">Rollen verwalten</string>
+    <string name="manageSelf">Selbstverwaltung</string>
+    <string name="manageUser">Benutzer verwalten</string>
+    <string name="manageYourRole">Deine Rolle verwalten</string>
     <string name="max">Maximal</string>
     <string name="maybeLater">Vielleicht später</string>
     <string name="media">Medien</string>
+    <string name="member">Mitglied</string>
     <plurals name="memberSelected">
         <item quantity="one">%1$d Mitglied ausgewählt</item>
         <item quantity="other">%1$d Mitglieder ausgewählt</item>
@@ -801,6 +845,9 @@
     <string name="messageStatusFailedToSync">Synchronisation fehlgeschlagen</string>
     <string name="messageStatusSyncing">Wird synchronisiert</string>
     <string name="messageUnread">Ungelesene Nachrichten</string>
+    <string name="messageUnsupported">Diese Nachricht kann nicht dargestellt werden. Update Session um sie zu sehen.</string>
+    <string name="messageUnsupportedBanner">Einige Nachrichten können auf diesem Gerät nicht angezeigt werden. Update Session um sie zu lesen.</string>
+    <string name="messageUnsupportedBannerLinkedDevice">Eines Ihrer anderen Geräte verwendet eine neuere Version von Session. Aktualisieren Sie dieses Gerät, um Ihre Nachrichten synchron zu halten.</string>
     <string name="messageVoice">Sprachnachricht</string>
     <string name="messageVoiceErrorShort">Antippen und Halten zum Aufnehmen einer Sprachnachricht</string>
     <string name="messageVoiceSlideToCancel">Zum Abbrechen wischen</string>
@@ -808,6 +855,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Sprachnachricht</string>
     <string name="messages">Nachrichten</string>
     <string name="minimize">Minimieren</string>
+    <string name="missingServerWideAdminPermissions">Du kannst die Rolle dieses Benutzers nicht verwalten, da dir die serverweiten Administratorrechte fehlen.</string>
     <plurals name="modalMessageCharacterDisplayDescription">
         <item quantity="one">Nachrichten haben ein Zeichenlimit von %1$s Zeichen. Du hast noch %2$d Zeichen.</item>
         <item quantity="other">Nachrichten haben ein Zeichenlimit von %1$s Zeichen. Du hast noch %2$d Zeichen.</item>
@@ -817,6 +865,12 @@
     <string name="modalMessageCharacterTooLongTitle">Nachricht zu lang</string>
     <string name="modalMessageTooLongDescription">Bitte kürze deine Nachricht auf {limit} Zeichen oder weniger.</string>
     <string name="modalMessageTooLongTitle">Nachricht zu lang</string>
+    <string name="moderator">Moderator</string>
+    <string name="nameAdminCommunities">{name} ist ein <b>Admin</b> in allen Communities die von diesem Server gehostet werden.</string>
+    <string name="nameAdminCommunity">{name} ist ein <b>Admin</b> in dieser Community.</string>
+    <string name="nameAdminGroup">{name} ist ein <b>Administrator</b> in dieser Gruppe.</string>
+    <string name="nameModeratorCommunities">{name} ist ein <b>Moderator</b> in allen Communities, die auf diesem Server gehostet werden.</string>
+    <string name="nameModeratorCommunity">{name} ist ein <b>Moderator</b> in dieser Community.</string>
     <string name="newPassword">Neues Passwort</string>
     <string name="next">Weiter</string>
     <string name="nextSteps">Nächste Schritte</string>
@@ -836,10 +890,14 @@
     <string name="noteToSelfEmpty">Du hast keine Nachrichten in »Notiz an mich«.</string>
     <string name="noteToSelfHide">»Notiz an mich« ausblenden</string>
     <string name="noteToSelfHideDescription">Bist du sicher, dass du »Notiz an mich« ausblenden möchtest?</string>
+    <string name="noteToSelfOpen">Notiz an mich öffnen</string>
     <string name="noteTosPrivacyPolicy"><b>BITTE BEACHTEN</b>: Durch {action_type} stimmst du den <b>Nutzungsbedingungen</b> {icon} und der <b>Datenschutzrichtlinie</b> {icon} von Session Pro zu</string>
     <string name="notificationDisplay">Benachrichtigungsanzeige</string>
     <string name="notificationSenderNameAndPreview">Zeigt den Namen des Absenders und eine Vorschau des Nachrichteninhalts an.</string>
     <string name="notificationSenderNameOnly">Nur den Namen des Absenders ohne Nachrichteninhalt anzeigen.</string>
+    <string name="notificationSettings">Benachrichtigungseinstellungen</string>
+    <string name="notificationWarning">Benachrichtigungswarnung</string>
+    <string name="notificationWarningDescription">Fast-Mode Benachrichtigungen müssen aktiviert sein, um zuverlässige Anrufbenachrichtigungen zu bekommen, wenn Session geschlossen ist. Dieses Gerät benutzt zur Zeit Slow-Mode Benachrichtigungen.\n\nMöchtest du deine Benachrichtigungseinstellungen ändern?</string>
     <string name="notificationsAllMessages">Alle Nachrichten</string>
     <string name="notificationsContent">Benachrichtigungsinhalt</string>
     <string name="notificationsContentDescription">Der Inhalt, der in den Benachrichtigungen angezeigt wird.</string>
@@ -912,6 +970,8 @@
     <string name="onsErrorNotRecognized">Wir konnten dieses ONS nicht erkennen. Bitte überprüfe es und versuche es erneut.</string>
     <string name="onsErrorUnableToSearch">Die Suche nach dieses ONS war nicht möglich. Bitte versuche es später noch einmal.</string>
     <string name="open">Öffnen</string>
+    <string name="openCommunity">Community öffnen</string>
+    <string name="openMessageContextMenu">Nachricht Kontext Menü öffnen</string>
     <string name="openPlatformStoreWebsite">{platform_store}-Website öffnen</string>
     <string name="openPlatformWebsite">{platform}-Website öffnen</string>
     <string name="openSettings">Einstellungen öffnen</string>
@@ -1009,9 +1069,11 @@
     <string name="proAccessRenewDesktop">Momentan kann der Pro-Zugang nur über eine unserer unterstützten Plattformen gekauft und erneuert werden:{pro_stores}\nWeil Sie Session Desktop verwenden, ist hier keine Erneuerung möglich.\n\nDie Entwickler von Session arbeiten intensiv an alternativen Zahlungsmöglichkeiten, damit Pro-Zugang auch außerhalb der oben genannten Plattformen erworben werden kann. <b>Pro Roadmap</b> {icon}</string>
     <string name="proAccessRenewPlatformStoreWebsite">Verlängern Sie Ihren Pro-Zugang auf der <b><font color="0">{platform_store}-Website</font></b> mit dem {platform_account}, mit dem Sie sich für Pro registriert haben.</string>
     <string name="proAccessRenewPlatformWebsite">Verlängern Sie auf der <b><font color="0">{platform}-Website</font></b>, indem Sie das {platform_account} verwenden, mit dem Sie sich für Pro registriert haben.</string>
+    <string name="proAccessRenewStart">Erneuern Sie Ihren Pro-Zugang, um mächtige Session Pro Beta-Funktionen zu nutzen und das Projekt weiter zu unterstützen.</string>
     <string name="proAccessRestored">Pro-Zugang wiederhergestellt</string>
     <string name="proAccessRestoredDescription">Session hat deinen Pro-Zugang erkannt und wiederhergestellt. Dein Pro-Status wurde zurückgesetzt!</string>
     <string name="proAccessSignUp">Da Sie sich ursprünglich über den <b>{platform_store}</b> für Session Pro angemeldet haben, müssen Sie Ihr {platform_account} verwenden, um Ihren Pro-Zugang zu aktualisieren.</string>
+    <string name="proAccessUpgradeDesktop">Momentan kann der Pro-Zugang nur über die folgenden Plattformen erworben werden:{pro_stores}\nDa Session Desktop verwendet wird, ist hier kein Upgrade auf Pro möglich.\n\nSession Entwickler arbeiten intensiv an alternativen Zahlungsmethoden, um den Erwerb des Pro-Zugangs auch auf den restlichen Plattformen zu ermöglichen. <b>Pro Roadmap</b> {icon}</string>
     <string name="proActivated">Aktiviert</string>
     <string name="proActivatingActivation">aktivieren</string>
     <string name="proAllSet">Alles erledigt!</string>
@@ -1059,6 +1121,7 @@
     <string name="proFeatureListLoadsMore">Und viele weitere exklusive Funktionen</string>
     <string name="proFeatureListLongerMessages">Nachrichten mit bis zu 10.000 Zeichen</string>
     <string name="proFeatureListPinnedConversations">Unbegrenzt viele Unterhaltungen anheften</string>
+    <string name="proFullestPotential">Möchten Sie Session im vollen Umfang nutzen?\nUpgrade auf Session Pro Beta um exklusive Funktionen zu erhalten und das Projekt aktiv zu unterstützen.</string>
     <string name="proGroupActivated">Gruppe aktiviert</string>
     <string name="proGroupActivatedDescription">Diese Gruppe hat mehr Kapazität! Sie kann bis zu 300 Mitglieder unterstützen, da ein Gruppen-Administrator</string>
     <plurals name="proGroupsUpgraded">
@@ -1088,24 +1151,33 @@
         <item quantity="one">%1$s angeheftete Unterhaltung</item>
         <item quantity="other">%1$s angeheftete Unterhaltungen</item>
     </plurals>
+    <string name="proPlanBilledEvery">Alle {plan_length} {price} zahlen</string>
+    <string name="proPlanLifetime">Lebenslang</string>
     <string name="proPlanPlatformRefund">Da Sie sich ursprünglich über den <b><font color="0">{platform_store}</font></b> für Session Pro registriert haben, müssen Sie Ihr {platform_account} verwenden, um eine Rückerstattung zu beantragen.</string>
+    <string name="proPlanPlatformRefundLong">Da Sie sich ursprünglich über den <b><font color="0">{platform_store}</font></b> für Session Pro registriert haben, wird Ihre Rückerstattungsanfrage vom Session Support bearbeitet.\n\nFordern Sie eine Rückerstattung an, indem Sie auf die Schaltfläche unten klicken und das Session Pro Rückerstattungsformular ausfüllen.\n\nDer Session Support bemüht sich, Rückerstattungen innerhalb von 24–72 Stunden zu bearbeiten. Bei hohem Anfrageaufkommen kann die Bearbeitung jedoch länger dauern.</string>
+    <string name="proPlanPricePerMonth">{plan_length} - {monthly_price} / Monat</string>
     <string name="proPlanRenewSupport">Dein Zugang zu Session Pro wurde verlängert! Vielen Dank für deine Unterstützung von Session Network.</string>
     <string name="proReactivatingActivation">erneut aktivieren</string>
     <string name="proRefundAccountDevice">Öffnen Sie dieses Session-Konto auf einem {device_type}-Gerät, bei dem Sie mit dem {platform_account} angemeldet sind, mit dem Sie sich ursprünglich registriert haben. Fordern Sie dann eine Rückerstattung über die Session Pro-Einstellungen an.</string>
     <string name="proRefundDescription">Es ist schade, dass du gehst. Das solltest du wissen, bevor du eine Rückerstattung beantragst.</string>
     <string name="proRefundNextSteps">{platform} bearbeitet derzeit deine Rückerstattungsanfrage. Dies dauert in der Regel 24–48 Stunden. Abhängig von der Entscheidung kann sich dein Pro-Status in Session ändern.</string>
+    <string name="proRefundRequestSessionSupport">Ihre Rückerstattungs-Anfrage wird vom Session Support bearbeitet.\n\nErfordern Sie eine Rückerstattung ein, indem Sie unten auf die Schaltfläche klicken und ein Session Pro Support-Ticket einreichen.\n\nWährend Session Support versucht Rückerstattungsanfragen innerhalb von 24-72 Stunden zu bearbeiten, kann die Verarbeitung aufgrund von vielen Anfragen länger dauern.</string>
     <string name="proRefundRequestStorePolicies">Ihre Rückerstattungsanfrage wird ausschließlich von {platform} über die <b>{platform}-Website</b> bearbeitet.\n\nAufgrund der Rückerstattungsrichtlinien von {platform} haben die Entwickler von Session keinen Einfluss auf das Ergebnis der Rückerstattungsanfrage. Dies betrifft sowohl die Genehmigung oder Ablehnung der Anfrage als auch die Entscheidung über eine vollständige oder teilweise Rückerstattung.</string>
     <string name="proRefundSupport">Bitte kontaktiere {platform} für weitere Aktualisierungen zu deinem Rückerstattungsantrag. Aufgrund von Rückerstattungsrichtlinien von {platform} haben Session Entwickler keine Möglichkeit das Ergebnis des Rückerstattungsantrags zu beeinflussen.\n\n<font color="0"><b>{platform} Rückerstattungs-Support {icon}</b></font></string>
     <string name="proRefunding">Pro wird zurückerstattet</string>
     <string name="proRefundingDescription">Rückerstattungen für Session Pro werden ausschließlich von {platform} über den {platform_store} abgewickelt.\n\nAufgrund der Rückerstattungsrichtlinien von {platform} haben die Entwickler von Session keinerlei Einfluss auf das Ergebnis von Rückerstattungsanfragen. Dies betrifft sowohl die Genehmigung oder Ablehnung der Anfrage als auch die Entscheidung über eine vollständige oder teilweise Rückerstattung.</string>
     <string name="proRenewAnimatedDisplayPicture">Möchtest du wieder animierte Profilbilder verwenden?\nVerlängere deinen Pro-Zugang, um die Funktionen freizuschalten, die dir gefehlt haben.</string>
     <string name="proRenewBeta">Pro Beta verlängern</string>
+    <string name="proRenewDesktopLinked">Erneuern Sie Ihren Pro Zugang in den Session Pro Einstellungen auf einem verknüpften Gerät mit installiertem Session auf einer der unterstützten Plattformen:{pro_stores}</string>
     <string name="proRenewLongerMessages">Möchtest du wieder längere Nachrichten senden?\nVerlängere deinen Pro-Zugang, um die Funktionen freizuschalten, die dir gefehlt haben.</string>
     <string name="proRenewMaxPotential">Möchtest du Session wieder mit vollem Potenzial nutzen?\nVerlängere deinen Pro-Zugang, um die Funktionen freizuschalten, die dir gefehlt haben.</string>
     <string name="proRenewPinFiveConversations">Möchtest du wieder mehr als {limit} Unterhaltungen anpinnen?\nVerlängere deinen Pro-Zugang, um die Funktionen freizuschalten, die dir gefehlt haben.</string>
     <string name="proRenewPinMoreConversations">Möchtest du wieder mehr Unterhaltungen anpinnen?\nVerlängere deinen Pro-Zugang, um die Funktionen freizuschalten, die dir gefehlt haben.</string>
     <string name="proRenewTosPrivacy">Durch die Verlängerung stimmst du den <b>Nutzungsbedingungen</b> {icon} und der <b>Datenschutzerklärung</b> {icon} von Session Pro zu</string>
+    <string name="proRenewalUnsuccessful">Pro Verlängerung fehlgeschlagen, wird in Kürze neu versucht</string>
+    <string name="proRenewalUnsuccessfulTitle">Pro Verlängerung fehlgeschlagen</string>
     <string name="proRenewingAction">verlängern</string>
+    <string name="proRenewingNoAccessBilling">Momentan kann der Pro-Zugang nur über folgende Plattformen erneuert werden:{pro_stores}\nDa Sie Session mit der {build_variant} installiert haben, ist hier eine Erneuerung nicht möglich.\n\nSession Entwickler arbeiten intensiv an alternativen Zahlungsmöglichkeiten, um den Erwerb des Pro-Zugangs auch auf den restlichen Plattformen zu ermöglichen.<b> Pro Roadmap</b> {icon}</string>
     <string name="proRequestedRefund">Rückerstattung beantragt</string>
     <string name="proSendMore">Mehr senden mit</string>
     <string name="proSettings">Pro-Einstellungen</string>
@@ -1124,14 +1196,18 @@
     <string name="proStatusRefreshNetworkError">Keine Verbindung zum Netzwerk möglich, um deinen Pro-Status zu aktualisieren. Einige Aktionen auf dieser Seite sind deaktiviert, bis die Verbindung wiederhergestellt ist.\n\nBitte überprüfe deine Netzwerkverbindung und versuche es erneut.</string>
     <string name="proStatusRenewError">Keine Verbindung zum Netzwerk, um Ihren aktuellen Pro-Zugang zu laden. Die Verlängerung von Pro über Session ist deaktiviert, bis die Verbindung wiederhergestellt ist.\n\nBitte überprüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.</string>
     <string name="proSupportDescription">Benötigst du Hilfe mit Pro? Sende eine Anfrage an das Support-Team.</string>
+    <string name="proThanksForSupporting">Vielen Dank, dass Sie Session unterstützen!</string>
     <string name="proTosDescription">Durch {action_type} wird Session Pro über das Session-Protokoll {activation_type}. {entity} erleichtert diese Aktivierung, ist jedoch nicht der Anbieter von Session Pro. {entity} ist nicht verantwortlich für Leistung, Verfügbarkeit oder Funktionalität von Session Pro.</string>
     <string name="proTosPrivacy">Durch die Aktualisierung stimmst du den <b>Nutzungsbedingungen</b> {icon} und der <b>Datenschutzerklärung</b> {icon} von Session Pro zu</string>
     <string name="proUnlimitedPins">Unbegrenzte Anheftungen</string>
     <string name="proUnlimitedPinsDescription">Organisiere all deine Chats mit unbegrenzt vielen angehefteten Konversationen.</string>
+    <string name="proUnsuccessfulRenewalDescription">Dein Pro Zugang konnte durch ein Problem bei der Bezahlung mit deinem {platform_account} nicht verlängert werden. Bitte überprüfe den Status deiner Zahlung auf dem {platform_store}.\n\nDein Pro Zugang bleibt aktiv und du kannst weiterhin Änderungen an der Zahlungsweise vornehmen, während der {platform_store} deine Zahlung erneut versucht.</string>
     <string name="proUpdateAccessDescription">Ihre aktuelle Abrechnungsoption gewährt Ihnen <b>{current_plan_length}</b> Zugriff auf Pro. Möchten Sie wirklich zur <b>{selected_plan_length_singular}</b> Abrechnungsoption wechseln?\n\nDurch die Aktualisierung wird Ihr Pro-Zugang am <b>{date}</b> automatisch um weitere <b>{selected_plan_length}</b> Zugriffe auf Pro verlängert.</string>
     <string name="proUpdateAccessExpireDescription">Ihr Pro-Zugang läuft am <b>{date}</b> ab.\n\nDurch ein Update wird Ihr Pro-Zugang am <b>{date}</b> automatisch um weitere <b>{selected_plan_length}</b> Jahre Pro-Zugang verlängert.</string>
     <string name="proUpdatingAction">aktualisieren</string>
     <string name="proUpgradeAccess">Upgrade auf Session Pro Beta, um Zugriff auf zahlreiche exklusive Vorteile und Funktionen zu erhalten.</string>
+    <string name="proUpgradeDesktopLinked">Upgrade auf Pro in den Session Pro Einstellungen auf einem verknüpften Gerät mit installiertem Session über eine unserer unterstützten Plattformen:{pro_stores}</string>
+    <string name="proUpgradeNoAccessBilling">Momentan kann der Pro-Zugang nur über folgende Plattformen erworben werden:{pro_stores}\nDa Sie Session mit der {build_variant} installiert haben, ist hier ein Upgrade auf Pro nicht möglich.\n\nSession Entwickler arbeiten intensiv an alternativen Zahlungsmöglichkeiten, um den Erwerb des Pro-Zugangs auch auf den restlichen Plattformen zu ermöglichen<b>. Pro Roadmap</b> {icon}</string>
     <string name="proUpgradeOption">Aktuell gibt es nur eine Möglichkeit zum Upgrade:</string>
     <string name="proUpgradeOptionsTwo">Momentan gibt es zwei Upgrade-Möglichkeiten:</string>
     <string name="proUpgraded">Sie haben auf Session Pro upgegradet!\nVielen Dank für Ihre Unterstützung des Session Network.</string>
@@ -1139,6 +1215,20 @@
     <string name="proUpgradingTo">Upgrade auf Pro wird durchgeführt</string>
     <string name="proUpgradingTosPrivacy">Durch das Upgrade stimmen Sie den <b>Nutzungsbedingungen</b> {icon} und der <b>Datenschutzerklärung</b> {icon} von Session Pro zu</string>
     <string name="proUserProfileModalCallToAction">Willst du mehr aus Session herausholen?\nUpgrade auf Session Pro Beta für ein leistungsstärkeres Nachrichten-Erlebnis.</string>
+    <string name="pro_error_expired">Ihr Pro Abonnement ist abgelaufen.</string>
+    <string name="pro_error_not_subscribed">Sie haben kein aktives Pro Abonnement.</string>
+    <string name="pro_error_revoked">Ihr Pro Abonnement ist nicht mehr aktiv</string>
+    <string name="pro_error_stale_request">Die Uhrzeit Ihres Geräts scheint falsch zu sein. Überprüfen Sie Ihre Datums- und Uhrzeiteinstellungen und versuchen Sie es bitte erneut.</string>
+    <string name="pro_error_unknown_payment">Ihre Pro Zahlung konnte nicht verifiziert werden. Versuchen Sie es bitte in wenigen Minuten erneut.</string>
+    <string name="pro_provider_app_store_account">Apple-Konto</string>
+    <string name="pro_provider_app_store_device">iOS</string>
+    <string name="pro_provider_app_store_platform">Apple</string>
+    <string name="pro_provider_app_store_store">Apple App Store</string>
+    <string name="pro_provider_google_play_account">Google-Konto</string>
+    <string name="pro_provider_google_play_device">Android</string>
+    <string name="pro_provider_google_play_platform">Google</string>
+    <string name="pro_provider_google_play_store">Google Play Store</string>
+    <string name="pro_provider_stf_platform">Session Technology Foundation</string>
     <string name="processingRefundRequest">{platform} bearbeitet deine Rückerstattungsanfrage</string>
     <string name="profile">Profil</string>
     <string name="profileDisplayPicture">Anzeigebild</string>
@@ -1262,6 +1352,7 @@
     <string name="runSessionBackground">Session im Hintergrund ausführen?</string>
     <string name="runSessionBackgroundDescription">Da du den Langsammodus verwendest, empfehlen wir, Session im Hintergrund auszuführen, um die Benachrichtigungen zu verbessern. Dies kann die Konsistenz der Benachrichtigungen erhöhen, obwohl dein System die Hintergrundaktivität dennoch automatisch einschränken kann.\n\nDu kannst diese Einstellung später unter \"Einstellungen\" ändern.</string>
     <string name="save">Speichern</string>
+    <string name="saveMessageAttachment">Nachrichtenanhang speichern</string>
     <string name="saved">Gespeichert</string>
     <string name="savedMessages">Gespeicherte Nachrichten</string>
     <string name="saving">Wird gespeichert ...</string>
@@ -1296,6 +1387,7 @@
         <item quantity="other">Admin-Beförderungen werden gesendet</item>
     </plurals>
     <string name="sent">Gesendet:</string>
+    <string name="serverWide">Serverweit</string>
     <string name="sessionAppearance">Darstellung</string>
     <string name="sessionClearData">Daten löschen</string>
     <string name="sessionConversations">Chats</string>
@@ -1320,6 +1412,7 @@
     <string name="sessionSettings">Einstellungen</string>
     <string name="set">Speichern</string>
     <string name="setCommunityDisplayPicture">Community-Anzeigebild festlegen</string>
+    <string name="setIcon">{icon} festlegen</string>
     <string name="setPasswordModalDescription">Setze ein Passwort für Session. Lokal gespeicherte Dateien werden mit diesem Passwort verschlüsselt. Du wirst jedes Mal nach diesem Passwort gefragt, wenn du Session startest.</string>
     <string name="settingsCannotChangeDesktop">Einstellung kann nicht aktualisiert werden</string>
     <string name="settingsRestartDescription">Du musst Session neu starten, um die neuen Einstellungen zu übernehmen.</string>
@@ -1339,6 +1432,7 @@
     <string name="showLess">Weniger anzeigen</string>
     <string name="showNoteToSelf">»Notiz an mich« anzeigen</string>
     <string name="showNoteToSelfDescription">Möchtest du <b>Notiz an mich</b> wirklich in deiner Unterhaltungsliste anzeigen?</string>
+    <string name="skip">Überspringen</string>
     <string name="spellChecker">Rechtschreibprüfung</string>
     <string name="stickers">Sticker</string>
     <string name="strength">Passwortstärke</string>
@@ -1351,8 +1445,10 @@
     <string name="theError">Fehler</string>
     <string name="theReturn">Zurück</string>
     <string name="themePreview">Design-Vorschau</string>
+    <string name="thisCommunity">Diese Community</string>
     <string name="toggleEmojiPicker">Emoji-Auswahl ein-/aus</string>
     <string name="toggleReactionBarMessage">Reaktionsleiste für Nachrichten ein-/aus</string>
+    <string name="toggleReplyMessage">Antworten für Nachrichten ein-/aus</string>
     <string name="tooltipAccountIdVisible">Die Account-ID von <b>{name}</b> ist basierend auf deinen vorherigen Interaktionen sichtbar</string>
     <string name="tooltipBlindedIdCommunities">Verschleierte IDs werden in Communities verwendet, um Spam zu reduzieren und die Privatsphäre zu erhöhen</string>
     <string name="translate">Übersetzen</string>
@@ -1399,6 +1495,7 @@
     <string name="urlOpenDescription">Bist du sicher, dass du diese URL in deinem Browser öffnen wollen?\n\n<b>{url}</b></string>
     <string name="urlOpenDescriptionAlternative">Links werden in deinem Browser geöffnet.</string>
     <string name="useFastMode">Schnellen Modus verwenden</string>
+    <string name="userSettings">Benutzereinstellungen</string>
     <string name="viaPlatformWebsiteDescription">Ändern Sie Ihren Plan mit dem {platform_account}, mit dem Sie sich registriert haben, über die <b><font color="0">{platform}-Website</font></b>.</string>
     <string name="viaStoreWebsite">Über die {platform}-Website</string>
     <string name="viaStoreWebsiteDescription">Aktualisiere deinen Pro Zugriff, mit dem du dich auf {platform_account} über die <b><font color="0">{platform_store} Website</font></b> angemeldet hast.</string>
@@ -1407,6 +1504,7 @@
     <string name="view">Anzeigen</string>
     <string name="viewLess">Weniger anzeigen</string>
     <string name="viewMore">Mehr anzeigen</string>
+    <string name="viewReactions">Reaktionen ansehen</string>
     <string name="waitFewMinutes">Dies kann einige Minuten dauern.</string>
     <string name="waitOneMoment">Einen Moment bitte...</string>
     <string name="warning">Warnung</string>
@@ -1416,6 +1514,7 @@
     <string name="you">Du</string>
     <string name="yourCpuIsUnsupportedSSE42">Ihre CPU unterstützt keine SSE 4.2-Befehlssätze, die von Session unter Linux x64-Betriebssystemen zur Bildverarbeitung benötigt werden. Bitte aktualisieren Sie auf eine kompatible CPU oder verwenden Sie ein anderes Betriebssystem.</string>
     <string name="yourRecoveryPassword">Dein Wiederherstellungspasswort</string>
+    <string name="yourRole">Deine Rolle</string>
     <string name="zoomFactor">Vergrößerungsfaktor</string>
     <string name="zoomFactorDescription">Passe die Größe von Text und visuellen Elementen an.</string>
 </resources>

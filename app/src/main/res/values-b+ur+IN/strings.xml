@@ -571,6 +571,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Voice Message</string>
     <string name="messages">پیغامات</string>
     <string name="minimize">منیمائز کریں</string>
+    <string name="modalMessageCharacterTooLongTitle">پیغام بہت طویل ہے</string>
     <string name="next">اگلا</string>
     <string name="nicknameDescription"><b>{name}</b> کے لئے ایک عرفی نام منتخب کریں۔ یہ آپ کو آپ کی ایک سے ایک اور گروپ گفتگو میں ظاہر ہوگا۔</string>
     <string name="nicknameEnter">عرفیت درج کریں</string>

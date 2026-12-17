@@ -23,6 +23,7 @@
     </plurals>
     <string name="addAdminSingular">Dodaj administratora</string>
     <string name="addAdminsDescription">Wprowadź identyfikator konta użytkownika, którego chcesz awansować na administratora.\n\nAby dodać wielu użytkowników, wpisz każdy identyfikator konta oddzielone przecinkiem. Można jednocześnie podać maksymalnie 20 identyfikatorów kont.</string>
+    <string name="admin">Administrator</string>
     <string name="adminCannotBeDemoted">Administratorów nie można zdegradować ani usunąć z grupy.</string>
     <string name="adminCannotBeRemoved">Nie można usuwać administratorów.</string>
     <string name="adminMorePromotedToAdmin"><b>{name}</b> i <b>{count} innych</b> zostali awansowani na administratów.</string>
@@ -160,6 +161,7 @@
     <string name="authenticateNotAccessed">Nie można uzyskać dostępu do uwierzytelniania.</string>
     <string name="authenticateToOpen">Uwierzytelnij, aby otworzyć aplikację Session.</string>
     <string name="back">Powrót</string>
+    <string name="banAndUnbanUsers">Zbanuj &amp;amp; odbanuj użytkowników</string>
     <string name="banDeleteAll">Zablokuj dostęp i usuń wszystko</string>
     <string name="banErrorFailed">Nie udało się zablokować dostępu</string>
     <string name="banUnbanErrorFailed">Odblokowanie dostępu się nie powiodło</string>
@@ -222,9 +224,12 @@
     <string name="cameraGrantAccessQr">Aby skanować kody QR, aplikacja Session wymaga dostępu do aparatu</string>
     <string name="cancel">Anulowanie</string>
     <string name="cancelAccess">Anuluj Pro</string>
+    <string name="cancelProPlatform">Anuluj na stronie <b><font color="0">{platform}</font></b>, używając {platform_account} na którym zarejestrowałeś się na Pro.</string>
+    <string name="cancelProPlatformStore">Anuluj na stronie <b><font color="0">{platform_store}</font></b>, używając {platform_account} na którym zarejestrowałeś się na Pro.</string>
     <string name="change">Zmień</string>
     <string name="changePasswordFail">Nie udało się zmienić hasła</string>
     <string name="changePasswordModalDescription">Zmień hasło dla Session. Dane przechowywane lokalnie zostaną ponownie zaszyfrowane nowym hasłem.</string>
+    <string name="changeScope">Zmień zakres</string>
     <string name="changeSetting">Zmień ustawienie</string>
     <string name="checkingProStatus">Sprawdzanie statusu Pro</string>
     <string name="checkingProStatusContinue">Sprawdzamy Twój status Pro. Będziesz mógł kontynuować, gdy sprawdzanie zostanie zakończone.</string>
@@ -267,8 +272,10 @@
     <string name="clearOnThisDevice">Wyczyść na tym urządzeniu</string>
     <string name="close">Zamknij</string>
     <string name="closeApp">Zamknij aplikację</string>
+    <string name="closeFocusedConversation">Zamknij skupioną konwersację</string>
     <string name="closeWindow">Zamknij okno</string>
     <string name="commitHashDesktop">Hash zatwierdzenia: {hash}</string>
+    <string name="communitUrlJoinScanned">Wygląda na to, że zeskanowałeś adres URL społeczności.\n\nCzy chcesz dołączyć do tej społeczności?</string>
     <string name="communityBanDeleteDescription">Działanie zablokuje wybranego użytkownika w społeczności i skasuje wszystkie jego wiadomości. Na pewno kontynuować?</string>
     <string name="communityBanDescription">Działanie zablokuje wybranego użytkownika w społeczności. Na pewno kontynuować?</string>
     <string name="communityBanUserDescription">Czy na pewno chcesz zablokować <b>{name}</b> z tej społeczności?</string>
@@ -287,11 +294,20 @@
     <string name="communityJoinedAlready">Jesteś już członkiem tej społeczności.</string>
     <string name="communityLeave">Opuść społeczność</string>
     <string name="communityLeaveError">Nie udało się opuścić społeczności {community_name}</string>
+    <string name="communityModLegacyHostedServer">Ta społeczność jest udostępniona na serwerze z dotychczasowym oprogramowaniem Session i stanie się tylko do odczytu, chyba że zostanie zaktualizowana {icon}</string>
+    <string name="communityModModeratorCannotManage">Jako moderator nie możesz zarządzać rolami innych użytkowników. Tylko administratorzy mają to uprawnienie.</string>
+    <string name="communityModOtherBlindedId">Inni członkowie społeczności zobaczą twój ukryty identyfikator.</string>
+    <string name="communityModSelfManagement">Samodzielne zarządzanie Twoją rolą pojawi się w przyszłej aktualizacji.</string>
     <string name="communityNameEnter">Wprowadź nazwę społeczności</string>
     <string name="communityNameEnterPlease">Proszę wprowadzić nazwę społeczności</string>
+    <string name="communityReadOnly">Ta społeczność jest tylko do odczytu. Serwer udostępniający tę społeczność musi uaktualnić swoje oprogramowanie Session, aby przywrócić dostęp {icon}</string>
+    <string name="communityUnbanUserDescription">Czy jesteś pewien, że chcesz odblokować <b>{name}</b> z tej społeczności?</string>
     <string name="communityUnknown">Nieznana społeczność</string>
     <string name="communityUrl">Adres URL społeczności</string>
     <string name="communityUrlCopy">Kopiowanie adresu URL społeczności</string>
+    <string name="communityUrlJoinEntered">Wygląda na to, że wprowadziłeś adres URL społeczności.\n\nCzy chcesz dołączyć do tej społeczności?</string>
+    <string name="communityUrlOpenEntered">Wygląda na to, że wprowadziłeś adres URL społeczności.\n\n Jesteś już członkiem społeczności <b>{community_name}</b>. Czy chcesz otworzyć tę społeczność?</string>
+    <string name="communityUrlOpenScanned">Wygląda na to, że zeskanowałeś adres URL społeczności.\n\n Której Już jesteś członkiem  <b>{community_name}</b>. Czy chcesz otworzyć tę społeczność?</string>
     <string name="confirm">Potwierdź</string>
     <string name="confirmPromotion">Potwierdź awans</string>
     <string name="confirmPromotionDescription">Czy na pewno? Administratorów nie można zdegradować ani usunąć z grupy.</string>
@@ -314,6 +330,8 @@
     <string name="contentDescriptionQuoteThumbnail">Miniatura obrazu z cytowanej wiadomości</string>
     <string name="contentDescriptionStartConversation">Utwórz rozmowę z nowym kontaktem</string>
     <string name="contentNotificationDescription">Wybierz treść wyświetlaną w lokalnych powiadomieniach, kiedy pojawia się nowa wiadomość.</string>
+    <string name="conversationNavigate">Przejdź do konwersacji</string>
+    <string name="conversationSettings">Ustawienia konwersacji</string>
     <string name="conversationsAddToHome">Dodaj do ekranu głównego</string>
     <string name="conversationsAddedToHome">Dodano do ekranu głównego</string>
     <string name="conversationsAudioMessages">Wiadomości audio</string>
@@ -348,6 +366,7 @@
     <string name="creatingCall">Tworzenie połączenia</string>
     <string name="currentBilling">Bieżące rozliczenie</string>
     <string name="currentPassword">Obecne hasło</string>
+    <string name="currentRole">Obecna Rola:</string>
     <string name="cut">Wytnij</string>
     <string name="darkMode">Tryb ciemny</string>
     <string name="databaseErrorClearDataWarning">Czy na pewno chcesz usunąć wszystkie wiadomości, załączniki i dane konta z tego urządzenia i utworzyć nowe konto?</string>
@@ -436,10 +455,16 @@
         <item quantity="many">Niektóre z wybranych wiadomości nie mogą zostać usunięte dla wszystkich osób</item>
         <item quantity="other">Niektóre z wybranych wiadomości nie mogą zostać usunięte dla wszystkich osób</item>
     </plurals>
+    <string name="deleteMessagesAndReactions">Usuń wiadomości &amp;amp; reakcje</string>
     <string name="deleteMessagesDescriptionEveryone">Czy na pewno chcesz usunąć te wiadomości u wszystkich?</string>
+    <string name="deleteTheirMessages">Usuń wszystkie ich wiadomości</string>
     <string name="deleting">Usuwanie</string>
     <string name="developerToolsToggle">Narzędzia dla programistów</string>
     <string name="deviceNotificationSettings">Ustawienia powiadomień urządzenia</string>
+    <string name="deviceSettingsCallNotifications">Otwórz ustawienia urządzenia dla powiadomień połączeń.</string>
+    <string name="deviceSettingsCommunityNotifications">Otwórz ustawienia urządzenia dla powiadomień społecznościowych.</string>
+    <string name="deviceSettingsConversationNotifications">Otwórz ustawienia urządzenia dla powiadomień społecznościowych.</string>
+    <string name="deviceSettingsGroupNotifications">Otwórz ustawienia urządzenia dla Grupowych Powiadomień.</string>
     <string name="dictationStart">Rozpocznij dyktowanie...</string>
     <string name="disappearingMessages">Znikające wiadomości</string>
     <string name="disappearingMessagesCountdownBig">Wiadomość zostanie usunięta za {time_large}</string>
@@ -497,6 +522,7 @@
     <string name="downloading">Pobieranie...</string>
     <string name="draft">Wersja robocza</string>
     <string name="edit">Edytuj</string>
+    <string name="editCommunityDetails">Edytuj szczegóły społeczności</string>
     <string name="emojiAndSymbols">Emoji i symbole</string>
     <string name="emojiCategoryActivities">Aktywności</string>
     <string name="emojiCategoryAnimals">Zwierzęta i natura</string>
@@ -556,6 +582,7 @@
     <string name="files">Pliki</string>
     <string name="finalAppeal"><font color="0">Nasza ostatnia prośba:</font>\nSession zakończy działalność za 90 dni</string>
     <string name="finalAppealDescription">Wasze darowizny pomogły, ale Session Technology Foundation (STF) otrzymało wystarczające finansowanie tylko na utrzymanie krytycznych operacji do 8 lipca.\n\nRozwój został wstrzymany, a bez dodatkowego finansowania STF zakończy działalność, co spowoduje usunięcie Session ze sklepów z aplikacjami, a kluczowe usługi przestaną działać.\n\nPomóż nam zabezpieczyć przyszłość Session.</string>
+    <string name="focusTextArea">Zaznacz obszar tekstowy</string>
     <string name="followSystemSettings">Dopasuj do ustawień systemu.</string>
     <string name="forever">Zawsze</string>
     <string name="from">Od:</string>
@@ -565,6 +592,8 @@
     <string name="giphyWarningDescription">Aby dostarczać wyniki wyszukiwania, aplikacja Session połączy się z platformą Giphy. Podczas wysyłania GIF-ów nie będziesz mieć pełnej ochrony metadanych.</string>
     <string name="giveFeedback">Przekazać opinię?</string>
     <string name="giveFeedbackDescription">Przykro nam, że Twoje doświadczenie z Session nie było idealne. Bylibyśmy wdzięczni, gdybyś poświęcił chwilę na podzielenie się swoją opinią w krótkiej ankiecie</string>
+    <string name="globalSearchAccountId">Wprowadzone przez Ciebie wyszukiwanie zawierało identyfikator konta.\n\nCzy chcesz rozpocząć rozmowę z tym użytkownikiem konta?</string>
+    <string name="globalSearchUrlJoinCommunity">Wprowadzone przez Ciebie wyszukiwanie zawierało adres URL społeczności.\n\nCzy chcesz dołączyć do tej społeczności?</string>
     <string name="groupAddMemberMaximum">Grupy mogą mieć maksymalnie 100 członków</string>
     <string name="groupCreate">Utwórz grupę</string>
     <string name="groupCreateErrorNoMembers">Wybierz co najmniej jednego innego członka grupy.</string>
@@ -626,6 +655,8 @@
     <string name="groupMembers">Członkowie grupy</string>
     <string name="groupMembersNone">W grupie nie ma innych członków.</string>
     <string name="groupName">Nazwa grupy</string>
+    <string name="groupNameContainedUrlJoinCommunity">Wprowadzona nazwa grupy zawierała adres URL społeczności.\n\nCzy chcesz dołączyć do tej społeczności, zamiast tworzyć nową grupę?</string>
+    <string name="groupNameContainedUrlOpenCommunity">Wprowadzona nazwa grupy zawierała adres URL społeczności.\n\nDołączyłeś już do <b>{community_name}</b> Społeczności, chciałbyś otworzyć tę rozmowę społecznościową, zamiast tworzyć nową grupę?</string>
     <string name="groupNameEnter">Wprowadź nazwę grupy</string>
     <string name="groupNameEnterPlease">Wprowadź nazwę grupy.</string>
     <string name="groupNameEnterShorter">Wprowadź krótszą nazwę grupy.</string>
@@ -637,6 +668,7 @@
     <string name="groupOnlyAdmin">Jesteś jedynym administratorem grupy <b>{group_name}</b>.\n\nBez administratora nie można zmieniać członków grupy ani ustawień.</string>
     <string name="groupOnlyAdminLeave">Jesteś jedynym administratorem grupy <b>{group_name}</b>.\n\nCzłonkowie grupy i ustawienia nie mogą zostać zmienieni bez administratora. Aby opuścić grupę bez jej usuwania, dodaj najpierw nowego administratora.</string>
     <string name="groupPendingRemoval">Oczekuje na usunięcie</string>
+    <string name="groupPermissionReadOnly">Ta grupa jest tylko do odczytu</string>
     <string name="groupPromotedYou"><b>Zostajesz</b> administratorem.</string>
     <string name="groupPromotedYouMultiple"><b>Ty</b> i <b>{count} innych użytkowników</b> zostaliście administratorami.</string>
     <string name="groupPromotedYouTwo"><b>Ty</b> i <b>{other_name}</b> zostaliście administratorami.</string>
@@ -716,7 +748,9 @@
     <string name="inviteNewMemberGroupLink">Zaproś nowego członka do grupy, wpisując Identyfikator konta swojego znajomego, ONS lub skanując jego kod QR {icon}</string>
     <string name="inviteNewMemberGroupNoLink">Zaproś nowego członka do grupy, wpisując identyfikator konta znajomego, ONS lub skanując jego kod QR</string>
     <string name="join">Dołącz</string>
+    <string name="joinThisCommunity">Czy chciałbyś dołączyć do tej społeczności?</string>
     <string name="joinedCommunityOpen">Dołączyłeś już do <b>{community_name}</b> Społeczności.\n\nCzy chcesz otworzyć tę społeczność?</string>
+    <string name="keyboardShortcuts">Skróty Klawiaturowe</string>
     <string name="later">Później</string>
     <string name="launchOnStartDescriptionDesktop">Uruchamiaj Session automatycznie przy uruchomieniu komputera.</string>
     <string name="launchOnStartDesktop">Uruchom przy starcie</string>
@@ -764,9 +798,15 @@
     <string name="manageAdmins">Zarządzaj administratorami</string>
     <string name="manageMembers">Zarządzaj członkami</string>
     <string name="managePro">Zarządzaj Pro</string>
+    <string name="manageRole">Zarządzaj rolą</string>
+    <string name="manageRoles">Zarządzaj rolami</string>
+    <string name="manageSelf">Zarządzaj sobą</string>
+    <string name="manageUser">Zarządzaj użytkownikiem</string>
+    <string name="manageYourRole">Zarządzaj swoją rolą</string>
     <string name="max">Maks</string>
     <string name="maybeLater">Może później</string>
     <string name="media">Media</string>
+    <string name="member">Członek</string>
     <plurals name="memberSelected">
         <item quantity="one">Wybrano %1$d członka</item>
         <item quantity="few">Wybrano %1$d członków</item>
@@ -867,6 +907,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Wiadomość głosowa</string>
     <string name="messages">Wiadomości</string>
     <string name="minimize">Minimalizuj</string>
+    <string name="missingServerWideAdminPermissions">Nie możesz zarządzać rolą tego użytkownika, ponieważ brakuje Ci uprawnień administratora dla całego serwera.</string>
     <plurals name="modalMessageCharacterDisplayDescription">
         <item quantity="one">Wiadomości mogą mieć maksymalnie %1$s znak. Pozostał %2$d znak.</item>
         <item quantity="few">Wiadomości mogą mieć maksymalnie %1$s znaki. Pozostały %2$d znaki.</item>
@@ -878,6 +919,12 @@
     <string name="modalMessageCharacterTooLongTitle">Wiadomość jest za długa</string>
     <string name="modalMessageTooLongDescription">Skróć wiadomość do {limit} znaków lub mniej.</string>
     <string name="modalMessageTooLongTitle">Wiadomość jest za długa</string>
+    <string name="moderator">Moderator</string>
+    <string name="nameAdminCommunities">{name} Jest <b> administratorem</b> we wszystkich społecznościach udostępnionych na tym serwerze.</string>
+    <string name="nameAdminCommunity">{name} Jest <b>administratorem</b> tej społeczności.</string>
+    <string name="nameAdminGroup">{name} Jest <b>administratorem</b> w tej grupie.</string>
+    <string name="nameModeratorCommunities">{name} Jest moderatorem <b></b>wszystkich społecznościach udostępnianych na tym serwerze.</string>
+    <string name="nameModeratorCommunity">{name} Jest moderatorem <b></b> tej społeczności.</string>
     <string name="newPassword">Nowe hasło</string>
     <string name="next">Następne</string>
     <string name="nextSteps">Następne kroki</string>
@@ -897,10 +944,13 @@
     <string name="noteToSelfEmpty">Nie masz żadnych wiadomości w swoich notatkach.</string>
     <string name="noteToSelfHide">Ukryj swoje notatki</string>
     <string name="noteToSelfHideDescription">Czy na pewno chcesz ukryć swoją notatkę?</string>
+    <string name="noteToSelfOpen">Otwórz notatkę dla siebie</string>
     <string name="noteTosPrivacyPolicy"><b>WAŻNE</b>: Przez {action_type} akceptujesz <b>Warunki Świadczenia Usług</b> Session Pro {icon} oraz <b>Politykę Prywatności</b> {icon}</string>
     <string name="notificationDisplay">Wyświetlanie powiadomień</string>
     <string name="notificationSenderNameAndPreview">Wyświetlaj nazwę nadawcy i podgląd wiadomości.</string>
     <string name="notificationSenderNameOnly">Wyświetlaj tylko nazwę nadawcy, bez podglądu wiadomości.</string>
+    <string name="notificationSettings">Ustawienia powiadomień</string>
+    <string name="notificationWarning">Ostrzeżenie o powiadomieniu</string>
     <string name="notificationWarningDescription">Powiadomienia w trybie szybkim muszą być włączone, aby otrzymywać niezawodne powiadomienia o połączeniach po zamknięciu aplikacji Session. To urządzenie korzysta obecnie z powiadomień w trybie zwolnionym.\n\nCzy chcesz zmienić ustawienia powiadomień?</string>
     <string name="notificationsAllMessages">Wszystkie wiadomości</string>
     <string name="notificationsContent">Treść powiadomienia</string>
@@ -974,6 +1024,8 @@
     <string name="onsErrorNotRecognized">Nie rozpoznano tego ONS. Sprawdź i spróbuj ponownie.</string>
     <string name="onsErrorUnableToSearch">Nie udało się wyszukać tego ONS. Spróbuj ponownie później.</string>
     <string name="open">Otwórz</string>
+    <string name="openCommunity">Otwórz społeczność</string>
+    <string name="openMessageContextMenu">Otwórz menu kontekstowe wiadomości</string>
     <string name="openPlatformStoreWebsite">Otwórz stronę {platform_store}</string>
     <string name="openPlatformWebsite">Otwórz stronę internetową {platform}</string>
     <string name="openSettings">Otwórz ustawienia</string>
@@ -1174,6 +1226,8 @@
     <string name="proRenewPinFiveConversations">Chcesz znowu przypiąć więcej niż {limit} konwersacji?\nOdnów dostęp Pro, aby odblokować brakujące funkcje.</string>
     <string name="proRenewPinMoreConversations">Chcesz ponownie przypinać więcej konwersacji?\nOdnów dostęp Pro, aby odblokować brakujące funkcje.</string>
     <string name="proRenewTosPrivacy">Odnawiając, wyrażasz zgodę na <b>Warunki świadczenia usług</b> {icon} oraz <b>Politykę prywatności</b> {icon} Session Pro</string>
+    <string name="proRenewalUnsuccessful">Odnowienie Pro nie powiodło się, ponawianie próby wkrótce</string>
+    <string name="proRenewalUnsuccessfulTitle">Odnowienie Pro nie powiodło się</string>
     <string name="proRenewingAction">odnawianie</string>
     <string name="proRequestedRefund">Wniosek o zwrot wysłany</string>
     <string name="proSendMore">Wyślij więcej z</string>
@@ -1197,7 +1251,9 @@
     <string name="proTosPrivacy">Dokonując zmian wyrażasz zgodę na <b>Warunki Świadczenia Usług</b> Session Pro {icon} oraz <b>Politykę Prywatności</b> {icon}</string>
     <string name="proUnlimitedPins">Nielimitowane przypięcia</string>
     <string name="proUnlimitedPinsDescription">Organizuj swoje czaty z nielimitowaną możliwością przypinania konwersacji.</string>
+    <string name="proUnsuccessfulRenewalDescription">Twój dostęp do Pro nie mógł zostać przedłużony ze względu na problem z płatnością w Twoim serwisie {platform_account}. Sprawdź status płatności na {platform_store}.\n\nTwój dostęp do Pro pozostanie aktywny i możesz nadal dokonywać zmian rozliczeniowych, gdy {platform_store} odnowi Twoją płatność.</string>
     <string name="proUpdateAccessDescription">Twoja aktualna opcja rozliczeniowa zapewni <b>{current_plan_length}</b> dodatkowego dostępu Pro gdy nastąpi następne odnowienie. Czy na pewno chcesz przełączyć się na opcję rozliczeniową <b>{selected_plan_length_singular}</b>?\n\npoprzez aktualizację, twój dostęp do Pro automatycznie odnowi się na <b>{date}</b> po dodatkowe <b>{selected_plan_length}</b> dostępu Pro.</string>
+    <string name="proUpdateAccessExpireDescription">Twój dostęp Pro wygaśnie w dniu <b>{date}</b>.\n\npoprzez aktualizację, twój dostęp Pro automatycznie odnowi się na <b>{date}</b> po dodatkowe <b>{selected_plan_length}</b> dostępu Pro.</string>
     <string name="proUpdatingAction">aktualizowanie</string>
     <string name="proUpgradeAccess">Zaktualizuj do wersji Session Pro Beta, aby uzyskać dostęp do wielu ekskluzywnych funkcji i korzyści.</string>
     <string name="proUpgradeOption">Na razie dostępna jest tylko jedna opcja aktualizacji:</string>
@@ -1245,6 +1301,8 @@
     <string name="rateSession">Oceń Session?</string>
     <string name="rateSessionApp">Oceń aplikację</string>
     <string name="rateSessionModalDescription">Cieszymy się, że podoba Ci się Session. Jeśli masz chwilę, oceń nas w {storevariant}, aby pomóc innym odkryć prywatne i bezpieczne wiadomości!</string>
+    <string name="rateSessionModalDescriptionUpdated">Session Nie obsługuje reklam, nie sprzedaje żadnych danych i odpowiada tylko swoim użytkownikom. Twoja ocena {storevariant} pomaga większej liczbie ludzi znaleźć wiadomości, które w rzeczywistości szanują swoją prywatność.</string>
+    <string name="rateUs">Oceń nas</string>
     <string name="read">Przeczytano</string>
     <string name="readMoreCapital">Czytaj więcej</string>
     <string name="readReceipts">Potwierdzenia przeczytania</string>
@@ -1352,6 +1410,7 @@
     <string name="runSessionBackground">Uruchomić Session w tle?</string>
     <string name="runSessionBackgroundDescription">Ponieważ używasz trybu wolnego, zalecamy zezwolenie aplikacji Session na działanie w tle w celu poprawy działania powiadomień. Może to zwiększyć spójność powiadomień, chociaż system nadal może automatycznie ograniczać aktywność w tle.\n\nMożesz to zmienić później w Ustawieniach.</string>
     <string name="save">Zapisz</string>
+    <string name="saveMessageAttachment">Zapisz załącznik do wiadomości</string>
     <string name="saved">Zapisano</string>
     <string name="savedMessages">Zapisane wiadomości</string>
     <string name="saving">Zapisywanie...</string>
@@ -1390,6 +1449,7 @@
         <item quantity="other">Wysyłanie promocji</item>
     </plurals>
     <string name="sent">Wysłano:</string>
+    <string name="serverWide">Szerokość serwera</string>
     <string name="sessionAppearance">Wygląd</string>
     <string name="sessionClearData">Wyczyść dane</string>
     <string name="sessionConversations">Konwersacje</string>
@@ -1414,6 +1474,7 @@
     <string name="sessionSettings">Ustawienia</string>
     <string name="set">Ustawiono</string>
     <string name="setCommunityDisplayPicture">Ustaw zdjęcie profilowe grupy</string>
+    <string name="setIcon">Ustaw {icon}</string>
     <string name="setPasswordModalDescription">Ustaw hasło dla Session. Dane przechowywane lokalnie będą zaszyfrowane tym hasłem. Będziesz musiał je podać za każdym razem, kiedy uruchamiasz Session.</string>
     <string name="settingsCannotChangeDesktop">Nie można zaktualizować ustawienia</string>
     <string name="settingsRestartDescription">Aby zastosować nowe ustawienia, należy ponownie uruchomić aplikację Session.</string>
@@ -1433,6 +1494,7 @@
     <string name="showLess">Pokaż mniej</string>
     <string name="showNoteToSelf">Pokaż moje notatki</string>
     <string name="showNoteToSelfDescription">Czy na pewno chcesz wyświetlać <b>Moje notatki</b> na liście konwersacji?</string>
+    <string name="skip">Pomiń</string>
     <string name="spellChecker">Sprawdzanie pisowni</string>
     <string name="stickers">Naklejki</string>
     <string name="strength">Siła</string>
@@ -1445,6 +1507,10 @@
     <string name="theError">Błąd</string>
     <string name="theReturn">Powrót</string>
     <string name="themePreview">Podgląd motywu</string>
+    <string name="thisCommunity">Ta społeczność</string>
+    <string name="toggleEmojiPicker">Przełącz wybór emotikonów</string>
+    <string name="toggleReactionBarMessage">Przełącz pasek reakcji na wiadomość</string>
+    <string name="toggleReplyMessage">Przełącz odpowiedź na wiadomość</string>
     <string name="tooltipAccountIdVisible">Identyfikator konta <b>{name}</b> jest widoczny na podstawie wcześniejszych interakcji</string>
     <string name="tooltipBlindedIdCommunities">Zanonimizowane identyfikatory są używane w społecznościach w celu ograniczenia spamu i zwiększenia prywatności</string>
     <string name="translate">Przetłumacz</string>
@@ -1491,6 +1557,7 @@
     <string name="urlOpenDescription">Czy na pewno chcesz otworzyć ten adres URL w przeglądarce?\n\n<b>{url}</b></string>
     <string name="urlOpenDescriptionAlternative">Linki będą otwierane w Twojej przeglądarce.</string>
     <string name="useFastMode">Użyj trybu szybkiego</string>
+    <string name="userSettings">Ustawienia użytkownika</string>
     <string name="viaPlatformWebsiteDescription">Zmień swój plan, korzystając z konta {platform_account}, którego użyto do rejestracji, przez stronę <b><font color="0">{platform}</font></b>.</string>
     <string name="viaStoreWebsite">Przez stronę internetową {platform}</string>
     <string name="viaStoreWebsiteDescription">Zaktualizuj dostęp Pro za pomocą {platform_account}, którego użyłeś/aś do rejestracji, poprzez <b><font color="0">stronę {platform_store}</font></b>.</string>
@@ -1499,6 +1566,7 @@
     <string name="view">Zobacz</string>
     <string name="viewLess">Zobacz mniej</string>
     <string name="viewMore">Zobacz więcej</string>
+    <string name="viewReactions">Zobacz reakcje</string>
     <string name="waitFewMinutes">Może to potrwać kilka minut.</string>
     <string name="waitOneMoment">Chwileczkę...</string>
     <string name="warning">Ostrzeżenie</string>
@@ -1508,6 +1576,7 @@
     <string name="you">Ty</string>
     <string name="yourCpuIsUnsupportedSSE42">Twój procesor nie obsługuje instrukcji SSE 4.2, które są wymagane przez Session w systemach Linux x64 do przetwarzania obrazów. Proszę zaktualizować procesor do zgodnego lub skorzystać z innego systemu operacyjnego.</string>
     <string name="yourRecoveryPassword">Twoje hasło odzyskiwania</string>
+    <string name="yourRole">Twoja Rola</string>
     <string name="zoomFactor">Współczynnik powiększenia</string>
     <string name="zoomFactorDescription">Dostosuj wielkość tekstu i elementów wizualnych.</string>
 </resources>

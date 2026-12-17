@@ -155,6 +155,7 @@
     <string name="authenticateNotAccessed">A hitelesítés nem elérhető.</string>
     <string name="authenticateToOpen">Hitelesítés szükséges a Session alkalmazás megnyitásához.</string>
     <string name="back">Vissza</string>
+    <string name="banAndUnbanUsers">Felhasználók tiltása &amp;amp; és azok feloldása</string>
     <string name="banDeleteAll">Kitiltás és üzenetek törlése</string>
     <string name="banErrorFailed">A kitiltás sikertelen</string>
     <string name="banUnbanErrorFailed">A kitiltás feloldása sikertelen</string>
@@ -217,9 +218,12 @@
     <string name="cameraGrantAccessQr">A(z) Session alkalmazásnak hozzáférésre van szüksége a kamerához a QR-kódok beolvasásához</string>
     <string name="cancel">Mégsem</string>
     <string name="cancelAccess">Pro megszakítása</string>
+    <string name="cancelProPlatform">Mondja le a(z) <b><font color="0">{platform} oldalon</font></b>, a korábban regisztrációra használt {platform_account} you Pro fiókja segítségével.</string>
+    <string name="cancelProPlatformStore">Mondja le a <b><font color="0">{platform_store} oldalon</font></b>, a korábban regisztrációra használt {platform_account} Pro fiókjával.</string>
     <string name="change">Módosítás</string>
     <string name="changePasswordFail">Jelszó módosítása sikertelen</string>
     <string name="changePasswordModalDescription">Módosítsa a(z) Session jelszavát. A helyileg tárolt adatokat az alkalmazás újratitkosítja az új jelszavával.</string>
+    <string name="changeScope">Hatáskor megváltoztatása</string>
     <string name="changeSetting">Beállítás módosítása</string>
     <string name="checkingProStatus">Pro állapot ellenőrzése</string>
     <string name="checkingProStatusContinue">A(z) Pro állapot ellenőrzése folyamatban. Amint ez a folyamat befejeződött, folytathatja.</string>
@@ -260,10 +264,13 @@
     <string name="clearOnThisDevice">Törlés ezen az eszközön</string>
     <string name="close">Bezárás</string>
     <string name="closeApp">Alkalmazás bezárása</string>
+    <string name="closeFocusedConversation">Fókuszált társalgás bezárása</string>
     <string name="closeWindow">Ablak bezárása</string>
     <string name="commitHashDesktop">Commit Hash: {hash}</string>
+    <string name="communitUrlJoinScanned">Úgy tűnik, hogy egy közösség címét szkennelte be.\n\nCsatlakozni kíván a közösséghez?</string>
     <string name="communityBanDeleteDescription">Ez ki fogja tiltani a kiválasztott felhasználót ebből a közösségből és törölni fogja az összes üzenetét. Biztosan folytatni akarod?</string>
     <string name="communityBanDescription">Ez ki fogja tiltani a kiválasztott felhasználót ebből a közösségből. Biztosan folytatni akarod?</string>
+    <string name="communityBanUserDescription">Biztosan ki akarja tiltani <b>{name}</b> felhasználót a közösségből?</string>
     <string name="communityDescriptionEnter">Adja meg a közösség leírását</string>
     <string name="communityEnterUrl">Add meg a közösség URL-jét</string>
     <string name="communityEnterUrlErrorInvalid">Érvénytelen URL</string>
@@ -279,8 +286,14 @@
     <string name="communityJoinedAlready">Te már csatlakoztál ehhez a közösséghez.</string>
     <string name="communityLeave">Kilépés a közösségből</string>
     <string name="communityLeaveError">Nem sikerült kilépni a {community_name} közösségből</string>
+    <string name="communityModLegacyHostedServer">Ez a közösség egy korábbi Session szoftvert használó szerveren fut, és hamarosan csak olvasási joga lesz, ha nem kerül frissítésre {icon}</string>
+    <string name="communityModModeratorCannotManage">Mint moderátor nem módosíthatja más felhasználó szerepkörét. Ezt csak az adminisztrátorok tehetik meg.</string>
+    <string name="communityModOtherBlindedId">A közösség más tagja is látni fogja az Ön rejtett azonosítóját.</string>
+    <string name="communityModSelfManagement">A jövőben lehetősége nyílik a saját szerepkörének szerkesztésére.</string>
     <string name="communityNameEnter">Adja meg a közösség nevét</string>
     <string name="communityNameEnterPlease">Adja meg a közösség nevét</string>
+    <string name="communityReadOnly">Ez a közösség csak olvasható módban van. A szerveren futó Session szoftver frissítése szükséges a teljes hozzáférés visszaállításához {icon}</string>
+    <string name="communityUnbanUserDescription">Biztosan fel akarja oldani a tiltást <b>{name}</b> felhasználón ebben a közösségben?</string>
     <string name="communityUnknown">Ismeretlen közösség</string>
     <string name="communityUrl">Közösségi URL</string>
     <string name="communityUrlCopy">Közösségi URL másolása</string>
@@ -307,6 +320,8 @@
     <string name="contentDescriptionQuoteThumbnail">Az idézett üzenetben megjelenített fotó előnézeti képe</string>
     <string name="contentDescriptionStartConversation">Beszélgetés indítása új kontakttal</string>
     <string name="contentNotificationDescription">Válassza ki, hogy milyen tartalom jelenjen meg a helyi értesítésekben, amikor bejövő üzenet érkezik.</string>
+    <string name="conversationNavigate">Navigálás a beszélgetéshez</string>
+    <string name="conversationSettings">Csevegési Beállítások</string>
     <string name="conversationsAddToHome">Parancsikon hozzáadása</string>
     <string name="conversationsAddedToHome">Parancsikon hozzáadva</string>
     <string name="conversationsAudioMessages">Hangüzenetek</string>
@@ -341,6 +356,7 @@
     <string name="creatingCall">Hívás készítése</string>
     <string name="currentBilling">Jelenlegi számlázás</string>
     <string name="currentPassword">Jelenlegi jelszó</string>
+    <string name="currentRole">Jelenlegi szerepkör</string>
     <string name="cut">Kivágás</string>
     <string name="darkMode">Sötét mód</string>
     <string name="databaseErrorClearDataWarning">Biztosan törli az összes üzenetet, mellékletet és fiókadatot erről az eszközről, és új fiókot hoz létre?</string>
@@ -350,6 +366,8 @@
     <string name="databaseErrorUpdate">Az alkalmazás adatbázisa nem kompatibilis a(z) Session jelenlegi verziójával. Telepítse újra az alkalmazást, és állítsa vissza a fiókját egy új adatbázis létrehozásához és a(z) Session további használathoz.\n\nFigyelmeztetés: Ez minden két hétnél régebbi üzenet és melléklet elvesztését eredményezi.</string>
     <string name="databaseOptimizing">Adatbázis optimalizálása</string>
     <string name="debugLog">Hibakeresési napló</string>
+    <string name="debugModeDisabled">Hibakeresési mód kikapcsolva</string>
+    <string name="debugModeEnabled">Hibakeresési mód engedélyezve</string>
     <string name="decline">Elutasítás</string>
     <string name="delete">Törlés</string>
     <string name="deleteAfterGroupFirstReleaseConfigOutdated">Egyes eszközeid elavult verziókat használnak. A szinkronizálás megbízhatatlan lehet a frissítésig.</string>
@@ -411,10 +429,17 @@
         <item quantity="one">Ez az üzenet nem törölhető mindenki számára</item>
         <item quantity="other">A kiválasztott üzenetek közül néhányat nem lehet mindenki számára törölni</item>
     </plurals>
+    <string name="deleteMessagesAndReactions">Üzenetek &amp;amp; reakciók törlése</string>
     <string name="deleteMessagesDescriptionEveryone">Biztos, hogy törölni szeretnéd ezeket az üzeneteket mindenki számára?</string>
+    <string name="deleteTheirMessages">Minden korábbi üzenet törlése</string>
     <string name="deleting">Törlés</string>
+    <string name="developerSettings">Fejlesztői Beállítások</string>
     <string name="developerToolsToggle">Fejlesztői eszközök be-/kikapcsolása</string>
     <string name="deviceNotificationSettings">Eszköz értesítési beállításai</string>
+    <string name="deviceSettingsCallNotifications">Eszköz beállítások megnyitása a hívás értesítésekhez.</string>
+    <string name="deviceSettingsCommunityNotifications">Eszköz beállítások megnyitása a közösség értesítéseihez.</string>
+    <string name="deviceSettingsConversationNotifications">Eszköz beállítások megnyitása a társalgás értesítésekhez.</string>
+    <string name="deviceSettingsGroupNotifications">Eszköz beállítások megnyitása a csoport értesítésekhez.</string>
     <string name="dictationStart">Diktálás indítása...</string>
     <string name="disappearingMessages">Eltűnő üzenetek</string>
     <string name="disappearingMessagesCountdownBig">Az üzenet {time_large} múlva törlődik</string>
@@ -472,6 +497,7 @@
     <string name="downloading">Letöltés...</string>
     <string name="draft">Piszkozat</string>
     <string name="edit">Szerkesztés</string>
+    <string name="editCommunityDetails">Közösség részleteinek szerkesztése</string>
     <string name="emojiAndSymbols">Emoji &amp;amp; Szimbólumok</string>
     <string name="emojiCategoryActivities">Aktivitások</string>
     <string name="emojiCategoryAnimals">Állatok és Természet</string>
@@ -529,6 +555,7 @@
     <string name="files">Fájlok</string>
     <string name="finalAppeal"><font color="0">Utolsó felhívásunk:</font>\nSession 90 nap múlva leáll</string>
     <string name="finalAppealDescription">Az adományaitok sokat segítettek, de a Session Technology Foundation (STF) csak annyi finanszírozást kapott, hogy a kritikus működést július 8-ig fenn tudja tartani.\n\nA fejlesztés szünetel, és további finanszírozás nélkül az STF leáll, aminek eredményeként <b>Session</b> kikerül az alkalmazásboltokból, az alapvető szolgáltatások pedig leállnak.\n\nKérjük, segíts biztosítani a Session jövőjét.</string>
+    <string name="focusTextArea">Szövegmező fókuszba helyezése</string>
     <string name="followSystemSettings">Rendszerbeállítások használata.</string>
     <string name="forever">Örökre</string>
     <string name="from">Feladó:</string>
@@ -538,6 +565,8 @@
     <string name="giphyWarningDescription">A(z) Session alkalmazás csatlakozik a Giphy-hez, hogy keresési eredményeket biztosítson. GIF-ek küldésekor nem lesz teljes körű metaadat-védelem.</string>
     <string name="giveFeedback">Visszajelzés küldése?</string>
     <string name="giveFeedbackDescription">Sajnáljuk, hogy a Session használata nem volt tökéletes. Hálásak lennénk, ha egy rövid kérdőívben megosztanád velünk a véleményed</string>
+    <string name="globalSearchAccountId">A keresett kifejezés egy Fiók azonosítót tartalmazott.\n\nMeg kívánja kezdeni a társalgást ezzel a Fiók azonosítóval?</string>
+    <string name="globalSearchUrlJoinCommunity">A keresett kifejezés egy közösség címét tartalmazta.\n\nCsatlakozni akar ehhez a közösséghez?</string>
     <string name="groupAddMemberMaximum">A csoportokban maximum 100 tag lehet</string>
     <string name="groupCreate">Csoport létrehozása</string>
     <string name="groupCreateErrorNoMembers">Válassz legalább 1 csoporttagot.</string>
@@ -610,6 +639,7 @@
     <string name="groupOnlyAdmin">Te vagy az egyetlen adminisztrátor a <b>{group_name}</b> csoportban.\n\nA csoporttagok és beállítások nem változtathatók adminisztrátor nélkül.</string>
     <string name="groupOnlyAdminLeave">Te vagy az egyetlen adminisztrátor a <b>{group_name}</b> csoportban.\n\nA csoporttagok és a beállítások nem módosíthatók adminisztrátor nélkül. Ha törlés nélkül szeretnéd elhagyni a csoportot, kérlek előbb adj hozzá egy új adminisztrátort.</string>
     <string name="groupPendingRemoval">Eltávolításra vár</string>
+    <string name="groupPermissionReadOnly">Ez a csoport csak olvasható</string>
     <string name="groupPromotedYou"><b>Önt</b> előléptették adminisztrátorrá.</string>
     <string name="groupPromotedYouMultiple"><b>Te</b> és <b>{count} másik személy</b> adminisztrátorrá lettetek előléptetve.</string>
     <string name="groupPromotedYouTwo"><b>Ön</b> és <b>{other_name}</b> elő lett léptetve adminisztrátorrá.</string>
@@ -677,6 +707,9 @@
     <string name="inviteNewMemberGroupLink">Hívj meg egy új tagot a csoportba a barátod Felhasználóazonosítójának (Account ID), ONS azonosítójának megadásával, vagy a QR-kód beolvasásával {icon}</string>
     <string name="inviteNewMemberGroupNoLink">Új tag meghívása a csoportba a barátod Felhasználóazonosítójának (Account ID), ONS azonosítójának megadásával vagy a QR-kódjuk beolvasásával</string>
     <string name="join">Csatlakozás</string>
+    <string name="joinThisCommunity">Közösség</string>
+    <string name="joinedCommunityOpen">Már korábban csatlakozott a <b>{community_name}</b> közösséghez.\n\nMeg kívánja nyitni ezt a közösséget?</string>
+    <string name="keyboardShortcuts">Billentyű Kombinációk</string>
     <string name="later">Később</string>
     <string name="launchOnStartDescriptionDesktop">A(z) Session automatikus elindítása a számítógép indításakor.</string>
     <string name="launchOnStartDesktop">Indítás rendszerindításkor</string>
@@ -724,9 +757,15 @@
     <string name="manageAdmins">Adminok kezelése</string>
     <string name="manageMembers">Tagok kezelése</string>
     <string name="managePro">Pro kezelése</string>
+    <string name="manageRole">Szerepkör Kezelés</string>
+    <string name="manageRoles">Szerepkörök kezelése</string>
+    <string name="manageSelf">Saját fiók kezelése</string>
+    <string name="manageUser">Felhasználó kezelése</string>
+    <string name="manageYourRole">Saját Szerepkör Kezelése</string>
     <string name="max">Maximum</string>
     <string name="maybeLater">Talán később</string>
     <string name="media">Média</string>
+    <string name="member">Tag</string>
     <plurals name="memberSelected">
         <item quantity="one">%1$d tag kiválasztva</item>
         <item quantity="other">%1$d tag kiválasztva</item>
@@ -785,6 +824,7 @@
     <string name="messageReplyingTo">Válasz erre</string>
     <string name="messageRequestDisabledToastAttachments">Addig nem küldhet mellékleteket, amíg az üzenetkérelmét el nem fogadják</string>
     <string name="messageRequestDisabledToastVoiceMessages">Addig nem küldhet hangüzeneteket, amíg az üzenetkérelmét el nem fogadják</string>
+    <string name="messageRequestGroupInvite"><b>{name}</b> meghívta Önt a(z) <b>{group_name}</b> nevű csoportba.</string>
     <string name="messageRequestGroupInviteDescription">Üzenet küldése ebbe a csoportba automatikusan elfogadja a csoportmeghívást.</string>
     <string name="messageRequestPending">Az üzenetkérésed jelenleg függőben van.</string>
     <string name="messageRequestPendingDescription">Miután a fogadó fél jóváhagyja az üzenetkérelmét, képes lesz hangüzeneteket és mellékleteket küldeni.</string>
@@ -805,6 +845,9 @@
     <string name="messageStatusFailedToSync">Szinkronizálás sikertelen</string>
     <string name="messageStatusSyncing">Szinkronizálás</string>
     <string name="messageUnread">Olvasatlan üzenetek</string>
+    <string name="messageUnsupported">Ez az üzenet nem jeleníthető meg. Frissítse Session applikációját a megtekintáshez.</string>
+    <string name="messageUnsupportedBanner">Egyes üzenetek nem megjeleníthetőek az eszközön. Frissítse Session applikációját a megjelenítéshez.</string>
+    <string name="messageUnsupportedBannerLinkedDevice">Az egyik eszköze a Session új verzióját használja. Frissítse be ezen az eszközön is, hogy szinkronizálódjanak üzenetei.</string>
     <string name="messageVoice">Hangüzenet</string>
     <string name="messageVoiceErrorShort">Hangüzenet rögzítéséhez tartsd a gombot lenyomva</string>
     <string name="messageVoiceSlideToCancel">Megszakításhoz csúsztasd</string>
@@ -812,6 +855,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Hangüzenet</string>
     <string name="messages">Üzenetek</string>
     <string name="minimize">Minimalizálás</string>
+    <string name="missingServerWideAdminPermissions">Nem kezelheti a felhasználó szerepkörét, mert ehhez szerver szintű adminisztrációs jogok szükségesek.</string>
     <plurals name="modalMessageCharacterDisplayDescription">
         <item quantity="one">Az üzenetek karakterkorlátja %1$s karakter. %2$d maradt</item>
         <item quantity="other">Az üzenetek karakterkorlátja %1$s karakter. %2$d maradt</item>
@@ -821,6 +865,12 @@
     <string name="modalMessageCharacterTooLongTitle">Az üzenet túl hosszú</string>
     <string name="modalMessageTooLongDescription">Rövidítse le az üzenetét {limit} karakterekre vagy kevesebbre.</string>
     <string name="modalMessageTooLongTitle">Az üzenet túl hosszú</string>
+    <string name="moderator">Moderátor</string>
+    <string name="nameAdminCommunities">{name} egy <b>adminisztrátor</b> minden közösségben ezen a szerveren.</string>
+    <string name="nameAdminCommunity">{name} egy <b>adminisztrátor</b> ebben a közösségben.</string>
+    <string name="nameAdminGroup">{name} egy <b>adminisztrátor</b> ebben a csoportban.</string>
+    <string name="nameModeratorCommunities">{name} egy <b>adminisztrátor</b> minden közösségben ezen a szerveren.</string>
+    <string name="nameModeratorCommunity">{name} egy <b>moderátor</b> ebben a közösségben.</string>
     <string name="newPassword">Új jelszó</string>
     <string name="next">Tovább</string>
     <string name="nextSteps">Következő lépések</string>
@@ -840,10 +890,14 @@
     <string name="noteToSelfEmpty">A Privát feljegyzésed üres.</string>
     <string name="noteToSelfHide">Privát feljegyzés elrejtése</string>
     <string name="noteToSelfHideDescription">Biztos, hogy el akarod rejteni a Privát feljegyzést?</string>
+    <string name="noteToSelfOpen">Saját jegyzeteim megnyitása</string>
     <string name="noteTosPrivacyPolicy"><b>FIGYELEM</b>: A(z) {action_type} művelettel elfogadod a(z) Session Pro <b>Felhasználási feltételeit</b> {icon} és <b>Adatvédelmi szabályzatát</b> {icon}</string>
     <string name="notificationDisplay">Értesítés megjelenítése</string>
     <string name="notificationSenderNameAndPreview">Jelenjen meg a feladó neve és az üzenet tartalmának előnézete.</string>
     <string name="notificationSenderNameOnly">Csak a feladó neve jelenjen meg, az üzenet tartalma nélkül.</string>
+    <string name="notificationSettings">Értesítési Beállítások</string>
+    <string name="notificationWarning">Értesítési figyelmeztetés</string>
+    <string name="notificationWarningDescription">A Gyors Mód értesítéseket be kell kapcsolni ahhoz, hogy biztosan megjelenjenek a Session hívásértesítői bezárás után is. Ez az eszköz jelenleg Lassú Módot használ.\n\nMeg kívánja változtatni az értesítési beállításait?</string>
     <string name="notificationsAllMessages">Összes üzenet</string>
     <string name="notificationsContent">Értesítések tartalma</string>
     <string name="notificationsContentDescription">Az értesítésekben megjelenő információ.</string>
@@ -916,6 +970,8 @@
     <string name="onsErrorNotRecognized">Nem sikerült felismernünk ezt az ONS-t. Ellenőrizd, és próbáld újra.</string>
     <string name="onsErrorUnableToSearch">Az ONS keresése nem sikerült. Próbáld újra később.</string>
     <string name="open">Megnyitás</string>
+    <string name="openCommunity">Közösség megnyitása</string>
+    <string name="openMessageContextMenu">Üzenet kontextus menüjének megnyitása</string>
     <string name="openPlatformStoreWebsite">{platform_store} weboldal megnyitása</string>
     <string name="openPlatformWebsite">{platform} weboldal megnyitása</string>
     <string name="openSettings">Beállítások megnyitása</string>
@@ -1010,6 +1066,7 @@
     <string name="proAccessNotFoundDescription">A(z) Session észlelte, hogy fiókja nem rendelkezik Pro hozzáféréssel. Ha úgy gondolja, hogy ez tévedés, kérjük, forduljon a(z) Session ügyfélszolgálatához segítségért.</string>
     <string name="proAccessRecover">Pro hozzáférés visszaállítása</string>
     <string name="proAccessRenew">Pro hozzáférés megújítása</string>
+    <string name="proAccessRenewDesktop">Jelenlegl a Pro csomag csak a {pro_stores} áruházakban elérhető vagy megújítható \nMivel az asztali Session alkalmazást használja, így nem újíthatja meg itt.\n\nA Session fejlesztői bőszen dolgoznak alternatív fizetési módok bevezetésén, hogy a fent említett áruházakon kívül is meg tudja vásárolni a a Pro hozzáférését. <b>Pro Terv</b> {icon}</string>
     <string name="proAccessRenewPlatformStoreWebsite">Újítsd meg a Pro hozzáférésed a <b><font color="0">{platform_store} weboldalán</font></b>, azzal a {platform_account} fiókkal, amellyel eredetileg regisztráltál a Pro-ra.</string>
     <string name="proAccessRenewPlatformWebsite">Újítsa meg a <b><font color="0">{platform} weboldalon</font></b>, azzal a {platform_account} fiókkal, amellyel a Pro-ra regisztrált.</string>
     <string name="proAccessRenewStart">Újítsa meg Pro csomagját, hogy hozzáférjen a legújabb Session Pro Béta funkciókhoz, és támogassa újra a projektet.</string>
@@ -1092,22 +1149,31 @@
         <item quantity="one">%1$s kitűzött beszélgetés</item>
         <item quantity="other">%1$s kitűzött beszélgetés</item>
     </plurals>
+    <string name="proPlanBilledEvery">{price} összeg {plan_length} időszakonként kerül számlázásra</string>
+    <string name="proPlanLifetime">Életre szóló</string>
     <string name="proPlanPlatformRefund">Mivel eredetileg a <b><font color="0">{platform_store}</font></b> áruházon keresztül iratkoztál fel a Session Pro-ra, ugyanazt a {platform_account} fiókot kell használnod a visszatérítés kéréséhez.</string>
+    <string name="proPlanPlatformRefundLong">Mivel eredetileg a Session Pro előfizetésére a <b><font color="0">{platform_store}</font></b> áruházban vásárolta, a visszatérítési kérelmét a Session ügyfélszolgálata fogja kezelni.\n\nVisszatérítését megkezdheti a lenti gomb megnyomásával, majd egy Session Pro hibajegy nyitásával.\n\nHabár a Session ügyfélszolgálat fel tudja dolgozni a kérelmeket 24-72 órás intervallumon belül, a megnövekedett ügyintézési időszakban ez a szám magasabb is lehet.</string>
+    <string name="proPlanPricePerMonth">{plan_length} - {monthly_price} / hó</string>
     <string name="proPlanRenewSupport">A(z) Session Pro hozzáférése megújult! Köszönjük, hogy támogatja a(z) Session Network hálózatot.</string>
     <string name="proReactivatingActivation">újraaktiválás</string>
     <string name="proRefundAccountDevice">Nyissa meg ezt a(z) Session fiókot egy olyan {device_type} eszközön, amely be van jelentkezve az eredetileg használt {platform_account} fiókkal. Ezután kérjen visszatérítést a(z) Session Pro beállításain keresztül.</string>
     <string name="proRefundDescription">Sajnáljuk, hogy elmegy. Íme, amit tudnia kell, mielőtt visszatérítést kér.</string>
     <string name="proRefundNextSteps">A(z) {platform} jelenleg feldolgozza visszatérítési kérelmét. Ez általában 24–48 órát vesz igénybe. A döntésük alapján a(z) Pro státusza megváltozhat a(z) Session alkalmazásban.</string>
+    <string name="proRefundRequestSessionSupport">A visszatérítési kérelmét a Session ügyfélszolgálata fogja kezelni.\n\nVisszatérítését megkezdheti a lenti gomb megnyomásával, majd egy Session Pro hibajegy nyitásával.\n\nHabár a Session ügyfélszolgálat fel tudja dolgozni a kérelmeket 24-72 órás intervallumon belül, a megnövekedett ügyintézési időszakban ez a szám magasabb is lehet.</string>
     <string name="proRefundRequestStorePolicies">A visszatérítési kérelmedet kizárólag a(z) {platform} kezeli a <b>{platform} weboldalán</b> keresztül.\n\nA(z) {platform} visszatérítési szabályzatai miatt a(z) Session fejlesztőinek nincs lehetőségük befolyásolni a visszatérítési kérelmek kimenetelét. Ez vonatkozik arra, hogy a kérelmet elfogadják vagy elutasítják, valamint arra is, hogy teljes vagy részleges visszatérítést kapsz-e.</string>
+    <string name="proRefundSupport">Visszatérítésével kapcsolatban kérem lépjen kapcsolatba a {platform} platformmal. A {platform} visszatérítési szabályzata miatt, a Session fejlesztőinek nincs ráhatása a visszatérítési kérelmekre. \n\n<font color="0"><b>{platform} Visszatérítési Támogatás {icon}</b></font></string>
     <string name="proRefunding">Pro visszatérítése</string>
     <string name="proRefundingDescription">A(z) Session Pro visszatérítési kérelmeket kizárólag a(z) {platform} kezeli a(z) {platform_store} szolgáltatáson keresztül.\n\nA(z) {platform} visszatérítési irányelvei miatt a(z) Session fejlesztőinek nincs lehetőségük befolyásolni a visszatérítési kérelmek kimenetelét. Ez magában foglalja a kérelem elfogadását vagy elutasítását, valamint a teljes vagy részleges visszatérítés jóváhagyását.</string>
     <string name="proRenewAnimatedDisplayPicture">Szeretné ismét használni az animált profilképeket?\nMeglévő Pro hozzáférésének megújításával feloldhatja a kihagyott funkciókat.</string>
     <string name="proRenewBeta">Pro Beta megújítása</string>
+    <string name="proRenewDesktopLinked">Újítsa meg Pro csomagját a Session Pro beállításokból egy kapcsolt eszköz Session applikációjából az alábbi megbízható áruház platformokon keresztül:{pro_stores}</string>
     <string name="proRenewLongerMessages">Szeretnél ismét hosszabb üzeneteket küldeni?\nÚjítsd meg Pro hozzáférésed, és férj hozzá a hiányzó funkciókhoz.</string>
     <string name="proRenewMaxPotential">Szeretné ismét a maximumon kihasználni a(z) Session lehetőségeit?\nMeglévő Pro hozzáférésének megújításával feloldhatja a kihagyott funkciókat.</string>
     <string name="proRenewPinFiveConversations">Szeretne ismét több mint {limit} beszélgetést rögzíteni?\nMeglévő Pro hozzáférésének megújításával feloldhatja a kihagyott funkciókat.</string>
     <string name="proRenewPinMoreConversations">Szeretne ismét több beszélgetést rögzíteni?\nMeglévő Pro hozzáférésének megújításával feloldhatja a kihagyott funkciókat.</string>
     <string name="proRenewTosPrivacy">A megújítással elfogadja a(z) Session Pro <b>Felhasználási feltételeit</b> {icon} és az <b>Adatvédelmi szabályzatát</b> {icon}</string>
+    <string name="proRenewalUnsuccessful">A Pro megújítása sikertelen, hamarosan újrapróbálkozás</string>
+    <string name="proRenewalUnsuccessfulTitle">A Pro Megújítása Sikertelen</string>
     <string name="proRenewingAction">megújítás</string>
     <string name="proRequestedRefund">Visszatérítés kérve</string>
     <string name="proSendMore">Küldjön többet ezzel:</string>
@@ -1127,10 +1193,12 @@
     <string name="proStatusRefreshNetworkError">Nem sikerült csatlakozni a hálózathoz a(z) Pro állapot frissítéséhez. Amíg a kapcsolat nem áll helyre, az oldal egyes funkciói le lesznek tiltva.\n\nKérjük, ellenőrizze a hálózati kapcsolatot, majd próbálja újra.</string>
     <string name="proStatusRenewError">Nem sikerült csatlakozni a hálózathoz a jelenlegi Pro hozzáférés betöltéséhez. A Pro megújítása a(z) Session alkalmazáson keresztül le van tiltva, amíg a kapcsolat helyre nem áll.\n\nKérlek, ellenőrizd a hálózati kapcsolatodat, és próbáld újra.</string>
     <string name="proSupportDescription">Segítségre van szüksége a(z) Pro használatához? Küldjön egy kérést az ügyfélszolgálatnak.</string>
+    <string name="proThanksForSupporting">Köszönjük, hogy támogatta a Session appot!</string>
     <string name="proTosDescription">A(z) {action_type} művelettel a(z) Session Pro szolgáltatást {activation_type} a(z) Session protokollon keresztül. Ezt az aktiválást a(z) {entity} segíti elő, azonban nem ő a(z) Session Pro szolgáltatója. A(z) {entity} nem vállal felelősséget a(z) Session Pro teljesítményéért, elérhetőségéért vagy működéséért.</string>
     <string name="proTosPrivacy">A frissítéssel elfogadja a(z) Session Pro <b>Felhasználási feltételeit</b> {icon} és az <b>Adatvédelmi szabályzatát</b> {icon}</string>
     <string name="proUnlimitedPins">Korlátlan kitűzhető üzenet</string>
     <string name="proUnlimitedPinsDescription">Rendezze az összes csevegését korlátlan számú kitűzött beszélgetéssel.</string>
+    <string name="proUnsuccessfulRenewalDescription">A Pro hozzáférését nem lehetett megújítani, mert probléma lépett fel a {platform_account} fiókjával. Kérem ellenőrizze {platform_store}-ban levő kifizetését.\n\nA Pro hozzáférése és a számlázás továbbra is aktív amíg a fizetési újrapróbálkozás folyamatban van a {platform_store}-ban.</string>
     <string name="proUpdateAccessDescription">A jelenlegi számlázási opciód <b>{current_plan_length}</b> Pro hozzáférést biztosít. Biztosan át akarsz váltani a(z) <b>{selected_plan_length_singular}</b> számlázási opcióra?\n\nA frissítéssel Pro hozzáférésed automatikusan meg fog újulni <b>{date}</b> napján további <b>{selected_plan_length}</b> Pro hozzáférési időszakra.</string>
     <string name="proUpdateAccessExpireDescription">A(z) Pro hozzáférése lejár ekkor: <b>{date}</b>.\n\nA frissítéssel a(z) Pro hozzáférése automatikusan meg fog újulni ekkor: <b>{date}</b>, további <b>{selected_plan_length}</b> időtartamra a(z) Pro használatához.</string>
     <string name="proUpdatingAction">frissítés</string>
@@ -1142,7 +1210,18 @@
     <string name="proUpgradingTo">Frissítés folyamatban: Pro</string>
     <string name="proUpgradingTosPrivacy">A frissítéssel elfogadod a(z) Session Pro <b>Felhasználási feltételeit</b> {icon} és az <b>Adatvédelmi szabályzatát</b> {icon}</string>
     <string name="proUserProfileModalCallToAction">Többet szeretnél kihozni a Session alkalmazásból?\nFrissíts a Session Pro Beta verzióra a hatékonyabb üzenetküldési élmény érdekében.</string>
+    <string name="pro_error_expired">A Pro előfizetése lejárt.</string>
     <string name="pro_error_not_subscribed">Nem rendelkezik Pro előfizetéssel.</string>
+    <string name="pro_error_revoked">A Pro előfizetése már nem aktív</string>
+    <string name="pro_provider_app_store_account">Apple fiók</string>
+    <string name="pro_provider_app_store_device">iOS</string>
+    <string name="pro_provider_app_store_platform">Apple</string>
+    <string name="pro_provider_app_store_store">Apple App Áruház</string>
+    <string name="pro_provider_google_play_account">Google fiók</string>
+    <string name="pro_provider_google_play_device">Android</string>
+    <string name="pro_provider_google_play_platform">Google</string>
+    <string name="pro_provider_google_play_store">Google Play Áruház</string>
+    <string name="pro_provider_stf_platform">Session Technológia Alapítvány</string>
     <string name="processingRefundRequest">A(z) {platform} éppen feldolgozza az Ön visszatérítési kérelmét</string>
     <string name="profile">Profil</string>
     <string name="profileDisplayPicture">Profilkép</string>
@@ -1175,6 +1254,8 @@
     <string name="rateSession">Értékeli a Session alkalmazást?</string>
     <string name="rateSessionApp">Alkalmazás értékelése</string>
     <string name="rateSessionModalDescription">Örülünk, hogy élvezed a Session használatát! Ha van egy perced, értékelj minket a(z) {storevariant}-on – ezzel másoknak is segítesz felfedezni a privát és biztonságos üzenetváltást!</string>
+    <string name="rateSessionModalDescriptionUpdated">A(z) Session nem jeleníti meg hirdetéseket, nem adja el az adatokat, és csak a felhasználóinak válaszol. Az alkalmazás értékelésével a(z) {storevariant} áruházban segít több embernek megtalálni azokat az üzenetküldő alkalmazásokat, amelyek valóban tiszteletben tartják a magánéletüket.</string>
+    <string name="rateUs">Alkalmazás értékelése</string>
     <string name="read">Elolvasva</string>
     <string name="readMoreCapital">Részletek</string>
     <string name="readReceipts">Olvasási visszaigazolás</string>
@@ -1215,6 +1296,10 @@
     <string name="remindMeLater">Emlékeztess később</string>
     <string name="remove">Eltávolítás</string>
     <plurals name="removeMember">
+        <item quantity="one">Tag eltávolítása</item>
+        <item quantity="other">Tagok eltávolítása</item>
+    </plurals>
+    <plurals name="removeMemberLowercase">
         <item quantity="one">Tag eltávolítása</item>
         <item quantity="other">Tagok eltávolítása</item>
     </plurals>
@@ -1260,6 +1345,7 @@
     <string name="runSessionBackground">Futtatni a(z) Session alkalmazást a háttérben?</string>
     <string name="runSessionBackgroundDescription">Mivel bekapcsoltad a lassú módot, javasoljuk, hogy engedélyezd a(z) Session háttérben való futását az értesítések javítása érdekében. Ez javíthatja az értesítések megbízhatóságát, bár a rendszered továbbra is korlátozhatja a háttértevékenységet.\n\nEzt később megváltoztathatod a Beállításokban.</string>
     <string name="save">Mentés</string>
+    <string name="saveMessageAttachment">Üzenetmelléklet mentése</string>
     <string name="saved">Elmentve</string>
     <string name="savedMessages">Elmentett üzenetek</string>
     <string name="saving">Mentés folyamatban...</string>
@@ -1294,6 +1380,7 @@
         <item quantity="other">Adminisztrátori kinevezés küldése</item>
     </plurals>
     <string name="sent">Elküldve:</string>
+    <string name="serverWide">Szerver Szintű</string>
     <string name="sessionAppearance">Megjelenés</string>
     <string name="sessionClearData">Adataid törlése</string>
     <string name="sessionConversations">Beszélgetések</string>
@@ -1318,6 +1405,7 @@
     <string name="sessionSettings">Beállítások</string>
     <string name="set">Beállít</string>
     <string name="setCommunityDisplayPicture">Közösség megjelenítendő képének beállítása</string>
+    <string name="setIcon">Beállít {icon}</string>
     <string name="setPasswordModalDescription">Állítson be egy jelszót a(z) Session alkalmazáshoz. A helyileg tárolt adatok ezzel a jelszóval lesznek titkosítva. Minden alkalommal, amikor elindítja a(z) Session alkalmazást, meg kell adnia ezt a jelszót.</string>
     <string name="settingsCannotChangeDesktop">A beállítás nem frissíthető</string>
     <string name="settingsRestartDescription">Újra kell indítanod a Session-t a beállítások érvényesítéséhez.</string>
@@ -1337,6 +1425,7 @@
     <string name="showLess">Kevesebb mutatása</string>
     <string name="showNoteToSelf">„Jegyzet magamnak” megjelenítése</string>
     <string name="showNoteToSelfDescription">Biztosan meg akarja jeleníteni a <b>Jegyzet magamnak</b> jegyzetet a beszélgetési listában?</string>
+    <string name="skip">Kihagyás</string>
     <string name="spellChecker">Helyesírás-ellenőrző</string>
     <string name="stickers">Matricák</string>
     <string name="strength">Erősség</string>
@@ -1349,6 +1438,10 @@
     <string name="theError">Hiba</string>
     <string name="theReturn">Vissza</string>
     <string name="themePreview">Téma előnézete</string>
+    <string name="thisCommunity">Ezen közösség</string>
+    <string name="toggleEmojiPicker">Hangulatjelválasztó be- és kikapcsolása</string>
+    <string name="toggleReactionBarMessage">Üzenet reakciósávjának be- vagy kikapcsolása</string>
+    <string name="toggleReplyMessage">Válasz be- vagy kikapcsolása az üzenetnél</string>
     <string name="tooltipAccountIdVisible"><b>{name}</b> fiókazonosítója korábbi interakcióid alapján látható</string>
     <string name="tooltipBlindedIdCommunities">Az elrejtett azonosítók közösségekben használatosak a spam csökkentése és az adatvédelem növelése érdekében</string>
     <string name="translate">Fordítás</string>
@@ -1395,6 +1488,7 @@
     <string name="urlOpenDescription">Biztos vagy abban, hogy megszeretnéd nyitni a böngésződben a következő linket?\n\n<b>{url}</b></string>
     <string name="urlOpenDescriptionAlternative">A hivatkozások a böngészőjében fognak megnyílni.</string>
     <string name="useFastMode">Gyors mód használata</string>
+    <string name="userSettings">Felhasználó Beállítások</string>
     <string name="viaPlatformWebsiteDescription">Változtasd meg az előfizetésedet a regisztrációhoz használt {platform_account} fiókkal, a <b><font color="0">{platform} weboldalon</font></b> keresztül.</string>
     <string name="viaStoreWebsite">A(z) {platform} weboldalán keresztül</string>
     <string name="viaStoreWebsiteDescription">Frissítse a Pro hozzáférését a korábban regisztrációra használt {platform_account} fiókjával a <b><font color="0">{platform_store} weboldalon</font></b>.</string>
@@ -1413,6 +1507,7 @@
     <string name="you">Te</string>
     <string name="yourCpuIsUnsupportedSSE42">A CPU nem támogatja az SSE 4.2 utasításkészletet, amelyre a(z) Session alkalmazásnak szüksége van a képfeldolgozáshoz Linux x64 operációs rendszereken. Kérjük, frissítsen kompatibilis CPU-ra, vagy használjon más operációs rendszert.</string>
     <string name="yourRecoveryPassword">A te visszaállítási jelszavad</string>
+    <string name="yourRole">Az Ön szerepköre</string>
     <string name="zoomFactor">Nagyítás mértéke</string>
     <string name="zoomFactorDescription">Állítsd be a szöveg és a vizuális elemek méretét.</string>
 </resources>

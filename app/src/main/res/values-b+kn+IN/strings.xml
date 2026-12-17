@@ -286,6 +286,10 @@
         <item quantity="one">ಸಂದೇಶವನ್ನು ಅಳಿಸಲು ವಿಫಲವಾಯಿತು</item>
         <item quantity="other">ಸಂದೇಶಗಳನ್ನು ಅಳಿಸಲು ವಿಫಲವಾಯಿತು</item>
     </plurals>
+    <plurals name="deleteMessageWarning">
+        <item quantity="one">ಈ ಸಂದೇಶವನ್ನು ಎಲ್ಲರಿಗೂ ಅಳಿಸಲಾಗುವುದಿಲ್ಲ</item>
+        <item quantity="other">ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ ಕೆಲವು ಸಂದೇಶಗಳನ್ನು ಎಲ್ಲರಿಗೂ ಅಳಿಸಲಾಗುವುದಿಲ್ಲ</item>
+    </plurals>
     <string name="deleteMessagesDescriptionEveryone">ನೀವು ಈ ಸಂದೇಶಗಳನ್ನು ಎಲ್ಲರಿಗಾಗಿ ಅಳಿಸಲು ಖಚಿತವಾಗಿದ್ದೀರಾ?</string>
     <string name="deleting">ಅಳಿಸಲಾಗುತ್ತಿದೆ</string>
     <string name="developerToolsToggle">ಡೇವಲಪರ್ ಟೂಲ್ ಬಗ್ಗೆ ಟಾಗಲ್ ಮಾಡಿ</string>
@@ -390,6 +394,10 @@
     <string name="groupInviteFailedMultiple">{name} ಮತ್ತು {count} ಇತರರನ್ನು {group_name} ಗೆ ಆಹ್ವಾನಿಸಲು ವಿಫಲವಾಗಿದೆ</string>
     <string name="groupInviteFailedTwo">{name} ಮತ್ತು {other_name} ಅನ್ನು {group_name} ಗೆ ಆಹ್ವಾನಿಸಲು ವಿಫಲವಾಗಿದೆ</string>
     <string name="groupInviteFailedUser">{name} ಅನ್ನು {group_name} ಗೆ ಆಹ್ವಾನಿಸಲು ವಿಫಲವಾಗಿದೆ</string>
+    <plurals name="groupInviteSending">
+        <item quantity="one">ಆಹ್ವಾನವನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ</item>
+        <item quantity="other">ಆಹ್ವಾನಗಳನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ</item>
+    </plurals>
     <string name="groupInviteSent">ಆಮಂತ್ರಣೆ ಕಳುಹಿಸಲಾಗಿದೆ</string>
     <string name="groupInviteSuccessful">ಗುಂಪಿನ ಆಹ್ವಾನ ಯಶಸ್ವಿ</string>
     <string name="groupInviteVersion">ಬಳಕೆದಾರರು ಆವೃತ್ತಿಯ ಆವೃತ್ತಿಯ ಅಥವಾ ಹೆಚ್ಚಿನ ಆವೃತ್ತಿಯನ್ನು ಹೊಂದಿರಬೇಕು ಆಹ್ವಾನಗಳನ್ನು ಸ್ವೀಕರಿಸಲು</string>
@@ -560,6 +568,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} ವಾಯ್ಸ್ ಸಂದೇಶ</string>
     <string name="messages">ಸಂದೇಶಗಳು</string>
     <string name="minimize">ಕಡಿಮೆ ಮಾಡು</string>
+    <string name="modalMessageCharacterTooLongTitle">ಸಂದೇಶ ತುಂಬಾ ಉದ್ದವಾಗಿದೆ</string>
     <string name="next">ಮುಂದಿನ</string>
     <string name="nicknameDescription"><b>{name}</b> ಗಾಗಿ ಮರುಹೆಸರು ಆಯ್ಕೆಮಾಡಿ. ಇದು ನಿಮ್ಮ ಒಬ್ಬೊಬ್ಬ ಅವಧಿಗಳಲ್ಲಿ ಮತ್ತು ಗುಂಪು ಸಂಭಾಷಣೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.</string>
     <string name="nicknameEnter">ಅಡು ಕಂಪನ</string>

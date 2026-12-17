@@ -15,6 +15,10 @@
     <string name="accountIdYoursDescription">Ini adalah ID akun anda. Pengguna lain bisa memindainya untuk memulai percakapan dengan anda.</string>
     <string name="actualSize">Ukuran Sebenarnya</string>
     <string name="add">Tambahkan</string>
+    <plurals name="addAdmin">
+        <item quantity="other">Tambah Admin</item>
+    </plurals>
+    <string name="addAdminsDescription">Masukkan ID Akun pengguna yang ingin Anda promosikan menjadi admin.\n\nUntuk menambahkan beberapa pengguna, masukkan setiap ID Akun yang dipisahkan dengan koma. Hingga 20 ID Akun dapat ditetapkan sekaligus.</string>
     <string name="adminCannotBeRemoved">Admin tidak dapat dihapus.</string>
     <string name="adminMorePromotedToAdmin"><b>{name}</b> dan <b>{count} lainnya</b> dipromosikan menjadi Admin.</string>
     <string name="adminPromote">Promosikan Admin</string>
@@ -39,6 +43,9 @@
     <string name="adminRemovedUser"><b>{name}</b> dihapus sebagai Admin.</string>
     <string name="adminRemovedUserMultiple"><b>{name}</b> dan <b>{count} lainnya</b> telah dihapus sebagai Admin.</string>
     <string name="adminRemovedUserOther"><b>{name}</b> dan <b>{other_name}</b> telah dihapus sebagai Admin.</string>
+    <plurals name="adminSelected">
+        <item quantity="other">%1$d Admin Dipilih</item>
+    </plurals>
     <plurals name="adminSendingPromotion">
         <item quantity="other">Mengirim promosi admin</item>
     </plurals>
@@ -47,16 +54,23 @@
     <string name="andMore">+{count}</string>
     <string name="anonymous">Anonim</string>
     <string name="appIcon">Ikon Aplikasi</string>
+    <string name="appIconAndNameChange">Ubah Ikon dan Nama Aplikasi</string>
+    <string name="appIconAndNameChangeConfirmation">Mengubah ikon dan nama aplikasi memerlukan Session untuk ditutup. Pemberitahuan akan tetap menggunakan ikon dan nama Session bawaan.</string>
+    <string name="appIconAndNameDescription">Ikon dan nama aplikasi alternatif ditampilkan di layar beranda dan laci aplikasi.</string>
+    <string name="appIconAndNameSelectionDescription">Ikon dan nama aplikasi yang dipilih ditampilkan di layar beranda dan laci aplikasi.</string>
     <string name="appIconAndNameSelectionTitle">Ikon dan nama</string>
+    <string name="appIconDescription">Ikon aplikasi alternatif ditampilkan di layar utama dan pustaka aplikasi. Nama aplikasi akan tetap muncul sebagai \'Session\'.</string>
     <string name="appIconEnableIcon">Gunakan ikon aplikasi alternatif</string>
     <string name="appIconEnableIconAndName">Gunakan ikon aplikasi alternatif dan nama</string>
     <string name="appIconSelect">Pilih ikon aplikasi alternatif</string>
     <string name="appIconSelectionTitle">Ikon</string>
     <string name="appNameCalculator">Kalkulator</string>
+    <string name="appNameMeetingSE">MeetingSE</string>
     <string name="appNameNews">Berita</string>
     <string name="appNameNotes">Catatan</string>
     <string name="appNameStocks">Bursa Saham</string>
     <string name="appNameWeather">Cuaca</string>
+    <string name="appearanceAutoDarkMode">Mode Gelap Otomatis</string>
     <string name="appearanceHideMenuBar">Sembunyikan Meny Bar</string>
     <string name="appearanceLanguage">Bahasa</string>
     <string name="appearanceLanguageDescription">Pilih pengaturan bahasa Anda untuk Session. Session akan dimulai ulang ketika Anda mengubah pengaturan bahasa.</string>
@@ -135,9 +149,11 @@
     <string name="banErrorFailed">Larang gagal</string>
     <string name="banUnbanErrorFailed">Hapus cekal gagal</string>
     <string name="banUnbanUser">Hapus cekal pengguna</string>
+    <string name="banUnbanUserDescription">Masukkan ID Akun pengguna yang ingin Anda buka blokirnya</string>
     <string name="banUnbanUserUnbanned">Pengguna tidak diblokir</string>
     <string name="banUser">Larang pengguna</string>
     <string name="banUserBanned">Pengguna diblokir</string>
+    <string name="banUserDescription">Masukkan ID Akun pengguna yang ingin Anda blokir</string>
     <string name="block">Blokir</string>
     <string name="blockBlockedDescription">Lepaskan blokir kontak ini untuk mengirim pesan.</string>
     <string name="blockBlockedNone">Tidak ada kontak yang diblokir</string>
@@ -172,6 +188,7 @@
     <string name="callsSettings">Panggilan (Beta)</string>
     <string name="callsVoiceAndVideo">Panggilan Suara dan Video</string>
     <string name="callsVoiceAndVideoBeta">Panggilan Suara dan Video (Beta)</string>
+    <string name="callsVoiceAndVideoModalDescription">Alamat IP Anda terlihat oleh lawan bicara Anda dan Session Foundation server saat menggunakan panggilan beta.</string>
     <string name="callsVoiceAndVideoToggleDescription">Aktifkan panggilan suara dan video ke atau dari pengguna lain.</string>
     <string name="callsYouCalled">Anda memanggil {name}</string>
     <string name="callsYouMissedCallPermissions">Anda melewatkan panggilan dari <b>{name}</b> karena Anda belum mengaktifkan <b>Panggilan Suara dan Video</b> di Pengaturan Privasi.</string>
@@ -201,12 +218,17 @@
     <string name="clearDeviceRestore">Hapus Perangkat dan Pulihkan</string>
     <string name="clearMessages">Hapus Semua Pesan</string>
     <string name="clearMessagesChatDescription">Anda yakin ingin menghapus semua pesan dari percakapan Anda dengan <b>{name}</b> dari perangkat Anda?</string>
+    <string name="clearMessagesChatDescriptionUpdated">Apakah Anda yakin ingin menghapus semua pesan dari percakapan Anda dengan <b>{name}</b> di perangkat ini?</string>
     <string name="clearMessagesCommunity">Anda yakin ingin menghapus semua pesan <b>{community_name}</b> dari perangkat Anda?</string>
+    <string name="clearMessagesCommunityUpdated">Apakah Anda yakin ingin menghapus semua pesan dari <b>{community_name}</b> di perangkat ini?</string>
     <string name="clearMessagesForEveryone">Hapus untuk semua orang</string>
     <string name="clearMessagesForMe">Hapus untuk saya</string>
     <string name="clearMessagesGroupAdminDescription">Anda yakin ingin menghapus semua pesan <b>{group_name}</b>?</string>
+    <string name="clearMessagesGroupAdminDescriptionUpdated">Apakah Anda yakin ingin menghapus semua pesan dari <b>{group_name}</b>?</string>
     <string name="clearMessagesGroupDescription">Anda yakin ingin menghapus semua pesan <b>{group_name}</b> dari perangkat Anda?</string>
+    <string name="clearMessagesGroupDescriptionUpdated">Apakah Anda yakin ingin menghapus semua pesan dari <b>{group_name}</b> di perangkat ini?</string>
     <string name="clearMessagesNoteToSelfDescription">Anda yakin ingin menghapus semua pesan Catatan Pribadi dari perangkat Anda?</string>
+    <string name="clearMessagesNoteToSelfDescriptionUpdated">Apakah Anda yakin ingin menghapus semua pesan <b>Catatan Pribadi</b> di perangkat ini?</string>
     <string name="clearOnThisDevice">Hapus dalam perangkat ini</string>
     <string name="close">Tutup</string>
     <string name="closeApp">Tutup Aplikasi</string>
@@ -237,6 +259,9 @@
     <string name="contactDeleteDescription">Apakah Anda yakin ingin menghapus <b>{name}?</b> dari kontak Anda? Pesan baru dari <b>{name}</b> akan tiba sebagai permintaan pesan.</string>
     <string name="contactNone">Anda belum memiliki kontak</string>
     <string name="contactSelect">Pilih Kontak</string>
+    <plurals name="contactSelected">
+        <item quantity="other">%1$d Kontak Dipilih</item>
+    </plurals>
     <string name="contactUserDetails">Rincian Pengguna</string>
     <string name="contentDescriptionCamera">Kamera</string>
     <string name="contentDescriptionChooseConversationType">Ketuk kontak untuk memulai percakapan</string>
@@ -256,11 +281,15 @@
     <string name="conversationsDeleted">Percakapan dihapus</string>
     <string name="conversationsEmpty">Tak ada pesan di {conversation_name}.</string>
     <string name="conversationsEnter">Masukkan Kunci</string>
+    <string name="conversationsEnterNewLine">SHIFT + ENTER mengirim pesan, ENTER memulai baris baru.</string>
+    <string name="conversationsEnterSends">ENTER mengirim pesan, SHIFT + ENTER memulai baris baru.</string>
     <string name="conversationsGroups">Grup</string>
     <string name="conversationsMessageTrimming">Pemangkasan Pesan</string>
     <string name="conversationsMessageTrimmingTrimCommunities">Pangkas Komunitas</string>
+    <string name="conversationsMessageTrimmingTrimCommunitiesDescription">Hapus otomatis pesan yang lebih lama dari 6 bulan dalam komunitas dengan lebih dari 2000+ pesan.</string>
     <string name="conversationsNew">Percakapan Baru</string>
     <string name="conversationsNone">Anda belum memiliki percakapan satu pun</string>
+    <string name="conversationsSendWithEnterKey">Kirim dengan Enter</string>
     <string name="conversationsSendWithEnterKeyDescription">Mengetuk Tombol Enter akan mengirim pesan alih-alih memulai baris baru.</string>
     <string name="conversationsSettingsAllMedia">Semua Media</string>
     <string name="conversationsSpellCheck">Pemeriksa Ejaan</string>
@@ -271,6 +300,9 @@
     <string name="create">Buat</string>
     <string name="creatingCall">Membuat Panggilan</string>
     <string name="cut">Potong</string>
+    <string name="databaseErrorClearDataWarning">Apakah Anda yakin ingin menghapus semua pesan, lampiran, dan data akun dari perangkat ini dan membuat akun baru?</string>
+    <string name="databaseErrorGeneric">Terjadi kesalahan basis data.\n\nEkspor catatan aplikasi Anda untuk dibagikan untuk menyelesaikan masalah. Jika ini tidak berhasil, pasang ulang Session dan pulihkan akun Anda.</string>
+    <string name="databaseErrorRestoreDataWarning">Apakah Anda yakin ingin menghapus semua pesan, lampiran, dan data akun dari perangkat ini dan memulihkan akun Anda dari jaringan?</string>
     <string name="databaseErrorTimeout">Kami menyadari Session membutuhkan waktu lama untuk memulai.\n\nAnda dapat terus menunggu, mengekspor log perangkat Anda untuk dibagikan dalam pemecahan masalah, atau mencoba memulai ulang Session.</string>
     <string name="databaseErrorUpdate">Database aplikasi Anda tidak kompatibel dengan versi Session ini. Instal ulang aplikasi dan pulihkan akun Anda untuk menghasilkan database baru dan terus menggunakan Session.\n\nPeringatan: Ini akan menyebabkan hilangnya semua pesan dan lampiran yang lebih dari dua minggu.</string>
     <string name="databaseOptimizing">Mengoptimalkan Database</string>
@@ -292,6 +324,14 @@
     <string name="deleteAfterLegacyGroupsGroupCreation">Harap tunggu sementara grup sedang dibuat...</string>
     <string name="deleteAfterLegacyGroupsGroupUpdateErrorTitle">Gagal Memperbarui Grup</string>
     <string name="deleteAfterMessageDeletionStandardisationMessageDeletionForbidden">Anda tidak diizinkan untuk menghapus pesan orang lain</string>
+    <plurals name="deleteAttachments">
+        <item quantity="other">Hapus Lampiran yang Dipilih</item>
+    </plurals>
+    <plurals name="deleteAttachmentsDescription">
+        <item quantity="other">Apakah Anda yakin ingin menghapus lampiran yang dipilih? Pesan yang terkait dengan lampiran tersebut juga akan dihapus.</item>
+    </plurals>
+    <string name="deleteContactDescription">Apakah Anda yakin ingin menghapus <b>{name}</b> dari kontak Anda?\n\nIni akan menghapus percakapan Anda, termasuk semua pesan dan lampiran. Pesan mendatang dari <b>{name}</b> akan muncul sebagai permintaan pesan.</string>
+    <string name="deleteConversationDescription">Apakah Anda yakin ingin menghapus percakapan Anda dengan <b>{name}</b>?\nIni akan menghapus semua pesan dan lampiran secara permanen.</string>
     <plurals name="deleteMessage">
         <item quantity="other">Hapus Pesan</item>
     </plurals>
@@ -399,11 +439,13 @@
     <string name="errorConnection">Silakan periksa koneksi internet Anda dan coba lagi.</string>
     <string name="errorCopyAndQuit">Salin Galat dan Berhenti</string>
     <string name="errorDatabase">Kesalahan Database</string>
+    <string name="errorGeneric">Terjadi kesalahan. Mohon coba lagi nanti.</string>
     <string name="errorUnknown">Terjadi kegagalan yang tidak diketahui.</string>
     <string name="failedToDownload">Gagal mengunduh</string>
     <string name="failures">Gagal</string>
     <string name="file">Berkas</string>
     <string name="files">Berkas</string>
+    <string name="followSystemSettings">Mengikuti pengaturan sistem.</string>
     <string name="forever">Selamanya</string>
     <string name="from">Dari:</string>
     <string name="fullScreenToggle">Alihkan Layar Penuh</string>
@@ -469,6 +511,7 @@
     <string name="groupNameUpdated">Nama grup diperbarui.</string>
     <string name="groupNameVisible">Nama grup dapat dilihat oleh semua anggota grup.</string>
     <string name="groupNoMessages">Tidak ada pesan dari <b>{group_name}</b>. Kirim pesan untuk memulai percakapan!</string>
+    <string name="groupNotUpdatedWarning">Grup ini belum diperbarui selama lebih dari 30 hari. Anda mungkin mengalami masalah dalam mengirim pesan atau melihat informasi grup.</string>
     <string name="groupOnlyAdmin">Anda adalah satu-satunya admin di <b>{group_name}</b>.\n\nAnggota grup dan pengaturan tidak dapat diubah tanpa admin.</string>
     <string name="groupPendingRemoval">Penghapusan tertunda</string>
     <string name="groupPromotedYou"><b>Anda</b> dipromosikan menjadi Admin.</string>
@@ -496,13 +539,17 @@
     <string name="handlingConnectionCandidates">Menangani Kandidat Sambungan</string>
     <string name="helpFAQ">FAQ</string>
     <string name="helpHelpUsTranslateSession">Bantu kami menerjemahkan Session</string>
+    <string name="helpReportABug">Laporkan Kesalahan</string>
     <string name="helpReportABugDescription">Bagikan beberapa rincian untuk membantu kami menyelesaikan masalah Anda. Ekspor log Anda, kemudian unggah berkas melalui Help Desk Session.</string>
     <string name="helpReportABugExportLogs">Ekspor Log</string>
     <string name="helpReportABugExportLogsDescription">Ekspor log Anda, lalu unggah berkas melalui Session Help Desk.</string>
     <string name="helpReportABugExportLogsSaveToDesktop">Simpan ke desktop</string>
+    <string name="helpReportABugExportLogsSaveToDesktopDescription">Simpan berkas ini, lalu bagikan dengan pengembang Session.</string>
     <string name="helpSupport">Dukungan</string>
     <string name="helpWedLoveYourFeedback">Kami ingin masukan Anda</string>
     <string name="hide">Tutup</string>
+    <string name="hideMenuBarDescription">Aktifkan visibilitas bilah menu sistem.</string>
+    <string name="hideNoteToSelfDescription">Apakah Anda yakin ingin menyembunyikan <b>Catatan Pribadi</b> dari daftar percakapan Anda?</string>
     <string name="hideOthers">Sembunyikan lainnya</string>
     <string name="image">Gambar</string>
     <string name="images">gambar</string>
@@ -510,14 +557,23 @@
     <string name="incognitoKeyboardDescription">Minta mode incognito jika tersedia. Tergantung pada keyboard yang Anda gunakan, keyboard Anda mungkin mengabaikan permintaan ini.</string>
     <string name="info">Info</string>
     <string name="invalidShortcut">Pintasan tidak valid</string>
+    <plurals name="inviteContactsPlural">
+        <item quantity="other">Undang Kontak</item>
+    </plurals>
     <plurals name="inviteFailed">
         <item quantity="other">Undangan Gagal</item>
     </plurals>
     <plurals name="inviteFailedDescription">
         <item quantity="other">Undangan tidak dapat dikirim. Apakah Anda ingin mencoba lagi?</item>
     </plurals>
+    <plurals name="inviteMembers">
+        <item quantity="other">Undang Anggota</item>
+    </plurals>
     <string name="join">Gabung</string>
     <string name="later">Nanti</string>
+    <string name="launchOnStartDescriptionDesktop">Luncurkan Session secara otomatis saat komputer Anda dinyalakan.</string>
+    <string name="launchOnStartDesktop">Luncurkan saat Memulai</string>
+    <string name="launchOnStartupDisabledDesktop">Pengaturan ini dikelola oleh sistem Anda di Linux. Untuk mengaktifkan peluncuran otomatis, tambahkan Session ke aplikasi mulai-awal Anda di pengaturan sistem.</string>
     <string name="learnMore">Selengkapnya</string>
     <string name="leave">Tinggalkan</string>
     <string name="leaving">Meninggalkan...</string>
@@ -557,6 +613,9 @@
     <string name="manageMembers">Atur Anggota</string>
     <string name="max">Maks</string>
     <string name="media">Media</string>
+    <plurals name="memberSelected">
+        <item quantity="other">%1$d Anggota Dipilih</item>
+    </plurals>
     <plurals name="members">
         <item quantity="other">%1$d anggota</item>
     </plurals>
@@ -575,6 +634,7 @@
     <string name="membersInviteShareNewMessagesOnly">Bagikan pesan baru saja</string>
     <string name="membersInviteTitle">Undang</string>
     <string name="message">Pesan</string>
+    <string name="messageBubbleReadMore">Baca selengkapnya</string>
     <string name="messageEmpty">Pesan ini kosong.</string>
     <string name="messageErrorDelivery">Pengiriman pesan gagal</string>
     <string name="messageErrorLimit">Batas pesan tercapai.</string>
@@ -595,6 +655,8 @@
         <item quantity="other">Anda memiliki %1$d pesan baru di %2$s.</item>
     </plurals>
     <string name="messageReplyingTo">Membalas ke</string>
+    <string name="messageRequestDisabledToastAttachments">Anda tidak dapat mengirim lampiran sampai Permintaan Pesan Anda diterima</string>
+    <string name="messageRequestDisabledToastVoiceMessages">Anda tidak dapat mengirim pesan suara sampai Permintaan Pesan Anda diterima</string>
     <string name="messageRequestGroupInvite"><b>{name}</b> mengundang Anda untuk bergabung dengan <b>{group_name}</b>.</string>
     <string name="messageRequestGroupInviteDescription">Mengirim pesan ke grup ini akan secara otomatis menerima undangan grup.</string>
     <string name="messageRequestPending">Permintaan pesan Anda saat ini sedang ditunda.</string>
@@ -623,6 +685,13 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Pesan Suara</string>
     <string name="messages">Pesan</string>
     <string name="minimize">Kecilkan</string>
+    <plurals name="modalMessageCharacterDisplayDescription">
+        <item quantity="other">Pesan memiliki batas %1$s karakter. Anda masih memiliki %2$d karakter tersisa.</item>
+    </plurals>
+    <string name="modalMessageCharacterDisplayTitle">Panjang Pesan</string>
+    <string name="modalMessageCharacterTooLongTitle">Pesan Terlalu Panjang</string>
+    <string name="modalMessageTooLongDescription">Ringkas pesan anda hingga kurang dari {limit} karakter.</string>
+    <string name="modalMessageTooLongTitle">Pesan Terlalu Panjang</string>
     <string name="next">Selanjutnya</string>
     <string name="nicknameDescription">Pilih nama panggilan untuk <b>{name}</b>. Ini akan muncul untuk Anda dalam percakapan satu-satu dan grup Anda.</string>
     <string name="nicknameEnter">Masukkan nama panggilan</string>
@@ -637,6 +706,8 @@
     <string name="noteToSelfEmpty">Anda tidak memiliki pesan di Catatan Sendiri.</string>
     <string name="noteToSelfHide">Sembunyikan Note to Self</string>
     <string name="noteToSelfHideDescription">Apakah Anda yakin ingin menyembunyikan Catatan untuk Diri Sendiri?</string>
+    <string name="notificationSenderNameAndPreview">Tampilkan nama pengirim dan pratinjau isi pesan.</string>
+    <string name="notificationSenderNameOnly">Tampilkan hanya nama pengirim tanpa isi pesan apa pun.</string>
     <string name="notificationsAllMessages">Semua pesan</string>
     <string name="notificationsContent">Isi Notifikasi</string>
     <string name="notificationsContentDescription">Informasi yang ditampilkan dalam notifikasi.</string>
@@ -645,7 +716,9 @@
     <string name="notificationsContentShowNoNameOrContent">Tanpa Nama atau Isi</string>
     <string name="notificationsFastMode">Fast Mode</string>
     <string name="notificationsFastModeDescription">Anda akan menerima pesan baru dengan andal dan cepat menggunakan server notifikasi Google.</string>
+    <string name="notificationsFastModeDescriptionHuawei">Anda akan menerima pemberitahuan tentang pesan baru secara akurat dan langsung melalui server pemberitahuan Huawei.</string>
     <string name="notificationsFastModeDescriptionIos">Anda akan menerima pesan baru dengan andal dan cepat menggunakan server notifikasi Apple.</string>
+    <string name="notificationsGenericOnly">Tampilkan pemberitahuan Session umum tanpa nama pengirim atau isi pesan.</string>
     <string name="notificationsGoToDevice">Buka pengaturan notifikasi perangkat</string>
     <string name="notificationsHeaderAllMessages">Notifikasi - Semua</string>
     <string name="notificationsHeaderMentionsOnly">Notifikasi - Hanya Mention</string>
@@ -702,36 +775,51 @@
     <string name="open">Buka</string>
     <string name="other">Lainnya</string>
     <string name="passwordChange">Ubah Kata Sandi</string>
+    <string name="passwordChangeShortDescription">Ubah kata sandi yang diperlukan untuk membuka kunci Session.</string>
+    <string name="passwordChangedDescriptionToast">Kata sandi Anda telah diubah. Harap jaga keamanannya.</string>
     <string name="passwordConfirm">Konfirmasi kata sandi</string>
+    <string name="passwordCreate">Buat Kata Sandi</string>
     <string name="passwordCurrentIncorrect">Kata sandi anda saat ini salah.</string>
     <string name="passwordEnter">Masukkan Kata Sandi</string>
     <string name="passwordEnterCurrent">Harap masukkan kata sandi Anda saat ini</string>
     <string name="passwordEnterNew">Mohon masukkan kata sandi Anda yang baru</string>
     <string name="passwordError">Kata sandi hanya bisa terdiri dari huruf, angka dan simbol sederhana</string>
+    <string name="passwordErrorLength">Kata sandi harus antara {min} dan {max} panjang karakter</string>
     <string name="passwordErrorMatch">Kata sandi tidak cocok</string>
     <string name="passwordFailed">Gagal memperbarui kata sandi</string>
     <string name="passwordIncorrect">Kata sandi salah</string>
     <string name="passwordRemove">Hapus Kata Sandi</string>
+    <string name="passwordRemovedDescriptionToast">Kata sandi Anda telah dihapus.</string>
     <string name="passwordSet">Atur Kata Sandi</string>
+    <string name="passwordSetDescriptionToast">Kata sandi Anda telah diatur. Harap jaga keamanannya.</string>
+    <string name="passwordSetShortDescription">Memerlukan kata sandi untuk membuka kunci Session saat memulai.</string>
     <string name="paste">Tempel</string>
     <string name="permissionChange">Persetujuan Diubah</string>
     <string name="permissionMusicAudioDenied">Session memerlukan akses musik dan audio untuk mengirim file, musik, dan audio, tapi sudah ditolak secara permanen. Ketuk Setelan → Perizinan, dan aktifkan \"Musik dan audio\".</string>
     <string name="permissionsAppleMusic">Session membutuhkan Apple Music untuk memutar lampiran media.</string>
     <string name="permissionsAutoUpdate">Pembaruan Otomatis</string>
     <string name="permissionsAutoUpdateDescription">Secara otomatis cek pembaruan saat startup</string>
+    <string name="permissionsCameraAccessRequiredCallsIos">Akses kamera diperlukan untuk melakukan panggilan video. Aktifkan izin \"Kamera\" di Pengaturan untuk melanjutkan.</string>
     <string name="permissionsCameraChangeDescriptionIos">Akses kamera saat ini diaktifkan. Untuk mematikan, pilih izin \"Kamera\" dalam Pengaturan.</string>
     <string name="permissionsCameraDenied">Session memerlukan akses kamera untuk mengambil foto dan video, tapi telah ditolak secara permanen. Ketuk Setelan → Perizinan, dan aktifkan \"Kamera\".</string>
     <string name="permissionsCameraDescriptionIos">Izinkan akses kamera untuk video call.</string>
     <string name="permissionsFaceId">Fitur kunci layar pada Session menggunakan Face ID.</string>
     <string name="permissionsKeepInSystemTray">Simpan di System Tray</string>
+    <string name="permissionsKeepInSystemTrayDescription">Session tetap berjalan di latar belakang saat Anda menutup jendelanya.</string>
     <string name="permissionsLibrary">Session membutuhkan akses perpustakaan foto untuk melanjutkan. Anda dapat mengaktifkan akses di pengaturan iOS.</string>
+    <string name="permissionsLocalNetworkAccessRequiredCallsIos">Akses Jaringan Lokal diperlukan untuk memfasilitasi panggilan. Aktifkan izin \"Jaringan Lokal\" di Pengaturan untuk melanjutkan.</string>
+    <string name="permissionsLocalNetworkAccessRequiredIos">Session memerlukan akses ke jaringan lokal untuk melakukan panggilan suara dan video.</string>
+    <string name="permissionsLocalNetworkChangeDescriptionIos">Akses Jaringan Lokal saat ini diaktifkan. Untuk menonaktifkannya, ubah izin \"Jaringan Lokal\" di Pengaturan.</string>
+    <string name="permissionsLocalNetworkDescriptionIos">Izinkan akses ke jaringan lokal untuk memfasilitasi panggilan suara dan video.</string>
     <string name="permissionsLocalNetworkIos">Jaringan Lokal</string>
     <string name="permissionsMicrophone">Mikrofon</string>
     <string name="permissionsMicrophoneAccessRequired">Session memerlukan akses mikrofon untuk melakukan panggilan dan mengirim pesan audio, tetapi izin ini telah ditolak secara permanen. Ketuk setelan → Perizinan, dan aktifkan \"Mikrofon\".</string>
+    <string name="permissionsMicrophoneAccessRequiredCallsIos">Akses mikrofon diperlukan untuk melakukan panggilan dan merekam pesan audio. Aktifkan izin \"Mikrofon\" di Pengaturan untuk melanjutkan.</string>
     <string name="permissionsMicrophoneAccessRequiredDesktop">Anda dapat mengaktifkan akses mikrofon di pengaturan privasi Session</string>
     <string name="permissionsMicrophoneAccessRequiredIos">Session membutuhkan akses mikrofon untuk melakukan panggilan dan merekam pesan audio.</string>
     <string name="permissionsMicrophoneChangeDescriptionIos">Akses mikrofon saat ini diaktifkan. Untuk mematikan, pilih izin \"Mikrofon\" dalam Pengaturan.</string>
     <string name="permissionsMicrophoneDescription">Izinkan akses ke mikrofon.</string>
+    <string name="permissionsMicrophoneDescriptionIos">Izinkan akses ke mikrofon untuk panggilan suara dan pesan audio.</string>
     <string name="permissionsMusicAudio">Session memerlukan akses musik dan audio untuk mengirim file, musik, dan audio.</string>
     <string name="permissionsRequired">Izin dibutuhkan</string>
     <string name="permissionsStorageDenied">Session memerlukan akses pustaka foto agar Anda dapat mengirim foto dan video, tapi telah ditolak secara permanen. Ketuk Setelan → Perizinan, dan aktifkan \"Foto dan video\".</string>
@@ -745,7 +833,19 @@
     <string name="pinUnpin">Lepas sematan</string>
     <string name="pinUnpinConversation">Lepas Semat Percakapan</string>
     <string name="preview">Pratinjau</string>
+    <plurals name="proBadgesSent">
+        <item quantity="other">%1$s Pro Lencana Terkirim</item>
+    </plurals>
+    <plurals name="proGroupsUpgraded">
+        <item quantity="other">%1$s Grup Ditingkatkan</item>
+    </plurals>
     <string name="proIncreasedMessageLengthFeature">Panjang Pesan yang Ditingkatkan</string>
+    <plurals name="proLongerMessagesSent">
+        <item quantity="other">%1$s Pesan Lebih Panjang Terkirim</item>
+    </plurals>
+    <plurals name="proPinnedConversations">
+        <item quantity="other">%1$s Percakapan yang Disematkan</item>
+    </plurals>
     <string name="profile">Profil</string>
     <string name="profileDisplayPicture">Tampilan Gambar</string>
     <string name="profileDisplayPictureRemoveError">Gagal menghapus gambar profil.</string>
@@ -753,6 +853,9 @@
     <string name="profileDisplayPictureSizeError">Silakan pilih berkas yang lebih kecil.</string>
     <string name="profileErrorUpdate">Gagal memperbarui profil.</string>
     <string name="promote">Promosikan</string>
+    <plurals name="promoteMember">
+        <item quantity="other">Promosikan Anggota</item>
+    </plurals>
     <plurals name="promotionFailed">
         <item quantity="other">Promosi Gagal</item>
     </plurals>
@@ -777,7 +880,9 @@
     <string name="recommended">Direkomendasikan</string>
     <string name="recoveryPasswordBannerDescription">Simpan kata sandi pemulihan Anda untuk memastikan Anda tidak kehilangan akses ke akun Anda.</string>
     <string name="recoveryPasswordBannerTitle">Simpan kata sandi pemulihan Anda</string>
+    <string name="recoveryPasswordDescription">Gunakan kata sandi pemulihan Anda untuk memuat akun Anda di perangkat baru..\n\nAkun Anda tidak dapat dipulihkan tanpa kata sandi pemulihan Anda. Pastikan kata sandi tersebut disimpan di tempat yang aman dan terjamin — dan <b>jangan bagikan dengan siapa pun</b>.</string>
     <string name="recoveryPasswordEnter">Masukkan kata sandi pemulihan Anda</string>
+    <string name="recoveryPasswordErrorLoad">Terjadi kesalahan saat mencoba memuat kata sandi pemulihan Anda..\n\nSilakan ekspor catatan Anda, lalu unggah berkas tersebut melalui Layanan Bantuan Session untuk membantu menyelesaikan masalah ini.</string>
     <string name="recoveryPasswordErrorMessageGeneric">Silakan periksa kata sandi pemulihan Anda dan coba lagi.</string>
     <string name="recoveryPasswordErrorMessageIncorrect">Beberapa kata dalam Kata Sandi Pemulihan Anda salah. Silakan periksa dan coba lagi.</string>
     <string name="recoveryPasswordErrorMessageShort">Kata Sandi Pemulihan yang Anda masukkan tidak cukup panjang. Silakan periksa dan coba lagi.</string>
@@ -785,16 +890,45 @@
     <string name="recoveryPasswordExplanation">Untuk memuat akun Anda, masukkan kata sandi pemulihan Anda.</string>
     <string name="recoveryPasswordHidePermanently">Sembunyikan Kata Sandi Pemulihan Secara Permanen</string>
     <string name="recoveryPasswordHidePermanentlyDescription1">Tanpa kata sandi pemulihan, Anda tidak dapat memuat akun Anda di perangkat baru. \n\nKami sangat menyarankan Anda menyimpan kata sandi pemulihan Anda di tempat yang aman dan terlindungi sebelum melanjutkan.</string>
+    <string name="recoveryPasswordHidePermanentlyDescription2">Apakah Anda yakin ingin menyembunyikan kata sandi pemulihan Anda secara permanen di perangkat ini??\n\nIni tidak dapat dibatalkan.</string>
     <string name="recoveryPasswordHideRecoveryPassword">Sembunyikan Kata Sandi Pemulihan</string>
     <string name="recoveryPasswordHideRecoveryPasswordDescription">Sembunyikan kata sandi Pemulihan Anda secara permanen di perangkat ini.</string>
     <string name="recoveryPasswordRestoreDescription">Masukkan kata sandi pemulihan Anda untuk memuat akun Anda. Jika Anda belum menyimpannya, Anda dapat menemukannya di pengaturan aplikasi Anda.</string>
     <string name="recoveryPasswordWarningSendDescription">Ini adalah kata sandi pemulihan Anda. Jika Anda mengirimkannya ke seseorang, mereka akan memiliki akses penuh ke akun Anda.</string>
     <string name="recreateGroup">Buat Ulang Grup</string>
     <string name="redo">mengulang</string>
+    <string name="remainingCharactersOverTooltip">Kurangi panjang pesan anda sebanyak {count} karakter</string>
+    <plurals name="remainingCharactersTooltip">
+        <item quantity="other">%1$d karakter tersisa</item>
+    </plurals>
     <string name="remove">Hapus</string>
+    <plurals name="removeMember">
+        <item quantity="other">Hapus Anggota</item>
+    </plurals>
+    <plurals name="removeMemberLowercase">
+        <item quantity="other">Hapus anggota</item>
+    </plurals>
+    <plurals name="removeMemberMessages">
+        <item quantity="other">Hapus anggota dan pesan mereka</item>
+    </plurals>
     <string name="removePasswordFail">Gagal menghapus kata sandi</string>
+    <plurals name="removingMember">
+        <item quantity="other">Menghapus anggota</item>
+    </plurals>
     <string name="reply">Balas</string>
     <string name="resend">Kirim ulang</string>
+    <plurals name="resendInvite">
+        <item quantity="other">Kirim Ulang Undangan</item>
+    </plurals>
+    <plurals name="resendPromotion">
+        <item quantity="other">Kirim Ulang Promosi</item>
+    </plurals>
+    <plurals name="resendingInvite">
+        <item quantity="other">Mengirim ulang undangan</item>
+    </plurals>
+    <plurals name="resendingPromotion">
+        <item quantity="other">Mengirim ulang promosi</item>
+    </plurals>
     <string name="resolving">Memuat informasi negara...</string>
     <string name="restart">Muat Ulang</string>
     <string name="resync">Sinkronkan Ulang</string>
@@ -826,6 +960,9 @@
     <string name="sending">Mengirim</string>
     <string name="sendingCallOffer">Mengirim Penawaran Panggilan</string>
     <string name="sendingConnectionCandidates">Mengirim Kandidat Sambungan</string>
+    <plurals name="sendingPromotion">
+        <item quantity="other">Mengirim Promosi</item>
+    </plurals>
     <string name="sent">Terkirim:</string>
     <string name="sessionAppearance">Tampilan</string>
     <string name="sessionClearData">Hapus Data</string>
@@ -834,7 +971,15 @@
     <string name="sessionInviteAFriend">Undang Teman</string>
     <string name="sessionMessageRequests">Permintaan Pesan</string>
     <string name="sessionNetworkCurrentPrice">Harga SESH saat ini</string>
+    <string name="sessionNetworkDescription">Pesan dikirim menggunakan Session Network. Jaringan ini terdiri dari sejumlah node yang diberi imbalan dengan Session Token, yang menjaga Session tetap terpusat dan aman. <font color="0"><b>Pelajari Lebih Lanjut</b> {icon}</font></string>
+    <string name="sessionNetworkLearnAboutStaking">Pelajari Tentang Investasi</string>
+    <string name="sessionNetworkMarketCap">Nilai Pasar</string>
+    <string name="sessionNetworkNodesSecuring">Node Session mengamankan <font color="0">pesan Anda</font></string>
+    <string name="sessionNetworkNodesSwarm">Node Session di <font color="0">kelompok Anda</font></string>
+    <string name="sessionNetworkNotificationLive">Session Token sudah aktif! Jelajahi bagian Session Network baru di Pengaturan untuk mempelajari bagaimana Session Token mendukung Session.</string>
     <string name="sessionNetworkSecuredBy">Jaringan aman oleh</string>
+    <string name="sessionNetworkTokenDescription">Saat Anda berinvestasi Session Token untuk mengamankan jaringan, Anda akan mendapatkan imbalan dalam bentuk SESH dari Staking Reward Pool.</string>
+    <string name="sessionNew"><font color="0"><b>•</b> Baru</font></string>
     <string name="sessionNotifications">Notifikasi</string>
     <string name="sessionPermissions">Izin</string>
     <string name="sessionPrivacy">Privasi</string>
@@ -842,8 +987,10 @@
     <string name="sessionSettings">Pengaturan</string>
     <string name="set">Atur</string>
     <string name="setCommunityDisplayPicture">Atur Tampilan Gambar Komunitas</string>
+    <string name="settingsCannotChangeDesktop">Tidak Dapat Memperbarui Pengaturan</string>
     <string name="settingsRestartDescription">Anda harus memulai ulang Session untuk menerapkan setelan baru.</string>
     <string name="settingsScreenSecurityDesktop">Keamanan Layar</string>
+    <string name="settingsStartCategoryDesktop">Memulai</string>
     <string name="share">Bagikan</string>
     <string name="shareAccountIdDescription">Undang teman Anda untuk mengobrol dengan Anda di Session dengan membagikan ID Akun Anda kepada mereka.</string>
     <string name="shareAccountIdDescriptionCopied">Bagikan dengan teman Anda di mana pun Anda biasa berbicara dengan mereka — lalu pindahkan percakapan ke sini.</string>
@@ -854,6 +1001,7 @@
     <string name="showAll">Tampilkan Semua</string>
     <string name="showLess">Tampilkan Sedikit</string>
     <string name="showNoteToSelf">Lihat Catatan Pribadi</string>
+    <string name="showNoteToSelfDescription">Apakah Anda yakin ingin menampilkan <b>Catatan Pribadi</b> dalam daftar percakapan?</string>
     <string name="stickers">Stiker</string>
     <string name="supportGoTo">Cek halaman bantuan</string>
     <string name="systemInformationDesktop">Informasi Sistem: {information}</string>
@@ -880,6 +1028,8 @@
     <string name="updateReleaseNotes">Lihat Catatan Rilis</string>
     <string name="updateSession">Pembaruan Session</string>
     <string name="updateVersion">Versi {version}</string>
+    <string name="updated">Terakhir diperbarui {relative_time} yang lalu</string>
+    <string name="upgradeTo">Upgrade ke</string>
     <string name="uploading">Mengunggah</string>
     <string name="urlCopy">Salin URL</string>
     <string name="urlOpen">Buka URL</string>
