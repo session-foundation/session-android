@@ -137,6 +137,37 @@ class HomePromptArbiterTest {
     }
 
     @Test
+    fun `an unconfirmed status does not hold the visit when both CTAs were closed this cycle`() = runTest {
+        val fixture = Fixture(
+            status = ProStatus.Active.FromLocalState,
+            refreshState = State.Loading,
+            configSaysCTACouldFire = true,
+            hasSeenExpiring = true,
+            hasSeenExpired = true,
+            announcementDue = true,
+        )
+
+        assertEquals(Decision.ShowAnnouncement, fixture.startVisit())
+    }
+
+    @Test
+    fun `an unconfirmed status still holds the visit while one CTA it could bring is not closed`() = runTest {
+        val fixture = Fixture(
+            status = ProStatus.Active.FromLocalState,
+            refreshState = State.Loading,
+            configSaysCTACouldFire = true,
+            hasSeenExpiring = true,
+            announcementDue = true,
+            reviewDue = true,
+        )
+
+        assertNull(fixture.startVisit())
+        fixture.arbiter.requestReviewIfDue()
+
+        fixture.verifyReviewRequested(never())
+    }
+
+    @Test
     fun `a Pro CTA confirmed later on the visit takes it`() = runTest {
         val fixture = Fixture(
             status = expiringIn(3.days),
@@ -264,13 +295,14 @@ class HomePromptArbiterTest {
         var announcementDue: Boolean = false,
         var donationDue: Boolean = false,
         var reviewDue: Boolean = false,
+        private var hasSeenExpiring: Boolean = false,
+        private var hasSeenExpired: Boolean = false,
     ) {
-        private var hasSeenExpiring = false
-        private var hasSeenExpired = false
-
         private val proStatusManager = mock<ProStatusManager> {
             on { isPostPro() } doAnswer { postPro }
-            on { couldHomeCTAFireFromConfig() } doAnswer { configSaysCTACouldFire }
+            on { homeCTAsConfigCouldFire() } doAnswer {
+                if (configSaysCTACouldFire) ProExpiryCTAManager.Kind.entries.toSet() else emptySet()
+            }
         }
 
         private val prefs = mock<TextSecurePreferences> {

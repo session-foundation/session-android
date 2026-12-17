@@ -11,6 +11,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.session.libsession.network.SnodeClock
 import org.session.libsession.utilities.TextSecurePreferences
+import org.thoughtcrime.securesms.pro.ProExpiryCTAManager.Kind
 import org.thoughtcrime.securesms.pro.subscription.ProSubscriptionDuration
 import org.thoughtcrime.securesms.util.InMemoryPreferenceStorage
 import org.thoughtcrime.securesms.util.MockLoggingRule
@@ -95,9 +96,45 @@ class ProExpiryCTAManagerTest {
         assertEquals(true to true, fixture.latches())
     }
 
+    @Test
+    fun `no CTA is pending when every CTA config could bring was closed this cycle`() {
+        val fixture = Fixture(seenExpiring = true, seenExpired = true, configCTAs = Kind.entries.toSet())
+
+        assertEquals(false, fixture.couldCTABecomeDue())
+    }
+
+    @Test
+    fun `a CTA is pending while one that config could bring is not closed`() {
+        val fixture = Fixture(seenExpiring = true, configCTAs = Kind.entries.toSet())
+
+        assertEquals(true, fixture.couldCTABecomeDue())
+    }
+
+    @Test
+    fun `a closed Expired CTA is not pending when config could bring only that one`() {
+        val fixture = Fixture(seenExpired = true, configCTAs = setOf(Kind.EXPIRED))
+
+        assertEquals(false, fixture.couldCTABecomeDue())
+    }
+
+    @Test
+    fun `a closed Expiring CTA is not pending when config could bring only that one`() {
+        val fixture = Fixture(seenExpiring = true, configCTAs = setOf(Kind.EXPIRING))
+
+        assertEquals(false, fixture.couldCTABecomeDue())
+    }
+
+    @Test
+    fun `nothing is pending once the status is confirmed`() {
+        val fixture = Fixture(configCTAs = Kind.entries.toSet())
+
+        assertEquals(false, fixture.couldCTABecomeDue(refreshState = State.Success(Unit)))
+    }
+
     private class Fixture(
         var seenExpiring: Boolean = false,
         var seenExpired: Boolean = false,
+        configCTAs: Set<Kind> = emptySet(),
     ) {
         private val prefs = mock<TextSecurePreferences> {
             on { hasSeenProExpiring() } doAnswer { seenExpiring }
@@ -112,7 +149,17 @@ class ProExpiryCTAManagerTest {
             on { currentTime() } doReturn PRO_NOW
         }
 
-        val manager = ProExpiryCTAManager(mock(), prefs, InMemoryPreferenceStorage(), snodeClock)
+        private val proStatusManager = mock<ProStatusManager> {
+            on { isPostPro() } doReturn true
+            on { homeCTAsConfigCouldFire() } doReturn configCTAs
+        }
+
+        val manager = ProExpiryCTAManager(proStatusManager, prefs, InMemoryPreferenceStorage(), snodeClock)
+
+        fun couldCTABecomeDue(refreshState: State<Unit> = State.Loading) = manager.couldCTABecomeDue(
+            ProDataState(type = ProStatus.Active.FromLocalState, showProBadge = false, refreshState = refreshState),
+            PRO_NOW,
+        )
 
         fun latches() = seenExpiring to seenExpired
 

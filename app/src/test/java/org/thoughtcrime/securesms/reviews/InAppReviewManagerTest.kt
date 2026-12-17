@@ -195,6 +195,22 @@ class InAppReviewManagerTest {
     }
 
     @Test
+    fun `an unconfirmed Pro status does not hold back the review once both Pro CTAs were closed`() = runTest {
+        val ctaManager = proExpiryCTAManager(
+            status = ProStatus.Active.FromLocalState,
+            refreshState = State.Loading,
+            configSaysCTACouldFire = true,
+            seenBoth = true,
+        )
+        val fixture = Fixture(proExpiryCTAManager = ctaManager)
+
+        fixture.manager.requestReviewIfDue()
+
+        verifyBlocking(fixture.storeReviewManager, times(1)) { requestReviewFlow() }
+        assertEquals(REQUESTED, fixture.storedState)
+    }
+
+    @Test
     fun `a confirmed Pro status with no Pro CTA due does not hold back the review`() = runTest {
         // Config still says a CTA could fire, but the confirmed status settles that none will.
         val ctaManager = proExpiryCTAManager(status = expiringIn(30.days), configSaysCTACouldFire = true)
@@ -483,16 +499,18 @@ private fun proExpiryCTAManager(
     refreshState: State<Unit> = State.Success(Unit),
     configSaysCTACouldFire: Boolean = false,
     postPro: Boolean = true,
+    seenBoth: Boolean = false,
 ): ProExpiryCTAManager {
     val proStatusManager = mock<ProStatusManager> {
         on { proDataState } doReturn MutableStateFlow(
             ProDataState(type = status, showProBadge = false, refreshState = refreshState)
         )
         on { isPostPro() } doReturn postPro
-        on { couldHomeCTAFireFromConfig() } doReturn configSaysCTACouldFire
+        on { homeCTAsConfigCouldFire() } doReturn
+                if (configSaysCTACouldFire) ProExpiryCTAManager.Kind.entries.toSet() else emptySet()
     }
-    var hasSeenExpiring = false
-    var hasSeenExpired = false
+    var hasSeenExpiring = seenBoth
+    var hasSeenExpired = seenBoth
     val prefs = mock<TextSecurePreferences> {
         on { hasSeenProExpiring() } doAnswer { hasSeenExpiring }
         on { setHasSeenProExpiring() } doAnswer { hasSeenExpiring = true; Unit }

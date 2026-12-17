@@ -698,10 +698,10 @@ class ProStatusManager @Inject constructor(
         emit("App starting up — $reason")
     }
 
-    private fun startupFetchReasonFromConfig(now: Instant): String? {
-        // All four read under ONE config lock — the gate's inputs are cheap individually but the lock is
-        // not, so this deliberately does not read the proof in a second pass.
-        val inputs = configFactory.get().withUserConfigs { configs ->
+    // All four are read under ONE config lock — the gate's inputs are cheap individually but the lock is
+    // not, so this deliberately does not read the proof in a second pass.
+    private fun readStartupGateInputs(): StartupGateInputs =
+        configFactory.get().withUserConfigs { configs ->
             StartupGateInputs(
                 renewalDue = configs.userProfile.getProAccessExpiry()?.let(Instant::ofEpochSecond),
                 autoRenewing = configs.userProfile.getProAutoRenewing(),
@@ -710,6 +710,8 @@ class ProStatusManager @Inject constructor(
             )
         }
 
+    private fun startupFetchReasonFromConfig(now: Instant): String? {
+        val inputs = readStartupGateInputs()
         return startupFetchReason(
             renewalDue = inputs.renewalDue,
             autoRenewing = inputs.autoRenewing,
@@ -720,12 +722,20 @@ class ProStatusManager @Inject constructor(
     }
 
     /**
-     * Returns whether synced config says one of Home's Pro CTAs could fire once the status is
-     * confirmed, by the same test the startup gate uses to decide whether a cold start needs a fetch.
-     * It takes the config lock, so call it off the main thread.
+     * Returns the Home Pro CTAs that synced config says could fire once the status is confirmed, by
+     * the same test the startup gate uses to decide whether a cold start needs a fetch. It takes the
+     * config lock, so call it off the main thread.
      */
-    fun couldHomeCTAFireFromConfig(): Boolean =
-        startupFetchReasonFromConfig(snodeClock.currentTime()) != null
+    fun homeCTAsConfigCouldFire(): Set<ProExpiryCTAManager.Kind> {
+        val inputs = readStartupGateInputs()
+        return homeCTAsFromConfig(
+            renewalDue = inputs.renewalDue,
+            autoRenewing = inputs.autoRenewing,
+            grace = inputs.grace,
+            now = snodeClock.currentTime(),
+            hasProof = inputs.hasProof,
+        )
+    }
 
     /**
      * Drives proof acquisition and renewal off libsession's `pro_renewal_target`.
@@ -1505,6 +1515,31 @@ class ProStatusManager @Inject constructor(
                     "not auto-renewing and expired within ${ProRefreshWindows.EXPIRED_CTA}; confirming before the Expired CTA"
 
                 else -> null
+            }
+        }
+
+        /**
+         * Returns which of Home's Pro CTAs could follow from the config state that [startupFetchReason]
+         * judges, or an empty set when it would not fetch for it.
+         *
+         * Config tells the two CTAs apart only for a plan that does not auto-renew and has a known
+         * payment date: before that date only the Expiring CTA can follow, and from it only the Expired
+         * CTA. With no payment date, or while the plan auto-renews past its payment date (in grace, or
+         * after a failed renewal), the confirmed status could call for either.
+         */
+        internal fun homeCTAsFromConfig(
+            renewalDue: Instant?,
+            autoRenewing: Boolean,
+            grace: Duration,
+            now: Instant,
+            hasProof: Boolean,
+        ): Set<ProExpiryCTAManager.Kind> {
+            if (startupFetchReason(renewalDue, autoRenewing, grace, now, hasProof) == null) return emptySet()
+            if (renewalDue == null || autoRenewing) return ProExpiryCTAManager.Kind.entries.toSet()
+            return if (now.isBefore(renewalDue)) {
+                setOf(ProExpiryCTAManager.Kind.EXPIRING)
+            } else {
+                setOf(ProExpiryCTAManager.Kind.EXPIRED)
             }
         }
 

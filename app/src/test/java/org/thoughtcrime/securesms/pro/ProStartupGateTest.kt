@@ -3,6 +3,9 @@ package org.thoughtcrime.securesms.pro
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.Assert.assertEquals
+import org.thoughtcrime.securesms.pro.ProExpiryCTAManager.Kind
+import org.thoughtcrime.securesms.pro.ProStatusManager.Companion.homeCTAsFromConfig
 import org.thoughtcrime.securesms.pro.ProStatusManager.Companion.startupFetchReason
 import java.time.Duration
 import java.time.Instant
@@ -144,5 +147,31 @@ class ProStartupGateTest {
         // non-zero grace on this path only ever fires on a fixture.
         assertNull(startupFetchReason(daysAgo(31), autoRenewing = false, grace = grace, now = now, hasProof = false))
         assertNotNull(startupFetchReason(inDays(3), autoRenewing = false, grace = grace, now = now, hasProof = false))
+    }
+
+    // --- which CTA config says could follow ---------------------------------------------------
+
+    @Test
+    fun `a non-renewing plan before its payment date could bring only the Expiring CTA`() {
+        assertEquals(setOf(Kind.EXPIRING), homeCTAsFromConfig(inDays(3), autoRenewing = false, grace = noGrace, now = now, hasProof = true))
+    }
+
+    @Test
+    fun `a non-renewing plan past its payment date could bring only the Expired CTA`() {
+        assertEquals(setOf(Kind.EXPIRED), homeCTAsFromConfig(daysAgo(5), autoRenewing = false, grace = noGrace, now = now, hasProof = false))
+    }
+
+    @Test
+    fun `an auto-renewing plan past its payment date or a proof without a date could bring either CTA`() {
+        val either = setOf(Kind.EXPIRING, Kind.EXPIRED)
+        assertEquals(either, homeCTAsFromConfig(daysAgo(2), autoRenewing = true, grace = grace, now = now, hasProof = true))
+        assertEquals(either, homeCTAsFromConfig(null, autoRenewing = false, grace = noGrace, now = now, hasProof = true))
+    }
+
+    @Test
+    fun `config that the startup gate does not fetch for could bring no CTA`() {
+        assertEquals(emptySet<Kind>(), homeCTAsFromConfig(inDays(20), autoRenewing = true, grace = grace, now = now, hasProof = true))
+        assertEquals(emptySet<Kind>(), homeCTAsFromConfig(daysAgo(31), autoRenewing = false, grace = noGrace, now = now, hasProof = false))
+        assertEquals(emptySet<Kind>(), homeCTAsFromConfig(null, autoRenewing = false, grace = noGrace, now = now, hasProof = false))
     }
 }

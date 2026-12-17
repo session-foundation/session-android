@@ -39,6 +39,9 @@ class ProExpiryCTAManager @Inject constructor(
         data object Expired : CTA
     }
 
+    /** Names the two CTAs without the details a due one carries. */
+    enum class Kind { EXPIRING, EXPIRED }
+
     /**
      * The device clock that times the gap after a CTA was closed. The gap is measured on the same
      * clock as the gaps after the other prompts on Home.
@@ -165,14 +168,21 @@ class ProExpiryCTAManager @Inject constructor(
     /**
      * Returns whether a CTA that is not due now could still become due in this process, once the
      * status in [subscription] is confirmed. That is the case while Pro is on, the status is
-     * unconfirmed, and either the unconfirmed status already calls for a CTA at [now] or config says
-     * one could fire, by the startup gate's test. When Pro is off no status is fetched, so this is
-     * always false. It may read config under its lock, so call it off the main thread.
+     * unconfirmed, and either the unconfirmed status already calls for a CTA at [now] or config says a
+     * CTA could fire, by the startup gate's test, that has not been closed this cycle. When Pro is off
+     * no status is fetched, so this is always false. It may read config under its lock, so call it off
+     * the main thread.
      */
-    fun couldCTABecomeDue(subscription: ProDataState, now: Instant): Boolean =
-        proStatusManager.isPostPro() &&
-                subscription.refreshState !is State.Success &&
-                (ctaForStatus(subscription.type, now) != null || proStatusManager.couldHomeCTAFireFromConfig())
+    fun couldCTABecomeDue(subscription: ProDataState, now: Instant): Boolean {
+        if (!proStatusManager.isPostPro() || subscription.refreshState is State.Success) return false
+        if (ctaForStatus(subscription.type, now) != null) return true
+        return proStatusManager.homeCTAsConfigCouldFire().any { !hasSeen(it) }
+    }
+
+    private fun hasSeen(kind: Kind): Boolean = when (kind) {
+        Kind.EXPIRING -> prefs.hasSeenProExpiring()
+        Kind.EXPIRED -> prefs.hasSeenProExpired()
+    }
 
     private fun wasCTAClosedWithin(duration: Duration): Boolean {
         val closedAt = prefStorage[CLOSED_AT]
