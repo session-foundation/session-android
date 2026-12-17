@@ -43,24 +43,6 @@ local ci_dep_mirror(want_mirror) = (if want_mirror then ' -DLOCAL_MIRROR=https:/
       }
     ],
   },
-  // Validate build artifact was created by the direct branch push (PRs only)
-  {
-    kind: 'pipeline',
-    type: 'docker',
-    name: 'Check Build Artifact Existence',
-    platform: { arch: 'amd64' },
-    trigger: { event: { exclude: [ 'push' ] } },
-    steps: [
-      {
-        name: 'Poll for build artifact existence',
-        image: docker_base + 'android',
-        pull: 'always',
-        commands: [
-          './scripts/drone-upload-exists.sh'
-        ]
-      }
-    ]
-  },
   // Debug APK build (non-PRs only)
   {
     kind: 'pipeline',

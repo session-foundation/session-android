@@ -164,6 +164,3 @@ python3 scripts/_keyring.py set play-service-account < service-account.json
 - **`drone-static-upload.sh`** — packages the universal APK into a
   `session-android-<tag-or-datetime-commit>-universal.tar.xz` and SFTP-uploads it
   to `oxen.rocks` (needs `SSH_KEY` in the environment).
-- **`drone-upload-exists.sh`** — for a PR build, polls `oxen.rocks` for up to 30
-  minutes for an already-uploaded artifact matching the PR's fork/branch, so CI
-  can skip a redundant rebuild. Exits 0 if found.
