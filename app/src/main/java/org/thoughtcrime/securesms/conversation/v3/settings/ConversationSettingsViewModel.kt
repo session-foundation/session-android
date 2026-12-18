@@ -1,5 +1,12 @@
 package org.thoughtcrime.securesms.conversation.v3.settings
 
+import org.thoughtcrime.securesms.groups.groupCapacityLevel
+import org.thoughtcrime.securesms.groups.GroupCapacityLevel
+import org.thoughtcrime.securesms.groups.LargerGroupsCTAState
+import org.thoughtcrime.securesms.groups.GroupMemberLimits
+import org.thoughtcrime.securesms.groups.GroupAdminProofRefresher
+import org.thoughtcrime.securesms.groups.GroupProRow
+import org.thoughtcrime.securesms.groups.groupProRow
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -28,6 +35,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import network.loki.messenger.R
+import network.loki.messenger.libsession_util.util.GroupMemberLimit
 import network.loki.messenger.libsession_util.PRIORITY_HIDDEN
 import network.loki.messenger.libsession_util.PRIORITY_VISIBLE
 import network.loki.messenger.libsession_util.util.ExpiryMode
@@ -37,8 +45,10 @@ import org.session.libsession.messaging.open_groups.GroupMemberRole
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.ExpirationUtil
+import org.session.libsession.utilities.StringSubstitutionConstants.COUNT_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.COMMUNITY_NAME_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.GROUP_NAME_KEY
+import org.session.libsession.utilities.StringSubstitutionConstants.LIMIT_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.NAME_KEY
 import org.session.libsession.utilities.StringSubstitutionConstants.TIME_KEY
 import org.session.libsession.utilities.getGroup
@@ -87,6 +97,8 @@ class ConversationSettingsViewModel @AssistedInject constructor(
     private val openGroupManager: OpenGroupManager,
     private val recipientRepository: RecipientRepository,
     private val proStatusManager: ProStatusManager,
+    private val groupMemberLimits: GroupMemberLimits,
+    private val groupAdminProofRefresher: GroupAdminProofRefresher,
 ) : ViewModel() {
 
     private val threadId by lazy {
@@ -245,17 +257,100 @@ class ConversationSettingsViewModel @AssistedInject constructor(
     }
 
     // Groups
-    private val optionGroupMembers: OptionsItem by lazy{
-        OptionsItem(
+    private fun optionGroupMembers(memberLimit: GroupMemberLimit?): OptionsItem {
+        return OptionsItem(
             name = context.getString(R.string.groupMembers),
             icon = R.drawable.ic_users_round,
             qaTag = R.string.qa_conversation_settings_group_members,
+            subtitle = memberLimit?.let {
+                Phrase.from(context, R.string.groupMemberCount)
+                    .put(COUNT_KEY, it.count)
+                    .put(LIMIT_KEY, it.limit)
+                    .format()
+                    .toString()
+            },
+            subtitleQaTag = memberLimit?.let { R.string.qa_group_member_count },
+            memberLimit = memberLimit,
             onClick = {
                 (address as? Address.Group)?.let {
                     navigateTo(ConversationV3Destination.RouteGroupMembers(it))
                 }
             }
         )
+    }
+
+    private fun optionGroupPro(row: GroupProRow, limit: Int): OptionsItem? {
+        val onClick: () -> Unit = when (row) {
+            GroupProRow.HIDDEN -> return null
+            GroupProRow.UPGRADE -> {
+                { _dialogState.update { it.copy(upgradeGroupConfirmation = groupMemberLimits.proLimit) } }
+            }
+            GroupProRow.UPGRADE_LOADING -> {
+                {
+                    // The row isn't rebuilt when our proof lands, so the tap checks again.
+                    if (groupMemberLimits.hasProofForGroups()) {
+                        _dialogState.update { it.copy(upgradeGroupConfirmation = groupMemberLimits.proLimit) }
+                    } else {
+                        Toast.makeText(context, R.string.checkingProStatusContinue, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            GroupProRow.OFFER_PRO -> {
+                {
+                    _dialogState.update {
+                        it.copy(largerGroupsCTA = LargerGroupsCTAState(expired = groupMemberLimits.planExpired, limit = limit))
+                    }
+                }
+            }
+            GroupProRow.REMOVE_PRO -> {
+                { _dialogState.update { it.copy(removeGroupProConfirmation = groupMemberLimits.standardLimit) } }
+            }
+            GroupProRow.ASK_ADMIN -> {
+                { _dialogState.update { it.copy(askAdminToUpgradeGroup = true) } }
+            }
+        }
+
+        // Remove Pro has its own icon so that the PRO badge is never shown in red.
+        val removesPro = row == GroupProRow.REMOVE_PRO
+        return OptionsItem(
+            name = context.getString(if (removesPro) R.string.proGroupRemove else R.string.proGroupUpgrade),
+            icon = if (removesPro) R.drawable.ic_circle_x_custom else R.drawable.ic_pro_badge,
+            proBadgeIcon = !removesPro,
+            qaTag = when (row) {
+                GroupProRow.REMOVE_PRO -> R.string.qa_remove_group_pro_menu_option
+                GroupProRow.ASK_ADMIN -> R.string.qa_request_group_upgrade_menu_option
+                else -> R.string.qa_upgrade_group_menu_option
+            },
+            color = if (removesPro) OptionColor.DANGER else OptionColor.ACCENT,
+            onClick = onClick,
+        )
+    }
+
+    // The group's settings show the PRO badge, and the row changes, once the new proof reaches them.
+    private fun upgradeGroup() {
+        _dialogState.update { it.copy(upgradeGroupConfirmation = null) }
+        val groupId = (address as? Address.Group)?.accountId ?: return
+        viewModelScope.launch {
+            val upgraded = withContext(Dispatchers.Default) { groupAdminProofRefresher.upgradeGroup(groupId) }
+            if (!upgraded) {
+                Toast.makeText(context, R.string.errorUnknown, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun removeGroupPro() {
+        _dialogState.update { it.copy(removeGroupProConfirmation = null) }
+        val groupId = (address as? Address.Group)?.accountId ?: return
+        viewModelScope.launch {
+            val self = withContext(Dispatchers.Default) {
+                groupAdminProofRefresher.removeOwnProof(groupId)
+                recipientRepository.getSelf()
+            }
+            // The group's Pro status doesn't change when another admin's proof keeps it Pro, so the
+            // options are rebuilt here rather than left to the next change to the group.
+            val conversation = recipient ?: return@launch
+            getStateFromRecipient(conversation, self)
+        }
     }
 
     private val optionInviteMembers: OptionsItem by lazy{
@@ -574,11 +669,28 @@ class ConversationSettingsViewModel @AssistedInject constructor(
                         mainOptions.add(optionDisappearingMessage(disappearingSubtitle))
                     }
 
+                    val memberLimit = (conversation.data as RecipientData.Group).memberLimit
+                    val groupIsPro = memberLimit?.pro == true
+                    val proRow = groupProRow(
+                        proEnabled = groupMemberLimits.proEnabled,
+                        groupIsPro = groupIsPro,
+                        isAdmin = isAdmin,
+                        ownProofStored = isAdmin && groupIsPro &&
+                                (address as? Address.Group)?.accountId?.let(groupAdminProofRefresher::holdsOwnProof) == true,
+                        hasProConfig = isAdmin && groupMemberLimits.hasProofForGroups(),
+                        planActive = groupMemberLimits.planActive,
+                        nearlyFull = memberLimit != null &&
+                                groupCapacityLevel(memberLimit.count, memberLimit.limit) != GroupCapacityLevel.NORMAL,
+                    )
+
                     mainOptions.addAll(
-                        listOf(
+                        listOfNotNull(
                             if (pinned) optionUnpin else optionPin,
                             optionNotifications(notificationIconRes, notificationSubtitle),
-                            optionGroupMembers,
+                            optionGroupMembers(memberLimit),
+                            // A member who isn't an admin sees the row under Group Members, next to
+                            // the count it is about.
+                            if (isAdmin) null else optionGroupPro(proRow, memberLimit?.limit ?: 0),
                             optionAttachments,
                         )
                     )
@@ -593,12 +705,15 @@ class ConversationSettingsViewModel @AssistedInject constructor(
                             )
                         )
 
-                        // admin options
+                        // admin options, with Upgrade Group first and Remove Pro last
+                        val groupProOption = optionGroupPro(proRow, memberLimit?.limit ?: 0)
                         adminOptions.addAll(
-                            listOf(
+                            listOfNotNull(
+                                groupProOption.takeIf { proRow != GroupProRow.REMOVE_PRO },
                                 optionManageMembers,
                                 optionManageAdmins,
-                                optionDisappearingMessage(disappearingSubtitle)
+                                optionDisappearingMessage(disappearingSubtitle),
+                                groupProOption.takeIf { proRow == GroupProRow.REMOVE_PRO },
                             )
                         )
 
@@ -703,6 +818,11 @@ class ConversationSettingsViewModel @AssistedInject constructor(
                 categories = optionData,
                 showProBadge = showProBadge,
                 proBadgeClickable = proBadgeClickable,
+                proBadgeQaTag = if (conversation.isGroupV2Recipient) {
+                    context.getString(R.string.qa_group_settings_pro_badge)
+                } else {
+                    null
+                },
                 displayAccountIdHeader = accountIdHeader,
                 qrAddress = qrAddress,
             )
@@ -1404,6 +1524,21 @@ class ConversationSettingsViewModel @AssistedInject constructor(
                 }
             }
 
+            is Commands.HideUpgradeGroupDialogs -> {
+                _dialogState.update {
+                    it.copy(
+                        upgradeGroupConfirmation = null,
+                        removeGroupProConfirmation = null,
+                        askAdminToUpgradeGroup = false,
+                        largerGroupsCTA = null,
+                    )
+                }
+            }
+
+            is Commands.ConfirmUpgradeGroup -> upgradeGroup()
+
+            is Commands.ConfirmRemoveGroupPro -> removeGroupPro()
+
             is Commands.HideProBadgeCTA -> {
                 _dialogState.update { it.copy(proBadgeCTA = null) }
             }
@@ -1542,6 +1677,9 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         object ToggleQR: Commands
 
         object ShowProBadgeCTA: Commands
+        object HideUpgradeGroupDialogs: Commands
+        object ConfirmUpgradeGroup: Commands
+        object ConfirmRemoveGroupPro: Commands
         object HideProBadgeCTA: Commands
     }
 
@@ -1563,6 +1701,7 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         val showLoading: Boolean = false,
         val showProBadge: Boolean = false,
         val proBadgeClickable: Boolean = false,
+        val proBadgeQaTag: String? = null,
         val editCommand: Commands? = null,
 
         val displayAccountIdHeader: String? = null,
@@ -1589,9 +1728,17 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         @StringRes val qaTag: Int? = null,
         val subtitle: String? = null,
         @StringRes val subtitleQaTag: Int? = null,
+        /** When set, the subtitle is the group's member count, coloured by how full the group is. */
+        val memberLimit: GroupMemberLimit? = null,
+        /** Shows [icon], the PRO badge, in its own colours rather than tinted like the text. */
+        val proBadgeIcon: Boolean = false,
+        /** The item's own colour, which a danger sub-category overrides. */
+        val color: OptionColor = OptionColor.DEFAULT,
         val enabled: Boolean = true,
         val onClick: () -> Unit
     )
+
+    enum class OptionColor { DEFAULT, ACCENT, DANGER }
 
     data class DialogsState(
         val pinCTA: PinProCTA? = null,
@@ -1599,7 +1746,13 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         val nicknameDialog: NicknameDialogData? = null,
         val groupEditDialog: GroupEditDialog? = null,
         val groupAdminClearMessagesDialog: GroupAdminClearMessageDialog? = null,
-        val proBadgeCTA: ProBadgeCTA? = null
+        val proBadgeCTA: ProBadgeCTA? = null,
+        /** The limit the group will have, while the admin is asked to confirm upgrading it. */
+        val upgradeGroupConfirmation: Int? = null,
+        /** The limit the group returns to, unless another admin's proof keeps it Pro. */
+        val removeGroupProConfirmation: Int? = null,
+        val askAdminToUpgradeGroup: Boolean = false,
+        val largerGroupsCTA: LargerGroupsCTAState? = null,
     )
 
     data class PinProCTA(

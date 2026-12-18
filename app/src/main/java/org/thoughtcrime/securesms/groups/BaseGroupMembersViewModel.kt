@@ -1,5 +1,7 @@
 package org.thoughtcrime.securesms.groups
 
+import network.loki.messenger.libsession_util.util.GroupMemberLimit
+import org.session.libsession.utilities.recipients.RecipientData
 import android.content.Context
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
@@ -81,6 +83,11 @@ abstract class BaseGroupMembersViewModel(
                     displayInfo to sortMembers(memberState, currentUserId)
                 }
             }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The group's member limit and Pro status, or null until they are known. */
+    val memberLimit: StateFlow<GroupMemberLimit?> = recipientRepository.observeRecipient(groupAddress)
+        .map { (it.data as? RecipientData.Group)?.memberLimit }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // Current group name (for header / text, if needed)
     val groupName: StateFlow<String> = groupInfo

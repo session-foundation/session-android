@@ -82,7 +82,8 @@ fun ConversationAppBar(
     onCallPressed: () -> Unit,
     onAvatarPressed: () -> Unit,
     switchConvoVersion: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onProBadgePressed: (() -> Unit)? = null,
 ) {
     Box(modifier = modifier) {
         // cross fade between the default app bar and the search bar
@@ -113,7 +114,8 @@ fun ConversationAppBar(
                                     // this badge by traversing to the *text* would pass whether or not
                                     // the badge was shown. This id addresses the badge itself, which is
                                     // the thing worth asserting.
-                                    badgeQaTag = R.string.qa_conversation_header_pro_badge
+                                    badgeQaTag = R.string.qa_conversation_header_pro_badge,
+                                    onBadgeClick = onProBadgePressed,
                                 )
 
                                 if (data.pagerData.isNotEmpty()) {

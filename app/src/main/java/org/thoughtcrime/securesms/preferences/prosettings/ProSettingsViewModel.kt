@@ -1,5 +1,6 @@
 package org.thoughtcrime.securesms.preferences.prosettings
 
+import org.thoughtcrime.securesms.groups.UpgradedGroupsCounter
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -86,6 +87,7 @@ class ProSettingsViewModel @AssistedInject constructor(
     private val configFactory: Lazy<ConfigFactoryProtocol>,
     private val storage: StorageProtocol,
     private val clock: SnodeClock,
+    private val upgradedGroupsCounter: UpgradedGroupsCounter,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -969,8 +971,12 @@ class ProSettingsViewModel @AssistedInject constructor(
                         storage.getTotalSentLongMessages()
                     }
 
+                    val upgradedGroupsDeferred = async {
+                        upgradedGroupsCounter.count()
+                    }
+
                     ProStats(
-                        groupsUpdated = 0,
+                        groupsUpdated = upgradedGroupsDeferred.await(),
                         pinnedConversations = pinsDeferred.await(),
                         proBadges = badgesDeferred.await(),
                         longMessages = longMsgDeferred.await(),

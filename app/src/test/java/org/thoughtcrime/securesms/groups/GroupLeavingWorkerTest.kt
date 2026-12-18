@@ -6,12 +6,14 @@ import androidx.work.WorkerParameters
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import network.loki.messenger.libsession_util.ReadableGroupInfoConfig
 import network.loki.messenger.libsession_util.ReadableGroupKeysConfig
 import network.loki.messenger.libsession_util.ReadableGroupMembersConfig
 import network.loki.messenger.libsession_util.ReadableUserGroupsConfig
@@ -37,6 +39,7 @@ class GroupLeavingWorkerTest {
     private val storage = mockk<Storage>(relaxed = true)
     private val configFactory = mockk<ConfigFactory>(relaxed = true)
     private val messageSender = mockk<MessageSender>()
+    private val groupAdminProofRefresher = mockk<GroupAdminProofRefresher>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -65,9 +68,13 @@ class GroupLeavingWorkerTest {
             mockk<GroupConfigs> {
                 every { groupMembers } returns mockk<ReadableGroupMembersConfig> {
                     every { all() } returns emptyList()
+                    every { needsPush() } returns false
                 }
                 every { this@mockk.groupKeys } returns mockk<ReadableGroupKeysConfig> {
                     every { keys() } returns groupKeys
+                }
+                every { groupInfo } returns mockk<ReadableGroupInfoConfig> {
+                    every { needsPush() } returns false
                 }
             },
             {},
@@ -127,6 +134,21 @@ class GroupLeavingWorkerTest {
         verify { configFactory.removeGroup(groupId) }
     }
 
+    @Test
+    fun `our Pro proof is erased before the departure is announced`() = runTest {
+        every { groupAdminProofRefresher.removeOwnProof(groupId) } returns true
+        answerSendImmediatelyWith(Result.success(Unit))
+
+        val result = worker(runAttemptCount = 0).doWork()
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        verifyOrder {
+            groupAdminProofRefresher.removeOwnProof(groupId)
+            messageSender.send(any(), any(), any())
+            configFactory.removeGroup(groupId)
+        }
+    }
+
     /** Reports the result once the worker is already waiting for it. */
     private fun TestScope.answerSendWith(result: Result<Unit>) {
         every { messageSender.send(any(), any(), any()) } answers {
@@ -157,5 +179,6 @@ class GroupLeavingWorkerTest {
         serverApiExecutor = mockk(relaxed = true),
         pushUnregisterApiFactory = mockk(relaxed = true),
         messageSender = messageSender,
+        groupAdminProofRefresher = groupAdminProofRefresher,
     )
 }

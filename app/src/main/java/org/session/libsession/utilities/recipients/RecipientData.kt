@@ -4,6 +4,7 @@ import network.loki.messenger.libsession_util.PRIORITY_VISIBLE
 import network.loki.messenger.libsession_util.util.ExpiryMode
 import network.loki.messenger.libsession_util.util.GroupInfo
 import network.loki.messenger.libsession_util.util.GroupMember
+import network.loki.messenger.libsession_util.util.GroupMemberLimit
 import network.loki.messenger.libsession_util.util.UserPic
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.session.libsession.messaging.open_groups.GroupMemberRole
@@ -187,6 +188,13 @@ sealed interface RecipientData {
         val description: String?,
         override val firstMember: Recipient?, // Used primarily to assemble the profile picture for the group.
         override val secondMember: Recipient?, // Used primarily to assemble the profile picture for the group.
+        /**
+         * The group's size, member limit and Pro status as libsession works them out, or null if
+         * they couldn't be read.
+         */
+        val memberLimit: GroupMemberLimit? = null,
+        /** Set while the group is Pro and Session Pro is enabled, so the group shows the PRO badge. */
+        override val proData: ProData? = null,
     ) : RecipientData, GroupLike {
         val approved: Boolean get() = !groupInfo.invited
         override val priority: Long get() = groupInfo.priority
@@ -194,7 +202,6 @@ sealed interface RecipientData {
         val kicked: Boolean get() = groupInfo.kicked
         val destroyed: Boolean get() = groupInfo.destroyed
         val shouldPoll: Boolean get() = groupInfo.shouldPoll
-        override val proData: ProData? get() = null //todo LARGE GROUP hiding group pro status until we enable large groups
         val joinedAt: Instant get() = Instant.ofEpochSecond(groupInfo.joinedAtSecs)
 
         override val profileUpdatedAt: Instant?
@@ -208,8 +215,7 @@ sealed interface RecipientData {
             return hasAdmin(user)
         }
 
-        //todo LARGE GROUP hiding group pro status until we enable large groups
-        override fun setProData(proData: ProData): Group = this //copy(proData = proData)
+        override fun setProData(proData: ProData): Group = copy(proData = proData)
     }
 
     data class LegacyGroup(

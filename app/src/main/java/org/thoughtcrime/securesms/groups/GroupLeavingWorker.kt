@@ -47,6 +47,7 @@ class GroupLeavingWorker @AssistedInject constructor(
     private val serverApiExecutor: ServerApiExecutor,
     private val pushUnregisterApiFactory: PushUnregisterApi.Factory,
     private val messageSender: MessageSender,
+    private val groupAdminProofRefresher: GroupAdminProofRefresher,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val groupId = requireNotNull(inputData.getString(KEY_GROUP_ID)) {
@@ -99,6 +100,13 @@ class GroupLeavingWorker @AssistedInject constructor(
 
             try {
                 if (group?.destroyed != true) {
+                    // Our Pro proof tells the group's members that we have Pro, so it goes before
+                    // we do. Our copy of the configs is removed below, so the erase must be pushed
+                    // first; if it can't be, leaving still goes ahead.
+                    if (group?.kicked != true && groupAdminProofRefresher.removeOwnProof(groupId)) {
+                        configFactory.waitUntilGroupConfigsPushed(groupId)
+                    }
+
                     // Only send the left/left notification group message when we are not kicked and we are not the only admin (only admin has a special treatment)
                     val (weAreTheOnlyAdmin, weHoldTheGroupKeys) = configFactory.withGroupConfigs(groupId) { config ->
                         val allMembers = config.groupMembers.all()

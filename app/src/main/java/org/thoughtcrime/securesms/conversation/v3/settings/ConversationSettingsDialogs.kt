@@ -1,5 +1,11 @@
 package org.thoughtcrime.securesms.conversation.v3.settings
 
+import org.thoughtcrime.securesms.ui.LargerGroupsProCTA
+import org.thoughtcrime.securesms.groups.compose.UpgradeGroupConfirmation
+import org.thoughtcrime.securesms.groups.compose.RemoveGroupProConfirmation
+import org.thoughtcrime.securesms.ui.SimpleSessionProCTA
+import org.session.libsession.utilities.StringSubstitutionConstants.LIMIT_KEY
+import network.loki.messenger.libsession_util.protocol.SessionProtocol
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -255,31 +261,74 @@ fun ConversationSettingsDialogs(
         }
 
         is ConversationSettingsViewModel.ProBadgeCTA.Group -> {
-            SessionProCTA(
-                title = stringResource(R.string.proGroupActivated),
-                badgeAtStart = true,
-                textContent = {
-                    AnnotatedTextWithIcon(
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        text = stringResource(R.string.proGroupActivatedDescription),
-                        iconRes = R.drawable.ic_pro_badge,
-                        iconSize = 40.sp to 18.sp,
-                        style = LocalType.current.large,
-                        textQaTag = stringResource(R.string.qa_cta_body)
-                    )
-                },
-                content = { CTAImage(heroImage = R.drawable.cta_hero_group) },
-                positiveButtonText = null,
-                negativeButtonText = stringResource(R.string.close),
-                onCancel = {
-                    sendCommand(HideProBadgeCTA)
-                }
-            )
+            GroupActivatedProCTA(onDismissRequest = { sendCommand(HideProBadgeCTA) })
         }
 
         else -> {}
     }
+
+    dialogsState.upgradeGroupConfirmation?.let { limit ->
+        UpgradeGroupConfirmation(
+            limit = limit,
+            onConfirm = { sendCommand(ConversationSettingsViewModel.Commands.ConfirmUpgradeGroup) },
+            onDismiss = { sendCommand(ConversationSettingsViewModel.Commands.HideUpgradeGroupDialogs) },
+        )
+    }
+
+    dialogsState.removeGroupProConfirmation?.let { limit ->
+        RemoveGroupProConfirmation(
+            limit = limit,
+            onConfirm = { sendCommand(ConversationSettingsViewModel.Commands.ConfirmRemoveGroupPro) },
+            onDismiss = { sendCommand(ConversationSettingsViewModel.Commands.HideUpgradeGroupDialogs) },
+        )
+    }
+
+    dialogsState.largerGroupsCTA?.let { cta ->
+        LargerGroupsProCTA(
+            expired = cta.expired,
+            limit = cta.limit,
+            onDismissRequest = { sendCommand(ConversationSettingsViewModel.Commands.HideUpgradeGroupDialogs) }
+        )
+    }
+
+    if (dialogsState.askAdminToUpgradeGroup) {
+        SimpleSessionProCTA(
+            heroImage = R.drawable.cta_hero_group,
+            title = stringResource(R.string.proGroupUpgrade),
+            showProBadge = false,
+            text = Phrase.from(LocalContext.current, R.string.proGroupUpgradeNonAdmin)
+                .put(LIMIT_KEY, SessionProtocol.PRO_GROUP_MEMBER_LIMIT)
+                .format()
+                .toString(),
+            positiveButtonText = null,
+            negativeButtonText = stringResource(R.string.close),
+            onCancel = { sendCommand(ConversationSettingsViewModel.Commands.HideUpgradeGroupDialogs) }
+        )
+    }
+}
+
+/** The "Group Activated" modal, shown when the PRO badge of a Pro group is tapped. */
+@Composable
+fun GroupActivatedProCTA(onDismissRequest: () -> Unit) {
+    SessionProCTA(
+        title = stringResource(R.string.proGroupActivated),
+        badgeAtStart = true,
+        textContent = {
+            AnnotatedTextWithIcon(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                text = stringResource(R.string.proGroupActivatedDescription),
+                iconRes = R.drawable.ic_pro_badge,
+                iconSize = 40.sp to 18.sp,
+                style = LocalType.current.large,
+                textQaTag = stringResource(R.string.qa_cta_body)
+            )
+        },
+        content = { CTAImage(heroImage = R.drawable.cta_hero_group) },
+        positiveButtonText = null,
+        negativeButtonText = stringResource(R.string.close),
+        onCancel = onDismissRequest,
+    )
 }
 
 @Composable

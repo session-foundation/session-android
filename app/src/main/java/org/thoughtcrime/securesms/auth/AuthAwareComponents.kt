@@ -6,6 +6,7 @@ import org.session.libsession.messaging.sending_receiving.pollers.PollerManager
 import org.thoughtcrime.securesms.attachments.AvatarUploadManager
 import org.thoughtcrime.securesms.configs.ConfigToDatabaseSync
 import org.thoughtcrime.securesms.configs.ConfigUploader
+import org.thoughtcrime.securesms.groups.GroupAdminProofRefresher
 import org.thoughtcrime.securesms.groups.handler.AdminStateSync
 import org.thoughtcrime.securesms.groups.handler.CleanupInvitationHandler
 import org.thoughtcrime.securesms.groups.handler.DestroyedGroupSync
@@ -49,6 +50,7 @@ class AuthAwareComponents(
         notificationProcessor: Lazy<NotificationProcessor>,
         versionDataFetcher: Lazy<VersionDataFetcher>,
         unsupportedMessageReprocessor: Lazy<UnsupportedMessageReprocessor>,
+        groupAdminProofRefresher: Lazy<GroupAdminProofRefresher>,
     ): this(
         components = listOf<Lazy<out AuthAwareComponent>>(
             expiringMessageManager,
@@ -68,6 +70,7 @@ class AuthAwareComponents(
             markReadProcessor,
             notificationProcessor,
             unsupportedMessageReprocessor,
+            groupAdminProofRefresher,
         )
     )
 }

@@ -58,6 +58,7 @@ import org.thoughtcrime.securesms.database.model.NotifyType
 import org.thoughtcrime.securesms.database.model.RecipientSettings
 import org.thoughtcrime.securesms.dependencies.ManagerScope
 import org.thoughtcrime.securesms.groups.GroupMemberComparator
+import org.thoughtcrime.securesms.groups.GroupMemberLimits
 import org.thoughtcrime.securesms.pro.ProDataState
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
@@ -92,6 +93,7 @@ class RecipientRepository @Inject constructor(
     private val proDatabase: ProDatabase,
     private val snodeClock: Lazy<SnodeClock>,
     private val proStatusManager: Lazy<ProStatusManager>,
+    private val groupMemberLimits: Lazy<GroupMemberLimits>,
 ) {
     private val recipientFlowCache = LruCache<Address, WeakReference<SharedFlow<Recipient>>>(512)
 
@@ -288,8 +290,17 @@ class RecipientRepository @Inject constructor(
 
                 val memberAddresses = configData.members.mapTo(hashSetOf()) { it.address }
 
+                // Nothing in the configs changes when the group's last valid admin proof ends, so
+                // the group is fetched again then to drop its Pro status and limit.
+                val proEnds = configData.memberLimit?.proUntil?.plusSeconds(1)
+
                 changeSources = if (needFlow) {
-                    arrayListOf(
+                    listOfNotNull<Flow<*>>(
+                        proEnds?.let { ends ->
+                            flowOf("Group Pro ends").onStart {
+                                delay(Duration.between(now, ends).toMillis().coerceAtLeast(0L))
+                            }
+                        },
                         configFactory.userConfigsChanged(onlyConfigTypes = EnumSet.of(UserConfigType.USER_GROUPS,
                             UserConfigType.USER_PROFILE)),
                         configFactory.configUpdateNotifications
@@ -302,7 +313,7 @@ class RecipientRepository @Inject constructor(
                         },
                         TextSecurePreferences.events.filter { it == TextSecurePreferences.SET_FORCE_OTHER_USERS_PRO },
                         proDatabase.revocationChangeNotification,
-                    )
+                    ).toMutableList()
                 } else {
                     null
                 }
@@ -759,12 +770,17 @@ class RecipientRepository @Inject constructor(
                     GroupMemberComparator(loginStateRepository.requireLocalAccountId())
 
                 configFactory.withGroupConfigs(address.accountId) { configs ->
+                    val memberLimit = runCatching { groupMemberLimits.get().statusOf(configs) }
+                        .onFailure { Log.w(TAG, "Couldn't work out the member limit of a group", it) }
+                        .getOrNull()
+
                     RecipientData.Group(
                         avatar = configs.groupInfo.getProfilePic().toRemoteFile(),
                         expiryMode = configs.groupInfo.expiryMode,
                         name = configs.groupInfo.getName() ?: groupInfo.name,
-                        //todo LARGE GROUP hiding group pro status until we enable large groups
-                        //proData = null, // final ProData will be calculated later
+                        memberLimit = memberLimit,
+                        proData = RecipientData.ProData(showProBadge = true)
+                            .takeIf { memberLimit?.pro == true },
                         description = configs.groupInfo.getDescription(),
                         members = configs.groupMembers.all()
                             .asSequence()
@@ -866,11 +882,13 @@ class RecipientRepository @Inject constructor(
         return Recipient(
             address = address,
             data = configData.copy(
+                // The group's own Pro status comes from the admin proofs stored in its config, so
+                // the members' Pro data isn't passed up to the group.
                 firstMember = configData.members.firstOrNull()?.let { member ->
-                    fetchGroupMember(proDataContext, member, settingsFetcher)
+                    fetchGroupMember(null, member, settingsFetcher)
                 } ?: getSelf(), // Fallback to have self as first member if no members are present
                 secondMember = configData.members.getOrNull(1)?.let { member ->
-                    fetchGroupMember(proDataContext, member, settingsFetcher)
+                    fetchGroupMember(null, member, settingsFetcher)
                 },
             ),
             mutedUntil = settings?.muteUntil,

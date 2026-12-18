@@ -1376,6 +1376,7 @@ class GroupPollerRecoveryTest {
             alterTtlApiApiFactory = alterTtlFactory,
             swarmApiExecutor = swarmApiExecutor,
             swarmSnodeSelector = selector,
+            groupAdminProofRefresher = mockk(relaxed = true),
             configTtlExtensionThrottle = ConfigTtlExtensionThrottle(throttleTime),
             expiredConfigRecovery = recovery,
             networkConnectivity = offline,

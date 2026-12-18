@@ -12,12 +12,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import network.loki.messenger.R
 import org.session.libsession.database.StorageProtocol
 import org.session.libsession.messaging.groups.GroupManagerV2
+import org.session.libsession.messaging.groups.GroupMemberLimitException
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.CommunityUrlParser
 import org.session.libsession.utilities.Address.Companion.toConversableAddress
@@ -27,7 +31,12 @@ import org.thoughtcrime.securesms.conversation.v2.utilities.TextUtilities.textSi
 import org.thoughtcrime.securesms.database.GroupDatabase
 import org.thoughtcrime.securesms.database.RecipientRepository
 import org.thoughtcrime.securesms.dependencies.ConfigFactory
+import org.thoughtcrime.securesms.groups.AddMembersAction
+import org.thoughtcrime.securesms.groups.GroupMemberLimits
+import org.thoughtcrime.securesms.groups.LargerGroupsCTAState
+import org.thoughtcrime.securesms.groups.NewGroupLimitState
 import org.thoughtcrime.securesms.groups.OpenGroupManager
+import org.thoughtcrime.securesms.groups.groupMemberLimitMessage
 import org.thoughtcrime.securesms.groups.SelectContactsViewModel
 import org.thoughtcrime.securesms.links.LinkChecker
 import org.thoughtcrime.securesms.links.LinkType
@@ -49,6 +58,7 @@ class CreateGroupViewModel @AssistedInject constructor(
     groupDatabase: GroupDatabase,
     @Assisted createFromLegacyGroupId: String?,
     recipientRepository: RecipientRepository,
+    private val groupMemberLimits: GroupMemberLimits,
 ): SelectContactsViewModel(
     configFactory = configFactory,
     avatarUtils = avatarUtils,
@@ -79,6 +89,14 @@ class CreateGroupViewModel @AssistedInject constructor(
     // Events
     private val mutableEvents = MutableSharedFlow<CreateGroupEvent>()
     val events: SharedFlow<CreateGroupEvent> get() = mutableEvents
+
+    // Output: the selection against the new group's limit
+    val limitState: StateFlow<NewGroupLimitState?> = selectedContacts
+        .map { withContext(Dispatchers.Default) { groupMemberLimits.newGroupState(it.size) } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val mutableLargerGroupsCTA = MutableStateFlow<LargerGroupsCTAState?>(null)
+    val largerGroupsCTA: StateFlow<LargerGroupsCTAState?> get() = mutableLargerGroupsCTA
 
     init {
         // When a legacy group ID is given, fetch the group details and pre-fill the name and members
@@ -134,6 +152,28 @@ class CreateGroupViewModel @AssistedInject constructor(
                 return@launch
             }
 
+            val limitState = withContext(Dispatchers.Default) { groupMemberLimits.newGroupState(selected.size) }
+            when (limitState.action) {
+                // Creation writes the creator's proof itself, so the selection already fits.
+                AddMembersAction.Add, is AddMembersAction.UpgradeGroup -> Unit
+
+                is AddMembersAction.UpgradeToPro -> {
+                    mutableLargerGroupsCTA.value = LargerGroupsCTAState(
+                        expired = groupMemberLimits.planExpired,
+                        limit = limitState.limit,
+                    )
+                    return@launch
+                }
+
+                is AddMembersAction.ProLoading -> {
+                    mutableEvents.emit(CreateGroupEvent.Error(appContext.getString(R.string.checkingProStatusContinue)))
+                    return@launch
+                }
+
+                // The button is disabled over the limit.
+                is AddMembersAction.OverLimit -> return@launch
+            }
+
             mutableIsLoading.value = true
 
             val createResult = withContext(Dispatchers.Default) {
@@ -148,8 +188,14 @@ class CreateGroupViewModel @AssistedInject constructor(
 
             when (val recipient = createResult.getOrNull()) {
                 null -> {
-                    mutableEvents.emit(CreateGroupEvent.Error(appContext.getString(R.string.groupErrorCreate)))
-
+                    val error = createResult.exceptionOrNull()
+                    mutableEvents.emit(CreateGroupEvent.Error(
+                        if (error is GroupMemberLimitException) {
+                            groupMemberLimitMessage(appContext, error.limit)
+                        } else {
+                            appContext.getString(R.string.groupErrorCreate)
+                        }
+                    ))
                 }
                 else -> {
                     mutableEvents.emit(CreateGroupEvent.NavigateToConversation(recipient.address as Address.Conversable))
@@ -164,6 +210,10 @@ class CreateGroupViewModel @AssistedInject constructor(
         mutableGroupName.value = name
 
         mutableGroupNameError.value = ""
+    }
+
+    fun onDismissLargerGroupsCTA() {
+        mutableLargerGroupsCTA.value = null
     }
 
     fun onDismissUrlDialog(){

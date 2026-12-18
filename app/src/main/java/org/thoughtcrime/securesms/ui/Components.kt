@@ -54,6 +54,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -125,11 +126,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import network.loki.messenger.R
 import org.thoughtcrime.securesms.ui.components.AccentOutlineButton
+import org.thoughtcrime.securesms.ui.components.Button
+import org.thoughtcrime.securesms.ui.components.ButtonStyle
+import org.thoughtcrime.securesms.ui.components.ButtonType
 import org.thoughtcrime.securesms.ui.components.SessionSwitch
 import org.thoughtcrime.securesms.ui.components.SlimFillButtonRect
 import org.thoughtcrime.securesms.ui.components.SmallCircularProgressIndicator
 import org.thoughtcrime.securesms.ui.components.TitledRadioButton
 import org.thoughtcrime.securesms.ui.components.annotatedStringResource
+import org.thoughtcrime.securesms.ui.theme.sessionShapes
 import org.thoughtcrime.securesms.ui.theme.LocalColors
 import org.thoughtcrime.securesms.ui.theme.LocalDimensions
 import org.thoughtcrime.securesms.ui.theme.LocalType
@@ -300,6 +305,7 @@ fun ItemButton(
     iconSize: Dp = LocalDimensions.current.iconMedium,
     subtitle: String? = null,
     @StringRes subtitleQaTag: Int? = null,
+    subtitleColor: Color? = null,
     enabled: Boolean = true,
     minHeight: Dp = LocalDimensions.current.minItemButtonHeight,
     colors: ButtonColors = transparentButtonColors(),
@@ -311,6 +317,7 @@ fun ItemButton(
         modifier = modifier,
         subtitle = subtitle,
         subtitleQaTag = subtitleQaTag,
+        subtitleColor = subtitleColor,
         enabled = enabled,
         minHeight = minHeight,
         icon = {
@@ -350,6 +357,8 @@ fun ItemButton(
      * state the item is in are only reachable through this.
      */
     @StringRes textQaTag: Int? = null,
+    /** The subtitle's own colour, when it shouldn't follow the button's content colour. */
+    subtitleColor: Color? = null,
     enabled: Boolean = true,
     minHeight: Dp = LocalDimensions.current.minItemButtonHeight,
     textStyle: TextStyle = LocalType.current.h8,
@@ -398,6 +407,7 @@ fun ItemButton(
                         .fillMaxWidth()
                         .qaTag(subtitleQaTag),
                     style = LocalType.current.small,
+                    color = subtitleColor ?: Color.Unspecified,
                 )
             }
         }
@@ -676,6 +686,11 @@ fun SpeechBubbleTooltip(
     modifier: Modifier = Modifier,
     maxWidth: Dp = LocalDimensions.current.maxTooltipWidth,
     tooltipState: TooltipState = rememberTooltipState(),
+    /**
+     * Space kept clear on each side of the bubble. The popup is pushed back inside the window when
+     * its anchor is near an edge, so without this a bubble beside an edge touches it.
+     */
+    edgeMargin: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
     TooltipBox(
@@ -686,7 +701,9 @@ fun SpeechBubbleTooltip(
             val bubbleColor = LocalColors.current.backgroundBubbleReceived
 
             Card(
-                modifier = Modifier.widthIn(max = maxWidth),
+                modifier = Modifier
+                    .padding(horizontal = edgeMargin)
+                    .widthIn(max = maxWidth),
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = bubbleColor),
                 elevation = CardDefaults.elevatedCardElevation(4.dp)
@@ -1032,9 +1049,11 @@ private fun CollapsibleFooterActions(
                     endContent = {
                         val widthMod =
                             if (single) {
+                                // The PRO badge makes a label too wide for the usual third of the
+                                // row, so a button that shows it may take up to half.
                                 Modifier
                                     .wrapContentWidth()
-                                    .widthIn(max = capDp)
+                                    .widthIn(max = if (item.showProBadge) capDp * 1.5f else capDp)
                             } else if (equalWidthPx >= 0) {
                                 Modifier.width(with(density) { equalWidthPx.toDp() })
                             } else {
@@ -1047,18 +1066,43 @@ private fun CollapsibleFooterActions(
                                 .padding(start = LocalDimensions.current.smallSpacing)
                                 .then(widthMod)
                         ) {
-                            val buttonModifier = if (single) Modifier else Modifier.fillMaxWidth()
-                            SlimFillButtonRect(
-                                modifier = buttonModifier
-                                    .qaTag(
-                                        stringResource(R.string.qa_collapsing_footer_action) + "_" + item.buttonLabel.string()
-                                            .lowercase()
+                            val buttonModifier = (if (single) Modifier else Modifier.fillMaxWidth())
+                                .qaTag(
+                                    stringResource(R.string.qa_collapsing_footer_action) + "_" +
+                                            (item.buttonQaSuffix ?: item.buttonLabel.string().lowercase())
+                                )
+                                .clearAndSetSemantics {}
+                            val buttonColor =
+                                if (item.isDanger) LocalColors.current.danger else LocalColors.current.accent
+
+                            if (item.showProBadge) {
+                                Button(
+                                    onClick = item.onClick,
+                                    type = ButtonType.Fill(buttonColor),
+                                    modifier = buttonModifier,
+                                    enabled = item.enabled,
+                                    style = ButtonStyle.Slim,
+                                    shape = sessionShapes().extraSmall,
+                                    minWidth = 0.dp,
+                                ) {
+                                    ProBadgeText(
+                                        text = item.buttonLabel.string(),
+                                        textStyle = LocalTextStyle.current,
+                                        badgeColors = ProBadgeColors(
+                                            backgroundColor = Color.Black,
+                                            textColor = buttonColor,
+                                        ),
                                     )
-                                    .clearAndSetSemantics {},
-                                text = item.buttonLabel.string(),
-                                color = if (item.isDanger) LocalColors.current.danger else LocalColors.current.accent
-                            ) {
-                                item.onClick()
+                                }
+                            } else {
+                                SlimFillButtonRect(
+                                    modifier = buttonModifier,
+                                    text = item.buttonLabel.string(),
+                                    color = buttonColor,
+                                    enabled = item.enabled,
+                                ) {
+                                    item.onClick()
+                                }
                             }
                         }
                     }
@@ -1079,7 +1123,15 @@ data class CollapsibleFooterItemData(
     val label: GetString,
     val buttonLabel: GetString,
     val isDanger: Boolean,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
+    val enabled: Boolean = true,
+    /** Follows the button's label with the PRO badge. */
+    val showProBadge: Boolean = false,
+    /**
+     * Ends the button's QA id in place of its lowercased label, for a button whose label changes
+     * with its state while tests need to find it by one id.
+     */
+    val buttonQaSuffix: String? = null,
 )
 
 
