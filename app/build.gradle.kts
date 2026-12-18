@@ -26,8 +26,8 @@ configurations.configureEach {
     exclude(module = "commons-logging")
 }
 
-val canonicalVersionCode = 459
-val canonicalVersionName = "1.33.11"
+val canonicalVersionCode = 460
+val canonicalVersionName = "1.33.12"
 
 val postFixSize = 10
 val abiPostFix = mapOf(
