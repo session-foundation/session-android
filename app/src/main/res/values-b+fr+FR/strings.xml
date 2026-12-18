@@ -21,6 +21,7 @@
     </plurals>
     <string name="addAdminSingular">Ajouter un administrateur</string>
     <string name="addAdminsDescription">Entrez l\'identifiant du compte de l\'utilisateur que vous souhaitez promouvoir en administrateur.\n\nPour ajouter plusieurs utilisateurs, saisissez chaque identifiant de compte séparé par une virgule. Vous pouvez spécifier jusqu\'à 20 identifiants à la fois.</string>
+    <string name="admin">Admin</string>
     <string name="adminCannotBeDemoted">Les admins ne peuvent pas être rétrogradés ou retirés du groupe.</string>
     <string name="adminCannotBeRemoved">Les administrateurs ne peuvent pas être supprimés.</string>
     <string name="adminMorePromotedToAdmin"><b>{name}</b> et <b>{count} autres</b> ont été promus en tant qu\'administrateurs.</string>
@@ -154,6 +155,7 @@
     <string name="authenticateNotAccessed">Impossible d’accéder à l’authentification.</string>
     <string name="authenticateToOpen">Authentifiez-vous pour ouvrir Session.</string>
     <string name="back">Retour</string>
+    <string name="banAndUnbanUsers">Dé/Ban utilisateurs</string>
     <string name="banDeleteAll">Bannir et supprimer tout</string>
     <string name="banErrorFailed">Le bannissement a échoué</string>
     <string name="banUnbanErrorFailed">Le débannissement a échoué</string>
@@ -216,10 +218,12 @@
     <string name="cameraGrantAccessQr">Session a besoin d\'accéder à l\'appareil photo pour scanner les codes QR</string>
     <string name="cancel">Annuler</string>
     <string name="cancelAccess">Résilier l\'accès Pro</string>
+    <string name="cancelProPlatform">Annulez sur le <b><font color="0">site Web de {platform}</font></b>, en utilisant le compte {platform_account} avec lequel vous vous êtes inscrit à Pro.</string>
     <string name="cancelProPlatformStore">Annulez sur le <b><font color="0">site Web de {platform_store}</font></b>, en utilisant le compte {platform_account} avec lequel vous vous êtes inscrit à Pro.</string>
     <string name="change">Modifier</string>
     <string name="changePasswordFail">Échec de changement de mot de passe</string>
     <string name="changePasswordModalDescription">Changez votre mot de passe pour Session. Les données stockées localement seront re-chiffrées avec votre nouveau mot de passe.</string>
+    <string name="changeScope">Modifier le périmètre d’application</string>
     <string name="changeSetting">Modifier le paramètre</string>
     <string name="checkingProStatus">Vérification du statut Pro</string>
     <string name="checkingProStatusContinue">Vérification de votre statut Pro. Vous pourrez continuer une fois cette vérification terminée.</string>
@@ -262,6 +266,7 @@
     <string name="closeApp">Fermer l\'application</string>
     <string name="closeWindow">Fermer la fenêtre</string>
     <string name="commitHashDesktop">Hash de validation : {hash}</string>
+    <string name="communitUrlJoinScanned">Il semble que vous ayez scanné une URL de communauté.\n\nVoulez-vous rejoindre cette communauté ?</string>
     <string name="communityBanDeleteDescription">Ceci va bannir l\'utilisateur sélectionné de cette communauté et supprimer tous ses messages. Êtes-vous sûr de vouloir continuer ?</string>
     <string name="communityBanDescription">Ceci va bannir l\'utilisateur sélectionné de cette communauté. Êtes-vous sûr de vouloir continuer ?</string>
     <string name="communityBanUserDescription">Êtes-vous sûr de vouloir bannir <b>{name}</b> de cette communauté ?</string>
@@ -280,14 +285,20 @@
     <string name="communityJoinedAlready">Vous êtes déjà membre de cette communauté.</string>
     <string name="communityLeave">Quitter la communauté</string>
     <string name="communityLeaveError">Échec de quitter {community_name}</string>
+    <string name="communityModLegacyHostedServer">Cette communauté est hébergée sur un serveur exécutant un logiciel Session obsolète et passera en lecture seule sauf si elle est mise à niveau {icon}</string>
+    <string name="communityModModeratorCannotManage">En tant que modérateur, vous ne pouvez pas gérer les rôles d\'autres utilisateurs. Seuls les administrateurs disposent de cette permission.</string>
     <string name="communityModOtherBlindedId">D\'autres membres de la communauté verront votre ID masqué.</string>
     <string name="communityModSelfManagement">Gérer votre propre rôle arrive dans une mise à jour future.</string>
     <string name="communityNameEnter">Entrez un nom de communauté</string>
     <string name="communityNameEnterPlease">Veuillez entrer un nom de communauté</string>
+    <string name="communityReadOnly">Cette communauté est maintenant en lecture seule. Le serveur hébergeant cette communauté doit mettre à jour son logiciel Session pour restaurer l\'accès {icon}</string>
     <string name="communityUnbanUserDescription">Êtes-vous sûr de vouloir lever le bannissement de <b>{name}</b> de cette communauté ?</string>
     <string name="communityUnknown">Communauté inconnue</string>
     <string name="communityUrl">URL de la communauté</string>
     <string name="communityUrlCopy">Copier l\'URL de la communauté</string>
+    <string name="communityUrlJoinEntered">Il semble que vous ayez saisi une URL de communauté.\n\nSouhaitez-vous rejoindre cette communauté ?</string>
+    <string name="communityUrlOpenEntered">Il semble que vous ayez saisi une URL de communauté.\n\nVous êtes déjà membre de la communauté <b>{community_name}</b>. Voulez-vous ouvrir cette communauté ?</string>
+    <string name="communityUrlOpenScanned">Il semble que vous ayez scanné une URL de Communauté.\n\nVous êtes déjà membre de la Communauté <b>{community_name}</b>. Souhaitez-vous ouvrir cette Communauté ?</string>
     <string name="confirm">Confirmer</string>
     <string name="confirmPromotion">Confirmer la promotion</string>
     <string name="confirmPromotionDescription">Êtes-vous sûr ? Les administrateurs ne peuvent pas être rétrogradés ou supprimés du groupe.</string>
@@ -309,6 +320,7 @@
     <string name="contentDescriptionStartConversation">Créer une conversation avec un nouveau contact</string>
     <string name="contentNotificationDescription">Choisissez le contenu affiché dans les notifications locales lorsqu\'un message entrant est reçu.</string>
     <string name="conversationNavigate">Accéder à la conversation</string>
+    <string name="conversationSettings">Paramètres de la conversation</string>
     <string name="conversationsAddToHome">Ajouter à l’écran d’accueil</string>
     <string name="conversationsAddedToHome">Ajouté à l’écran d’accueil</string>
     <string name="conversationsAudioMessages">Messages audio</string>
@@ -343,6 +355,7 @@
     <string name="creatingCall">Création de l\'appel</string>
     <string name="currentBilling">Facture actuelle</string>
     <string name="currentPassword">Mot de passe actuel</string>
+    <string name="currentRole">Rôle actuel</string>
     <string name="cut">Couper</string>
     <string name="darkMode">Mode sombre</string>
     <string name="databaseErrorClearDataWarning">Êtes-vous sûr de vouloir supprimer tous les messages, pièces jointes et données de compte de cet appareil et créer un nouveau compte ?</string>
@@ -413,10 +426,16 @@
         <item quantity="one">Ce message ne peut pas être supprimé pour tout le monde</item>
         <item quantity="other">Certains des messages que vous avez sélectionnés ne peuvent pas être supprimés pour tout le monde</item>
     </plurals>
+    <string name="deleteMessagesAndReactions">Supprimer messages &amp;amp; réactions</string>
     <string name="deleteMessagesDescriptionEveryone">Êtes-vous certain·e de vouloir supprimer ces messages pour tout le monde?</string>
+    <string name="deleteTheirMessages">Supprimer tous leurs messages</string>
     <string name="deleting">Suppression</string>
     <string name="developerToolsToggle">Afficher/masquer les outils pour développeurs</string>
     <string name="deviceNotificationSettings">Paramètres de notification de l\'appareil</string>
+    <string name="deviceSettingsCallNotifications">Ouvrez les paramètres de l’appareil pour les notifications d’appel.</string>
+    <string name="deviceSettingsCommunityNotifications">Ouvrez les paramètres de l\'appareil pour les notifications communautaires.</string>
+    <string name="deviceSettingsConversationNotifications">Ouvrez les paramètres de l’appareil pour les notifications de conversation.</string>
+    <string name="deviceSettingsGroupNotifications">Ouvrez les paramètres de l’appareil pour les notifications de groupe.</string>
     <string name="dictationStart">Démarrer la dictée...</string>
     <string name="disappearingMessages">Messages éphémères</string>
     <string name="disappearingMessagesCountdownBig">Le message s\'effacera dans {time_large}</string>
@@ -474,6 +493,7 @@
     <string name="downloading">Téléchargement…</string>
     <string name="draft">Brouillon</string>
     <string name="edit">Modifier</string>
+    <string name="editCommunityDetails">Modifier les détails de la communauté</string>
     <string name="emojiAndSymbols">Emoji &amp;amp; Symboles</string>
     <string name="emojiCategoryActivities">Activités</string>
     <string name="emojiCategoryAnimals">Animaux et Nature</string>
@@ -531,6 +551,7 @@
     <string name="files">Fichiers</string>
     <string name="finalAppeal"><font color="0">Notre dernier appel :</font>\nSession fermera dans 90 jours</string>
     <string name="finalAppealDescription">Vos dons ont aidé, mais le Session Technology Foundation (STF) n’a reçu que suffisamment de financement pour soutenir les opérations critiques jusqu’au 8 juillet.\n\nLe développement a été suspendu, et sans financement supplémentaire, le STF cessera ses activités, ce qui entraînera la suppression de Session des boutiques d’applications et la mise hors ligne des services essentiels.\n\nVeuillez nous aider à assurer l’avenir de Session.</string>
+    <string name="focusTextArea">Focus sur la zone de texte</string>
     <string name="followSystemSettings">Faire correspondre aux paramètres systèmes.</string>
     <string name="forever">Définitivement</string>
     <string name="from">De :</string>
@@ -540,6 +561,8 @@
     <string name="giphyWarningDescription">Session se connectera à Giphy pour fournir des résultats de recherche. Vous n\'aurez pas de protection complète des métadonnées lors de l\'envoi de GIFs.</string>
     <string name="giveFeedback">Donner votre avis ?</string>
     <string name="giveFeedbackDescription">Nous sommes désolés d’apprendre que votre expérience avec Session n’a pas été idéale. Nous vous serions reconnaissants si vous pouviez prendre un instant pour répondre à une brève enquête.</string>
+    <string name="globalSearchAccountId">Le terme de recherche que vous avez saisi contenait un ID de compte.\n\nVoulez-vous démarrer une conversation avec cet ID de compte ?</string>
+    <string name="globalSearchUrlJoinCommunity">Le terme de recherche que vous avez saisi contenait une URL de communauté.\n\nVoulez-vous rejoindre cette communauté ?</string>
     <string name="groupAddMemberMaximum">Les groupes peuvent avoir jusqu\'à 100 membres</string>
     <string name="groupCreate">Créer un groupe</string>
     <string name="groupCreateErrorNoMembers">Veuillez sélectionner au moins un autre membre du groupe.</string>
@@ -599,6 +622,8 @@
     <string name="groupMembers">Membres du groupe</string>
     <string name="groupMembersNone">Il n\'y a pas d\'autres membres dans ce groupe.</string>
     <string name="groupName">Nom du groupe</string>
+    <string name="groupNameContainedUrlJoinCommunity">Le nom de groupe que vous avez saisi contenait une URL de communauté.\n\nSouhaitez-vous rejoindre cette communauté au lieu de créer un nouveau groupe ?</string>
+    <string name="groupNameContainedUrlOpenCommunity">Le nom du groupe que vous avez saisi contenait une URL de communauté.\n\nVous avez déjà rejoint la communauté <b>{community_name}</b>, souhaitez-vous ouvrir cette conversation de communauté au lieu de créer un nouveau groupe ?</string>
     <string name="groupNameEnter">Saisissez un nom de groupe</string>
     <string name="groupNameEnterPlease">Veuillez saisir un nom de groupe.</string>
     <string name="groupNameEnterShorter">Veuillez saisir un nom de groupe plus court.</string>
@@ -728,10 +753,15 @@
     <string name="manageAdmins">Gérer les administrateurs</string>
     <string name="manageMembers">Gérer Membres</string>
     <string name="managePro">Gérer Pro</string>
+    <string name="manageRole">Gérer le rôle</string>
+    <string name="manageRoles">Gérer les rôles</string>
     <string name="manageSelf">Se gérer</string>
+    <string name="manageUser">Gérer un utilisateur</string>
+    <string name="manageYourRole">Gérer votre rôle</string>
     <string name="max">Maximale</string>
     <string name="maybeLater">Peut-être plus tard</string>
     <string name="media">Médias</string>
+    <string name="member">Membre</string>
     <plurals name="memberSelected">
         <item quantity="one">%1$d Membre sélectionné</item>
         <item quantity="other">%1$d Membres sélectionnés</item>
@@ -814,6 +844,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Message Vocal</string>
     <string name="messages">Messages</string>
     <string name="minimize">Réduire</string>
+    <string name="missingServerWideAdminPermissions">Vous ne pouvez pas gérer le rôle de cet utilisateur car il vous manque des permissions d\'administration sur tout le serveur.</string>
     <plurals name="modalMessageCharacterDisplayDescription">
         <item quantity="one">Les messages ont une limite de %1$s caractères. Il vous reste encore %2$d caractères</item>
         <item quantity="other">Les messages ont une limite de %1$s caractères. Il vous reste %2$d caractères.</item>
@@ -823,7 +854,12 @@
     <string name="modalMessageCharacterTooLongTitle">Le message est trop long</string>
     <string name="modalMessageTooLongDescription">Veuillez raccourcir votre message a {limit} caractères ou moins.</string>
     <string name="modalMessageTooLongTitle">Le message est trop long</string>
+    <string name="moderator">Modérateur</string>
     <string name="nameAdminCommunities">{name} est un <b>admin</b> dans toutes les communautés hébergées par ce serveur.</string>
+    <string name="nameAdminCommunity">{name} est un <b>admin</b> dans cette communauté.</string>
+    <string name="nameAdminGroup">{name} est <b>administrateur</b> dans ce groupe.</string>
+    <string name="nameModeratorCommunities">{name} est <b>modérateur</b> dans toutes les communautés hébergées par ce serveur.</string>
+    <string name="nameModeratorCommunity">{name} est <b>modérateur</b> dans cette communauté.</string>
     <string name="newPassword">Nouveau mot de passe</string>
     <string name="next">Suivant</string>
     <string name="nextSteps">Étapes suivantes</string>
@@ -848,6 +884,9 @@
     <string name="notificationDisplay">Affichage des notifications</string>
     <string name="notificationSenderNameAndPreview">Afficher le nom de l\'expéditeur et un aperçu du contenu du message.</string>
     <string name="notificationSenderNameOnly">Afficher uniquement le nom de l\'expéditeur sans aucun contenu du message.</string>
+    <string name="notificationSettings">Paramètres de notification</string>
+    <string name="notificationWarning">Alerte de Notification</string>
+    <string name="notificationWarningDescription">Les notifications en mode rapide doivent être activées pour recevoir des notifications d\'appels fiables lorsque Session est fermé. Cet appareil utilise actuellement des notifications en mode lent.\n\nSouhaitez-vous modifier vos paramètres de notification?</string>
     <string name="notificationsAllMessages">Tous les messages</string>
     <string name="notificationsContent">Contenu de la notification</string>
     <string name="notificationsContentDescription">Les informations affichées dans les notifications.</string>
@@ -920,6 +959,7 @@
     <string name="onsErrorNotRecognized">Nous n\'avons pas pu reconnaître cet ONS. Veuillez vérifier et réessayer.</string>
     <string name="onsErrorUnableToSearch">Nous n\'avons pas pu rechercher cet ONS. Veuillez réessayer plus tard.</string>
     <string name="open">Ouvrir</string>
+    <string name="openCommunity">Ouvrir la communauté</string>
     <string name="openMessageContextMenu">Ouvrir le menu contextuel du message</string>
     <string name="openPlatformStoreWebsite">Ouvrir le site Web de {platform_store}</string>
     <string name="openPlatformWebsite">Ouvrir le site Web de {platform}</string>
@@ -1113,6 +1153,8 @@
     <string name="proRenewPinFiveConversations">Vous souhaitez à nouveau épingler plus de {limit} conversations?\nRenouvelez votre accès Pro pour débloquer les fonctionnalités qui vous manquent.</string>
     <string name="proRenewPinMoreConversations">Envie d’épingler à nouveau plus de conversations ?\n Renouvelez votre accès Pro pour débloquer les fonctionnalités qui vous manquent.</string>
     <string name="proRenewTosPrivacy">En renouvelant, vous acceptez les <b>Conditions d\'utilisation</b> {icon} et la <b>Politique de confidentialité</b> {icon} de Session Pro</string>
+    <string name="proRenewalUnsuccessful">Renouvellement Pro a échoué, nouvelle tentative bientôt</string>
+    <string name="proRenewalUnsuccessfulTitle">Renouvellement Pro a échoué</string>
     <string name="proRenewingAction">renouvellement</string>
     <string name="proRequestedRefund">Remboursement demandé</string>
     <string name="proSendMore">Envoyez plus avec</string>
@@ -1306,6 +1348,7 @@
         <item quantity="other">Envoi des nominations</item>
     </plurals>
     <string name="sent">Envoyé :</string>
+    <string name="serverWide">Tout le serveur</string>
     <string name="sessionAppearance">Apparence</string>
     <string name="sessionClearData">Effacer les données</string>
     <string name="sessionConversations">Conversations</string>
@@ -1330,6 +1373,7 @@
     <string name="sessionSettings">Paramètres</string>
     <string name="set">Appliquer</string>
     <string name="setCommunityDisplayPicture">Définir la photo de la communauté</string>
+    <string name="setIcon">Définir {icon}</string>
     <string name="setPasswordModalDescription">Définissez un mot de passe pour Session. Les données stockées localement seront chiffrées avec ce mot de passe. Il vous sera demandé de saisir ce mot de passe chaque fois que Session sera lancé.</string>
     <string name="settingsCannotChangeDesktop">Impossible de mettre à jour les paramètres</string>
     <string name="settingsRestartDescription">Vous devez redémarrer Session pour appliquer ces changements.</string>
@@ -1349,6 +1393,7 @@
     <string name="showLess">Afficher moins</string>
     <string name="showNoteToSelf">Afficher la note pour soi-même</string>
     <string name="showNoteToSelfDescription">Êtes-vous sûr de vouloir afficher <b>Note pour soi-même</b> dans votre liste de conversations ?</string>
+    <string name="skip">Ignorer</string>
     <string name="spellChecker">Correcteur d\'orthographe</string>
     <string name="stickers">Autocollants</string>
     <string name="strength">Solidité</string>
@@ -1361,6 +1406,7 @@
     <string name="theError">Erreur</string>
     <string name="theReturn">Retour</string>
     <string name="themePreview">Aperçu du thème</string>
+    <string name="thisCommunity">Cette communauté</string>
     <string name="toggleEmojiPicker">Afficher/Masquer le sélecteur d\'émoji</string>
     <string name="toggleReactionBarMessage">Afficher/Masquer la barre de réactions du message</string>
     <string name="toggleReplyMessage">Répondre au message</string>
@@ -1419,6 +1465,7 @@
     <string name="view">Afficher</string>
     <string name="viewLess">Voir Moins</string>
     <string name="viewMore">Voir Plus</string>
+    <string name="viewReactions">Voir Les Réactions</string>
     <string name="waitFewMinutes">Cela peut prendre quelques minutes.</string>
     <string name="waitOneMoment">Un moment, s’il vous plaît...</string>
     <string name="warning">Attention</string>
@@ -1428,6 +1475,7 @@
     <string name="you">Vous</string>
     <string name="yourCpuIsUnsupportedSSE42">Votre processeur ne prend pas en charge les instructions SSE 4.2, qui sont requises par Session sur les systèmes d\'exploitation Linux x64 pour traiter les images. Veuillez mettre à niveau vers un processeur compatible ou utiliser un autre système d\'exploitation.</string>
     <string name="yourRecoveryPassword">Votre mot de passe de récupération</string>
+    <string name="yourRole">Votre rôle</string>
     <string name="zoomFactor">Niveau de Zoom</string>
     <string name="zoomFactorDescription">Ajuster la taille du texte et des éléments visuels.</string>
 </resources>

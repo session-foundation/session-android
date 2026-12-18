@@ -561,6 +561,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} వాయిస్ సందేశం</string>
     <string name="messages">సందేశాలు</string>
     <string name="minimize">కనిష్ఠ చేయండి</string>
+    <string name="modalMessageCharacterTooLongTitle">సందేశం చాలా పొడవుగా ఉంది</string>
     <string name="next">తర్వాత</string>
     <string name="nicknameDescription"><b>{name}</b> కోసం ఒక నిక్‌నేమ్ ఎంచుకోండి. ఇది మీకి మీ ఒకటి-టికొకటి మరియు గ్రూప్ సంభాషణల్లో చూపబడుతుంది.</string>
     <string name="nicknameEnter">మారుపేరును ఎంటర్ చేయండి</string>

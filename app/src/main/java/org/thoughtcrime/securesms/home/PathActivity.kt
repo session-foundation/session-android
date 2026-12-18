@@ -39,7 +39,6 @@ import org.session.libsession.utilities.NonTranslatableStringConstants.APP_NAME
 import org.session.libsession.utilities.getColorFromAttr
 import org.session.libsignal.utilities.Snode
 import org.thoughtcrime.securesms.ScreenLockActionBarActivity
-import org.thoughtcrime.securesms.reviews.InAppReviewManager
 import org.thoughtcrime.securesms.ui.openUrl
 import org.thoughtcrime.securesms.util.GlowViewUtilities
 import org.thoughtcrime.securesms.util.IP2Country
@@ -57,9 +56,6 @@ typealias CountryName = String
 @AndroidEntryPoint
 class PathActivity : ScreenLockActionBarActivity() {
     private lateinit var binding: ActivityPathBinding
-
-    @Inject
-    lateinit var inAppReviewManager: InAppReviewManager
 
     @Inject
     lateinit var pathManager: PathManager
@@ -110,8 +106,6 @@ class PathActivity : ScreenLockActionBarActivity() {
 
             binding.pathRowsContainer.layoutParams = params
         }
-
-        inAppReviewManager.onEvent(InAppReviewManager.Event.PathScreenVisited)
     }
 
     private fun registerObservers() {

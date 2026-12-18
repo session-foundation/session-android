@@ -62,6 +62,8 @@
     <string name="admins">Admins</string>
     <string name="allow">Allow</string>
     <string name="andMore">+{count}</string>
+    <string name="announcementInterfoldDescription">For Session users, nothing changes. Session will always be private, open source and free. Messages are still end-to-end encrypted and sent through Session’s onion routing network, with no phone number or email address required.\n\nThe Session Technology Foundation remains independent and continues to publish Session, with the Interfold Foundation supporting ongoing development, giving the app a more certain future. The Interfold has no access to Session user data.\n\nTo everyone who donated, continued running Session Nodes, or kept using Session and sent messages of support during a difficult year: thank you. Session would not be here today without you.</string>
+    <string name="announcementInterfoldTitle">Session is joining the Interfold ecosystem</string>
     <string name="anonymous">Anonymous</string>
     <string name="appIcon">App Icon</string>
     <string name="appIconAndNameChange">Change App Icon and Name</string>

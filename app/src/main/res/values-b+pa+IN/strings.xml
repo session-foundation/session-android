@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} ਆਵਾਜ਼ ਸੰਦੇਸ਼</string>
     <string name="messages">ਸੁਨੇਹੇ</string>
     <string name="minimize">ਘਟਾਓ</string>
+    <string name="modalMessageCharacterTooLongTitle">ਸੁਨੇਹਾ ਬਹੁਤ ਲੰਮਾ ਹੈ</string>
     <string name="next">ਅਗਲਾ</string>
     <string name="nicknameDescription"><b>{name}</b> ਲਈ ਇੱਕ ਉਪਨਾਮ ਚੁਣੋ। ਇਹ ਤੁਹਾਡੀਆਂ ਇੱਕ ਤੋਂ ਇੱਕ ਅਤੇ ਸਮੂਹ ਚਰਚਾਵਾਂ ਵਿੱਚ ਤੁਹਾਨੂੰ ਦਿਸੇਗਾ।</string>
     <string name="nicknameEnter">ਉਪਨਾਮ ਦਰਜ ਕਰੋ</string>

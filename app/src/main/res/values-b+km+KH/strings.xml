@@ -548,6 +548,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} សារជាសំឡេង</string>
     <string name="messages">សារ</string>
     <string name="minimize">បង្រួមតូច</string>
+    <string name="modalMessageCharacterTooLongTitle">សារវែងពេក</string>
     <string name="next">បន្ទាប់</string>
     <string name="nicknameDescription">ជ្រើសរើសឈ្មោះហៅក្រៅសម្រាប់ <b>{name}</b>។ វានឹងបង្ហាញទៅលើការសន្ទនារបស់អ្នកក្នុងការចែកចាយនិងក្រុម។</string>
     <string name="nicknameEnter">បញ្ចូលឈ្មោះហៅក្រៅ</string>

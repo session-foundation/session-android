@@ -214,6 +214,8 @@
     <string name="cameraGrantAccessQr">SessionでQRコードをスキャンするにはカメラへのアクセスが必要です</string>
     <string name="cancel">キャンセル</string>
     <string name="cancelAccess">Pro をキャンセル</string>
+    <string name="cancelProPlatform">Proに登録した{platform_account}を使用し、<b><font color="0">{platform}のウェブサイト</font></b>から解約してください。</string>
+    <string name="cancelProPlatformStore">Proに登録した{platform_account}を使用し、<b><font color="0">{platform_store}のウェブサイト</font></b>から解約してください。</string>
     <string name="change">変更</string>
     <string name="changePasswordFail">パスワードの変更に失敗しました</string>
     <string name="changePasswordModalDescription">Session のパスワードを変更します。ローカルに保存されたデータは、新しいパスワードで再暗号化されます。</string>
@@ -256,10 +258,12 @@
     <string name="clearOnThisDevice">このデバイス上で削除</string>
     <string name="close">閉じる</string>
     <string name="closeApp">アプリを終了</string>
+    <string name="closeFocusedConversation">フォーカスした会話を閉じる</string>
     <string name="closeWindow">ウィンドウを閉じる</string>
     <string name="commitHashDesktop">コミットハッシュ: {hash}</string>
     <string name="communityBanDeleteDescription">このユーザーをこのCommunityから禁止し、そのメッセージをすべて削除します。本当に続行しますか？</string>
     <string name="communityBanDescription">このユーザーをこのCommunityから禁止します。本当に続行しますか？</string>
+    <string name="communityBanUserDescription">本当に <b>{name}</b> をこのコミュニティから Ban してもよろしいですか？</string>
     <string name="communityDescriptionEnter">コミュニティの説明を入力してください</string>
     <string name="communityEnterUrl">コミュニティ URL を入力してください</string>
     <string name="communityEnterUrlErrorInvalid">URL が不正です</string>
@@ -275,11 +279,17 @@
     <string name="communityJoinedAlready">あなたは既にこのCommunityのメンバーです。</string>
     <string name="communityLeave">コミュニティーを抜ける</string>
     <string name="communityLeaveError">{community_name} を退出できませんでした</string>
+    <string name="communityModLegacyHostedServer">このコミュニティは旧バージョンのSessionソフトウェアを実行しているサーバーでホストされており、アップグレードしない限り読み取り専用となります {icon}</string>
+    <string name="communityModOtherBlindedId">他のコミュニティメンバーには、あなたの匿名IDが表示されます。</string>
     <string name="communityNameEnter">コミュニティ名を入力してください</string>
     <string name="communityNameEnterPlease">コミュニティ名を入力してください</string>
+    <string name="communityReadOnly">このコミュニティは現在読み取り専用です。アクセスを復元するには、このコミュニティをホストしているサーバーのSessionソフトウェアをアップグレードする必要があります {icon}</string>
+    <string name="communityUnbanUserDescription">本当に <b>{name}</b> のこのコミュニティからの Ban を解除してよろしいですか？</string>
     <string name="communityUnknown">不明なコミュニティ</string>
     <string name="communityUrl">コミュニティ URL</string>
     <string name="communityUrlCopy">コミュニティURLをコピー</string>
+    <string name="communityUrlJoinEntered">コミュニティのURLを入力したようです。\n\nこのコミュニティに参加しますか？</string>
+    <string name="communityUrlOpenEntered">コミュニティのURLを入力したようです。\n\nすでに <b>{community_name}</b> コミュニティのメンバーです。このコミュニティを開きますか？</string>
     <string name="confirm">確認する</string>
     <string name="confirmPromotion">昇格を確認</string>
     <string name="confirmPromotionDescription">本当によろしいですか？管理者は降格またはグループから削除できません。</string>
@@ -299,6 +309,8 @@
     <string name="contentDescriptionQuoteThumbnail">引用されたメッセージから画像のサムネール</string>
     <string name="contentDescriptionStartConversation">新しい連絡先と会話を作成する</string>
     <string name="contentNotificationDescription">新しいメッセージを受信したときに、ローカル通知で表示される内容を選択してください。</string>
+    <string name="conversationNavigate">会話に移動</string>
+    <string name="conversationSettings">会話の設定</string>
     <string name="conversationsAddToHome">ホーム画面に追加する</string>
     <string name="conversationsAddedToHome">ホーム画面に追加しました</string>
     <string name="conversationsAudioMessages">音声メッセージ</string>
@@ -342,6 +354,8 @@
     <string name="databaseErrorUpdate">お使いのアプリデータベースはこのバージョンの Session と互換性がありません。アプリを再インストールしてアカウントを復元し、新しいデータベースを生成して Session を使用し続けてください。\n\n警告: これにより、2週間以上前のすべてのメッセージと添付ファイルが失われます。</string>
     <string name="databaseOptimizing">データベースを更新中</string>
     <string name="debugLog">デバッグログ</string>
+    <string name="debugModeDisabled">デバッグモードが無効</string>
+    <string name="debugModeEnabled">デバッグモードが有効</string>
     <string name="decline">拒否</string>
     <string name="delete">削除</string>
     <string name="deleteAfterGroupFirstReleaseConfigOutdated">一部のデバイスは古いバージョンを使用しています。同期が更新されるまで信頼性が低い場合があります。</string>
@@ -395,7 +409,9 @@
         <item quantity="other">選択したメッセージの一部を全員から削除できません</item>
     </plurals>
     <string name="deleteMessagesDescriptionEveryone">すべてのユーザーのメッセージを削除してもよろしいですか？</string>
+    <string name="deleteTheirMessages">このユーザーの全メッセージを削除</string>
     <string name="deleting">削除中</string>
+    <string name="developerSettings">開発者向け設定</string>
     <string name="developerToolsToggle">開発者ツールを切り替える</string>
     <string name="deviceNotificationSettings">デバイスの通知設定</string>
     <string name="dictationStart">音声入力の開始…</string>
@@ -511,6 +527,7 @@
     <string name="files">ファイル</string>
     <string name="finalAppeal"><font color="0">最後のお願い:</font>\nSession は90日後に終了します</string>
     <string name="finalAppealDescription">皆さまからのご寄付は助けになりましたが、Session Technology Foundation (STF) が受け取った資金は、重要な運営を7月8日まで維持するのに十分な額しかありません。\n\n開発は停止しており、追加の資金がなければSTFは閉鎖され、その結果、Session はアプリストアから削除され、不可欠なサービスは停止します。\n\nどうかSessionの未来を守るためにご支援ください。</string>
+    <string name="focusTextArea">テキストエリアにフォーカス</string>
     <string name="followSystemSettings">システム設定に合わせる</string>
     <string name="forever">常に</string>
     <string name="from">差出人:</string>
@@ -589,6 +606,7 @@
     <string name="groupOnlyAdmin">あなたは<b>{group_name}</b>で唯一の管理者です。\n\n管理者がいないと、グループメンバーと設定は変更できません。</string>
     <string name="groupOnlyAdminLeave">あなたは<b>{group_name}</b>で唯一の管理者です。\n\n管理者がいないと、グループメンバーや設定は変更できません。グループを削除せずに退出するには、まず新しい管理者を追加してください</string>
     <string name="groupPendingRemoval">削除保留中</string>
+    <string name="groupPermissionReadOnly">このグループは読み取り専用です</string>
     <string name="groupPromotedYou"><b>You</b> はアドミンに昇格しました</string>
     <string name="groupPromotedYouMultiple"><b>あなた</b> と <b>{count}名</b> はAdminに昇格しました。</string>
     <string name="groupPromotedYouTwo"><b>あなた</b> と <b>{other_name}</b> は管理者になりました。</string>
@@ -650,6 +668,9 @@
     <string name="inviteNewMemberGroupLink">友達のアカウントID、ONS、またはQRコードをスキャンして、グループに新しいメンバーを招待してください {icon}</string>
     <string name="inviteNewMemberGroupNoLink">友達のアカウントID、ONSを入力するか、QRコードをスキャンして新しいメンバーをグループに招待してください</string>
     <string name="join">参加</string>
+    <string name="joinThisCommunity">このコミュニティに参加しますか？</string>
+    <string name="joinedCommunityOpen">あなたはすでに <b>{community_name}</b> コミュニティに参加しています。\n\nこのコミュニティを開きますか？</string>
+    <string name="keyboardShortcuts">キーボードショートカット</string>
     <string name="later">後で</string>
     <string name="launchOnStartDescriptionDesktop">コンピューターの起動時に Session を自動的に起動します。</string>
     <string name="launchOnStartDesktop">起動時に起動</string>
@@ -697,6 +718,10 @@
     <string name="manageAdmins">管理者を管理</string>
     <string name="manageMembers">メンバーの管理</string>
     <string name="managePro">Pro を管理</string>
+    <string name="manageRole">役割管理</string>
+    <string name="manageSelf">プロフィールを編集</string>
+    <string name="manageUser">ユーザー管理</string>
+    <string name="manageYourRole">自分の役割を管理</string>
     <string name="max">最大</string>
     <string name="maybeLater">あとで</string>
     <string name="media">メディア</string>
@@ -772,6 +797,9 @@
     <string name="messageStatusFailedToSync">同期に失敗しました</string>
     <string name="messageStatusSyncing">同期中</string>
     <string name="messageUnread">未読のメッセージ</string>
+    <string name="messageUnsupported">このメッセージは表示できません。表示するにはSessionをアップデートしてください。</string>
+    <string name="messageUnsupportedBanner">一部のメッセージはこのデバイスに表示できません。閲覧するにはSessionをアップデートしてください。</string>
+    <string name="messageUnsupportedBannerLinkedDevice">他のデバイスで新しいバージョンのSessionが使用されています。メッセージの同期を維持するには、このデバイスをアップデートしてください。</string>
     <string name="messageVoice">音声メッセージ</string>
     <string name="messageVoiceErrorShort">押し続けて音声メッセージを録音</string>
     <string name="messageVoiceSlideToCancel">スライドして取り消す</string>
@@ -787,6 +815,11 @@
     <string name="modalMessageCharacterTooLongTitle">メッセージが長すぎます</string>
     <string name="modalMessageTooLongDescription">メッセージを{limit}文字以内に短くしてください。</string>
     <string name="modalMessageTooLongTitle">メッセージが長すぎます</string>
+    <string name="nameAdminCommunities">{name} はこのサーバーでホストされているすべてのコミュニティの<b>管理者</b>です。</string>
+    <string name="nameAdminCommunity">{name} はこのコミュニティの<b>管理者</b>です。</string>
+    <string name="nameAdminGroup">{name} はこのコミュニティの<b>管理者</b>です。</string>
+    <string name="nameModeratorCommunities">{name} はこのサーバーでホストされているすべてのコミュニティの<b>モデレーター</b>です。</string>
+    <string name="nameModeratorCommunity">{name} はこのコミュニティの<b>モデレーター</b>です。</string>
     <string name="newPassword">新しいパスワード</string>
     <string name="next">次</string>
     <string name="nextSteps">次のステップ</string>
@@ -806,6 +839,7 @@
     <string name="noteToSelfEmpty">Note to Selfにはメッセージがありません。</string>
     <string name="noteToSelfHide">自分用メモを隠す</string>
     <string name="noteToSelfHideDescription">本当に「自分用メモ」を非表示にしますか？</string>
+    <string name="noteToSelfOpen">自分用メモを表示</string>
     <string name="noteTosPrivacyPolicy"><b>ご注意ください</b>：{action_type} することで、Session Pro の<b>利用規約</b> {icon} および <b>プライバシーポリシー</b> {icon} に同意したものとみなされます</string>
     <string name="notificationDisplay">通知表示</string>
     <string name="notificationSenderNameAndPreview">送信者の名前とメッセージ内容のプレビューを表示します。</string>
@@ -851,6 +885,7 @@
     <string name="okay">オーケー</string>
     <string name="on">オン</string>
     <string name="onDevice">{device_type} デバイス上</string>
+    <string name="onDeviceCancelDescription">当初登録した{platform_account}にログインしている{device_type}端末でこのSessionアカウントを開いてください。その後、Session Proの設定からProを解約してください。</string>
     <string name="onDeviceDescription">以前に登録した {platform_account} にログインした {device_type} デバイスで、この Session アカウントを開いてください。その後、Session Pro の設定から Pro アクセスを更新してください。</string>
     <string name="onLinkedDevice">リンク済みデバイスで</string>
     <string name="onPlatformStoreWebsite">{platform_store} のウェブサイトで</string>
@@ -881,6 +916,8 @@
     <string name="onsErrorNotRecognized">このONSを認識できませんでした。内容を確認して再度お試しください。</string>
     <string name="onsErrorUnableToSearch">このONSを検索できませんでした。後でもう一度お試しください。</string>
     <string name="open">開く</string>
+    <string name="openCommunity">コミュニティを開く</string>
+    <string name="openMessageContextMenu">メッセージのコンテキストメニューを開く</string>
     <string name="openPlatformStoreWebsite">{platform_store} のウェブサイトを開く</string>
     <string name="openPlatformWebsite">{platform} のウェブサイトを開く</string>
     <string name="openSettings">設定を開く</string>
@@ -975,11 +1012,14 @@
     <string name="proAccessNotFoundDescription">Session は、お客様のアカウントに Pro アクセスがないことを検出しました。これが誤りだと思われる場合は、サポートが必要ですので、Session サポートへご連絡ください。</string>
     <string name="proAccessRecover">Pro アクセスを復元</string>
     <string name="proAccessRenew">Pro アクセスを更新</string>
+    <string name="proAccessRenewDesktop">現在、Proアクセスはサポートされている次のプラットフォームのいずれかでのみ購入・更新できます：{pro_stores}\nデスクトップ版Sessionをご利用中のため、ここからは更新できません。\n\nSessionの開発チームは、上記のプラットフォーム以外でもProアクセスを購入できるよう、別の支払いオプションの導入に向けて鋭意開発を進めています。<b>Proロードマップ</b> {icon}</string>
     <string name="proAccessRenewPlatformStoreWebsite">Pro に登録した {platform_account} を使用して、<b><font color="0">{platform_store} ウェブサイト</font></b> 上で Pro アクセスを更新してください。</string>
     <string name="proAccessRenewPlatformWebsite"><b><font color="0">{platform} のウェブサイト</font></b> で、Pro に登録した {platform_account} を使って更新してください。</string>
+    <string name="proAccessRenewStart">強力な Session Pro ベータ機能の利用を開始し、プロジェクトを再び支援するには、Pro アクセスを更新してください。</string>
     <string name="proAccessRestored">Pro アクセスが復元されました</string>
     <string name="proAccessRestoredDescription">Session がアカウントの Pro アクセスを検出し、復元しました。Pro ステータスが復元されました！</string>
     <string name="proAccessSignUp">Session Pro に最初に <b>{platform_store}</b> を通じて登録したため、Pro へのアクセスを更新するには {platform_account} を使用する必要があります。</string>
+    <string name="proAccessUpgradeDesktop">現在、Proアクセスはサポートされている次のプラットフォームのいずれかでのみ購入できます：{pro_stores}\nデスクトップ版Sessionをご利用中のため、ここからはProにアップグレードできません。\n\nSessionの開発チームは、上記のプラットフォーム以外でもProアクセスを購入できるよう、別の支払いオプションの導入に向けて鋭意開発を進めています。 <b>Proロードマップ</b> {icon}</string>
     <string name="proActivated">アクティベート済み</string>
     <string name="proActivatingActivation">アクティベート中</string>
     <string name="proAllSet">準備完了です！</string>
@@ -1006,6 +1046,7 @@
     <string name="proCallToActionPinnedConversationsMoreThan">{limit}件以上ピン留めしたいですか？\nSession Pro Betaでチャットを整理して、プレミアム機能を解除しましょう。</string>
     <string name="proCancelSorry">Pro のキャンセルを検討されているのですね。Pro アクセスをキャンセルする前に知っておくべきことがあります。</string>
     <string name="proCancellation">キャンセル</string>
+    <string name="proCancellationDescription">Proアクセスをキャンセルすると、Proアクセスの有効期限が切れる前の自動更新が行われなくなります。Proをキャンセルしても返金は<b>行われません</b>。Proアクセスの有効期限が切れるまでは、引き続きSession Proの機能をご利用いただけます。\n\n当初<b>{platform_account}</b>を使用してSession Proに登録されたため、Proをキャンセルするには同じ{platform_account}を使用する必要があります。</string>
     <string name="proCancellationOptions">Pro アクセスをキャンセルする方法は2つあります：</string>
     <string name="proCancellationShortDescription">Pro アクセスをキャンセルすると、Pro が期限切れになる前に自動更新が行われなくなります。\n\nPro をキャンセルしても<b>払い戻しは発生しません</b>。Pro アクセスの有効期間中は、引き続き Session Pro の機能を使用できます。</string>
     <string name="proChooseAccess">自分に合った Pro アクセスオプションを選択してください。\nより長期間のアクセスほどお得になります。</string>
@@ -1025,6 +1066,7 @@
     <string name="proFeatureListLoadsMore">さらに多数の限定機能</string>
     <string name="proFeatureListLongerMessages">最大10,000文字までのメッセージ</string>
     <string name="proFeatureListPinnedConversations">ピン留め可能な会話が無制限</string>
+    <string name="proFullestPotential">Sessionを最大限に活用してみませんか？\nSession Proベータ版にアップグレードすることで、限定機能へのアクセスが可能になり、プロジェクトの支援にもつながります。</string>
     <string name="proGroupActivated">グループが有効化されました</string>
     <string name="proGroupActivatedDescription">このグループは拡張されています！グループ管理者の設定により、最大300人のメンバーに対応できます</string>
     <plurals name="proGroupsUpgraded">
@@ -1051,22 +1093,33 @@
     <plurals name="proPinnedConversations">
         <item quantity="other">ピン留めされた会話 %1$s 件</item>
     </plurals>
+    <string name="proPlanBilledEvery">{plan_length}ごとに{price} を請求</string>
+    <string name="proPlanLifetime">無期限</string>
     <string name="proPlanPlatformRefund">Session Pro に最初に <b><font color="0">{platform_store}</font></b> を通じて登録したため、払い戻しを申請するには同じ {platform_account} を使用する必要があります。</string>
+    <string name="proPlanPlatformRefundLong">当初<b><font color="0">{platform_store}</font></b>経由でSession Proに登録されたため、返金リクエストはSessionサポートにて対応いたします。\n\n下のボタンを押し、Session Proサポートチケットを送信して返金をリクエストしてください。\n\nSessionサポートは24〜72時間以内の返金処理に努めておりますが、リクエストが混雑している場合は処理にお時間をいただく場合がございます。</string>
+    <string name="proPlanPricePerMonth">{plan_length} - {monthly_price} / 月</string>
     <string name="proPlanRenewSupport">Session Pro アクセスが更新されました！Session Network をご支援いただきありがとうございます。</string>
     <string name="proReactivatingActivation">再アクティベート中</string>
+    <string name="proRefundAccountDevice">当初登録した{platform_account}にログインしている{device_type}端末でこのSessionアカウントを開いてください。その後、Session Proの設定から返金をリクエストしてください。</string>
     <string name="proRefundDescription">ご利用いただけなくなるのは残念です。返金をリクエストする前に知っておくべきことがあります。</string>
     <string name="proRefundNextSteps">{platform} で返金申請の処理中です。通常は 24～48 時間かかります。決定に応じて、Session 内の Pro ステータスが変更される場合があります。</string>
+    <string name="proRefundRequestSessionSupport">返金リクエストはSessionサポートにて対応いたします。\n\n下のボタンを押し、Session Proサポートチケットを送信して返金をリクエストしてください。\n\nSessionサポートは24〜72時間以内の返金処理に努めておりますが、リクエストが混雑している場合は処理にお時間をいただく場合がございます。</string>
     <string name="proRefundRequestStorePolicies">払い戻しリクエストは、<b>{platform} ウェブサイト</b>を通じて{platform}によってのみ処理されます。\n\n{platform}の払い戻しポリシーにより、Session の開発者は払い戻しリクエストの結果に影響を与えることができません。これには、リクエストが承認されるか却下されるか、および全額または一部の返金が行われるかが含まれます。</string>
+    <string name="proRefundSupport">返金リクエストの進捗状況については、{platform}にお問い合わせください。{platform}の返金ポリシーにより、Sessionの開発者が返金の判定に影響を与えることはできません。\n\n<font color="0"><b>{platform} 返金サポート {icon}</b></font></string>
     <string name="proRefunding">Pro の返金処理中</string>
     <string name="proRefundingDescription">Session Pro の返金処理はすべて {platform_store} を通じて {platform} によって行われます。\n\n{platform} の返金ポリシーにより、Session の開発者は返金申請の結果に影響を与えることができません。これには申請の承認・却下の判断、および全額または一部返金かどうかも含まれます。</string>
     <string name="proRenewAnimatedDisplayPicture">アニメーション付き表示画像を再び使いたいですか？\nPro アクセスを更新して、見逃していた機能を解放しましょう。</string>
     <string name="proRenewBeta">Pro ベータ版を更新</string>
+    <string name="proRenewDesktopLinked">{pro_stores}のいずれかのサポートされているプラットフォームでSessionがインストールされている連携された端末から、Session Proの設定を開いてProアクセスを更新してください</string>
     <string name="proRenewLongerMessages">長いメッセージを再び送りたいですか？\nPro アクセスを更新して、見逃していた機能を解放しましょう。</string>
     <string name="proRenewMaxPotential">Session を最大限に活用したいですか？\nPro アクセスを更新して、見逃していた機能を解放しましょう。</string>
     <string name="proRenewPinFiveConversations">{limit} 件以上の会話を再びピン留めしたいですか？\nPro アクセスを更新して、見逃していた機能を解放しましょう。</string>
     <string name="proRenewPinMoreConversations">さらに多くの会話を再びピン留めしたいですか？\nPro アクセスを更新して、見逃していた機能を解放しましょう。</string>
     <string name="proRenewTosPrivacy">更新することで、Session Pro の<b>利用規約</b> {icon} および <b>プライバシーポリシー</b> {icon} に同意したことになります</string>
+    <string name="proRenewalUnsuccessful">Proの更新に失敗しました。まもなく再試行します</string>
+    <string name="proRenewalUnsuccessfulTitle">Proの更新に失敗しました</string>
     <string name="proRenewingAction">更新中</string>
+    <string name="proRenewingNoAccessBilling">現在、Proアクセスはサポートされている次のプラットフォームのいずれかでのみ購入・更新できます：{pro_stores}\n{build_variant}を使用してSessionをインストールされたため、ここからは更新できません。\n\nSessionの開発チームは、上記のプラットフォーム以外でもProアクセスを購入できるよう、別の支払いオプションの導入に向けて鋭意開発を進めています。<b> Proロードマップ</b> {icon}</string>
     <string name="proRequestedRefund">返金をリクエストしました</string>
     <string name="proSendMore">さらに送信：</string>
     <string name="proSettings">Pro 設定</string>
@@ -1085,13 +1138,18 @@
     <string name="proStatusRefreshNetworkError">Pro ステータスを更新するためにネットワークに接続できません。このページ上の一部の操作は接続が回復するまで無効になります。\n\nネットワーク接続を確認して、再試行してください。</string>
     <string name="proStatusRenewError">現在の Pro アクセスを読み込むためにネットワークへ接続できません。接続が回復するまでは、Session から Pro の更新は無効になります。\n\nネットワーク接続を確認し、再試行してください。</string>
     <string name="proSupportDescription">Pro に関するヘルプが必要ですか？サポートチームにリクエストを送信してください。</string>
+    <string name="proThanksForSupporting">Session をご支援いただきありがとうございます！</string>
     <string name="proTosDescription">{action_type}によって、Session ProがSessionプロトコルを通じて{activation_type}されます。{entity}はそのアクティベーションを支援しますが、Session Proの提供者ではありません。また、{entity}はSession Proのパフォーマンス、可用性、または機能に関して責任を負いません。</string>
     <string name="proTosPrivacy">アップデートすることで、Session Pro の <b>利用規約</b> {icon} および <b>プライバシーポリシー</b> {icon} に同意したことになります</string>
     <string name="proUnlimitedPins">ピン留め無制限</string>
     <string name="proUnlimitedPinsDescription">無制限にピン留めされた会話で、すべてのチャットを整理できます。</string>
+    <string name="proUnsuccessfulRenewalDescription">{platform_account}のお支払いに関する問題により、Proアクセスを更新できませんでした。{platform_store}にてお支払いのステータスをご確認ください。\n\n{platform_store}が支払いを再試行している間も、Proアクセスは有効のまま維持され、請求情報の変更を行うことができます。</string>
     <string name="proUpdateAccessDescription">現在の請求オプションでは、<b>{current_plan_length}</b>の Pro アクセスが付与されています。<b>{selected_plan_length_singular}</b> の請求オプションに切り替えてもよろしいですか？\n\n更新することで、Pro へのアクセスは <b>{date}</b> に自動的に更新され、さらに <b>{selected_plan_length}</b> の Pro アクセスが追加されます。</string>
+    <string name="proUpdateAccessExpireDescription">お客様のProアクセスは<b>{date}</b>に期限切れとなります。\n\n更新すると、Proアクセスは<b>{date}</b>に自動更新され、さらに<b>{selected_plan_length}</b>分のProアクセスが延長されます。</string>
     <string name="proUpdatingAction">更新中</string>
     <string name="proUpgradeAccess">Session Pro Beta にアップグレードして、数多くの限定特典や機能にアクセスしましょう。</string>
+    <string name="proUpgradeDesktopLinked">{pro_stores}のいずれかのサポートされているプラットフォームでSessionがインストールされている連携した端末から、Session Proの設定を開いてProにアップグレードしてください</string>
+    <string name="proUpgradeNoAccessBilling">現在、Proアクセスはサポートされている次のプラットフォームのいずれかでのみ購入できます：{pro_stores}\n{build_variant}を使用してSessionをインストールされたため、ここからはProにアップグレードできません。\n\nSessionの開発チームは、上記のプラットフォーム以外でもProアクセスを購入できるよう、別の支払いオプションの導入に向けて鋭意開発を進めています。<b> Proロードマップ</b> {icon}</string>
     <string name="proUpgradeOption">現時点で、アップグレードする方法は 1 つだけです：</string>
     <string name="proUpgradeOptionsTwo">現時点で、アップグレードする方法は 2 つあります：</string>
     <string name="proUpgraded">Session Pro にアップグレードしました！\nSession Network をサポートしていただきありがとうございます。</string>
@@ -1099,6 +1157,16 @@
     <string name="proUpgradingTo">Pro にアップグレード中</string>
     <string name="proUpgradingTosPrivacy">アップグレードすることにより、Session Pro の<b>利用規約</b> {icon} および <b>プライバシーポリシー</b> {icon}に同意したことになります</string>
     <string name="proUserProfileModalCallToAction">Sessionをもっと活用したいですか？\nより強力なメッセージ体験のためにSession Pro Betaへアップグレードしましょう。</string>
+    <string name="pro_error_revoked">Proサブスクリプションの有効期限が切れました</string>
+    <string name="pro_provider_app_store_account">Appleアカウント</string>
+    <string name="pro_provider_app_store_device">iOS</string>
+    <string name="pro_provider_app_store_platform">Apple</string>
+    <string name="pro_provider_app_store_store">Apple App ストア</string>
+    <string name="pro_provider_google_play_account">Google アカウント</string>
+    <string name="pro_provider_google_play_device">Android</string>
+    <string name="pro_provider_google_play_platform">Google</string>
+    <string name="pro_provider_google_play_store">Google Play ストア</string>
+    <string name="pro_provider_stf_platform">Session Technology Foundation</string>
     <string name="processingRefundRequest">{platform} が返金申請を処理中です</string>
     <string name="profile">プロフィール</string>
     <string name="profileDisplayPicture">ディスプレイの画像</string>
@@ -1128,6 +1196,8 @@
     <string name="rateSession">Sessionを評価しますか？</string>
     <string name="rateSessionApp">アプリを評価</string>
     <string name="rateSessionModalDescription">Session をご利用いただきありがとうございます。お時間があれば、{storevariant} で評価していただけると、他の方がプライベートで安全なメッセージを見つける手助けになります！</string>
+    <string name="rateSessionModalDescriptionUpdated">Sessionは広告を一切表示せず、データを売却することもありません。常にユーザーのことだけを考えて運用されています。{storevariant}での評価は、プライバシーを真に尊重するメッセージングアプリをより多くの人が見つける助けとなります。</string>
+    <string name="rateUs">評価する</string>
     <string name="read">既読</string>
     <string name="readMoreCapital">続きを読む</string>
     <string name="readReceipts">既読通知</string>
@@ -1169,6 +1239,9 @@
     <plurals name="removeMember">
         <item quantity="other">メンバーを削除</item>
     </plurals>
+    <plurals name="removeMemberLowercase">
+        <item quantity="other">メンバーを削除</item>
+    </plurals>
     <plurals name="removeMemberMessages">
         <item quantity="other">メンバーとそのメッセージを削除</item>
     </plurals>
@@ -1205,6 +1278,7 @@
     <string name="runSessionBackground">Sessionをバックグラウンドで実行しますか？</string>
     <string name="runSessionBackgroundDescription">スローモードを使用しているため、通知の改善のためにSessionをバックグラウンドで実行することをおすすめします。これにより通知の一貫性が向上する可能性がありますが、システムによってバックグラウンド活動が制限されることがあります。\n\nこの設定は後で［設定］で変更できます。</string>
     <string name="save">保存</string>
+    <string name="saveMessageAttachment">メッセージの添付ファイルを保存</string>
     <string name="saved">保存済み</string>
     <string name="savedMessages">保存済みのメッセージ</string>
     <string name="saving">保存中...</string>
@@ -1280,6 +1354,7 @@
     <string name="showLess">少なく表示</string>
     <string name="showNoteToSelf">自分用メモを表示</string>
     <string name="showNoteToSelfDescription"><b>自分用メモ</b>を会話リストに表示しますか？</string>
+    <string name="skip">スキップ</string>
     <string name="spellChecker">スペルチェック</string>
     <string name="stickers">ステッカー</string>
     <string name="strength">強度</string>
@@ -1292,6 +1367,9 @@
     <string name="theError">エラー</string>
     <string name="theReturn">戻る</string>
     <string name="themePreview">テーマプレビュー</string>
+    <string name="toggleEmojiPicker">絵文字選択に切り替え</string>
+    <string name="toggleReactionBarMessage">メッセージのリアクションバーを切り替え</string>
+    <string name="toggleReplyMessage">メッセージへの返信を切り替え</string>
     <string name="tooltipAccountIdVisible"><b>{name}</b> のAccount IDは、以前のやり取りに基づき表示されます</string>
     <string name="tooltipBlindedIdCommunities">ブラインドIDは、スパムを減らしプライバシーを高めるためにCommunityで利用されます</string>
     <string name="translate">翻訳する</string>
@@ -1338,8 +1416,10 @@
     <string name="urlOpenDescription">本当にこのURLをブラウザで開きますか？\n\n<b>{url}</b></string>
     <string name="urlOpenDescriptionAlternative">リンクはブラウザで開かれます。</string>
     <string name="useFastMode">高速モードを使用する</string>
+    <string name="userSettings">ユーザー設定</string>
     <string name="viaPlatformWebsiteDescription"><b><font color="0">{platform} のウェブサイト</font></b> を通じて、登録時に使用した {platform_account} を使用してプランを変更してください。</string>
     <string name="viaStoreWebsite">{platform} のウェブサイト経由</string>
+    <string name="viaStoreWebsiteDescription">登録に使用した{platform_account}を使用し、<b><font color="0">{platform_store}のウェブサイト</font></b>からProアクセスを更新してください。</string>
     <string name="video">動画</string>
     <string name="videoErrorPlay">動画を再生できません。</string>
     <string name="view">見る</string>
@@ -1354,6 +1434,7 @@
     <string name="you">あなた</string>
     <string name="yourCpuIsUnsupportedSSE42">お使いの CPU は SSE 4.2 命令をサポートしていません。これは Linux x64 オペレーティングシステム上の Session が画像を処理するために必要です。互換性のある CPU にアップグレードするか、別のオペレーティングシステムをご使用ください。</string>
     <string name="yourRecoveryPassword">リカバリパスワード</string>
+    <string name="yourRole">あなたの役割</string>
     <string name="zoomFactor">ズーム倍率</string>
     <string name="zoomFactorDescription">テキストと視覚要素のサイズを調整します。</string>
 </resources>

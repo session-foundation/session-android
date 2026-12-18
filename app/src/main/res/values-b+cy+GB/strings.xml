@@ -631,6 +631,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Neges Llais</string>
     <string name="messages">Negeseuon</string>
     <string name="minimize">Lleihau</string>
+    <string name="modalMessageCharacterTooLongTitle">Neges yn Rhy Hir</string>
     <string name="next">Nesaf</string>
     <string name="nicknameDescription">Dewiswch lysenw ar gyfer <b>{name}</b>. Bydd hyn yn ymddangos ichi yn eich sgyrsiau un-i-un a grŵp.</string>
     <string name="nicknameEnter">Rhowch lysenw</string>

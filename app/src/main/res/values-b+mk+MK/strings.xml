@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Гласовна порака</string>
     <string name="messages">Пораки</string>
     <string name="minimize">Минимизирај</string>
+    <string name="modalMessageCharacterTooLongTitle">Пораката е предолга</string>
     <string name="next">Следно</string>
     <string name="nicknameDescription">Изберете прекар за <b>{name}</b>. Овој ќе се појавува во едностраните и групните разговори.</string>
     <string name="nicknameEnter">Внесете прекар</string>

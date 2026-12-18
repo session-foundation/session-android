@@ -40,6 +40,7 @@
     <string name="adminTwoPromotedToAdmin"><b>{name}</b> dhe <b>{other_name}</b> u promovuan në Administratorë.</string>
     <string name="andMore">+{count}</string>
     <string name="anonymous">Anonim</string>
+    <string name="appearanceAutoDarkMode">Modaliteti i Errët Automatik</string>
     <string name="appearanceHideMenuBar">Fshihi shiritin e menusë</string>
     <string name="appearanceLanguage">Gjuhë</string>
     <string name="appearanceLanguageDescription">Zgjidhni cilësimin e gjuhës për Session. Session do të riniset kur të ndryshoni cilësimin e gjuhës.</string>
@@ -233,9 +234,11 @@
     <string name="conversationsDeleted">Biseda u fshi</string>
     <string name="conversationsEmpty">Nuk ka mesazhe në {conversation_name}.</string>
     <string name="conversationsEnter">Jepni çelësin</string>
+    <string name="conversationsEnterSends">ENTER dërgon mesazhin, SHIFT + ENTER fillon një rresht të ri.</string>
     <string name="conversationsGroups">Grupe</string>
     <string name="conversationsMessageTrimming">Shkurtim mesazhesh</string>
     <string name="conversationsMessageTrimmingTrimCommunities">Pastro Communities</string>
+    <string name="conversationsMessageTrimmingTrimCommunitiesDescription">Fshij automatikisht mesazhet më të vjetër se 6 muaj në komunitetet me 2000+ mesazhe.</string>
     <string name="conversationsNew">Bisedë e re</string>
     <string name="conversationsNone">Ju nuk keni ende ndonjë bisedë</string>
     <string name="conversationsSendWithEnterKeyDescription">Klikimi i tastit Enter do të dërgojë mesazhin në vend që të fillojë një rresht të ri.</string>
@@ -560,6 +563,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Mesazh Zanor</string>
     <string name="messages">Mesazhe</string>
     <string name="minimize">Minimizoje</string>
+    <string name="modalMessageCharacterTooLongTitle">Mesazhi është shumë i gjatë</string>
     <string name="next">Tutje</string>
     <string name="nicknameDescription">Zgjidhni një nofkë për <b>{name}</b>. Kjo do të shfaqet për ju në bisedat një-me-një dhe në grup.</string>
     <string name="nicknameEnter">Jepni pseudonimin</string>
@@ -636,7 +640,9 @@
     <string name="open">Hap</string>
     <string name="other">Tjetër</string>
     <string name="passwordChange">Ndrysho Fjalëkalimin</string>
+    <string name="passwordChangeShortDescription">Ndrysho fjalëkalimin e kërkuar për të zhbllokuar Session.</string>
     <string name="passwordConfirm">Konfirmo fjalëkalimin</string>
+    <string name="passwordCreate">Krijo fjalëkalim</string>
     <string name="passwordCurrentIncorrect">Fjalëkalimi juaj aktual është i pasaktë.</string>
     <string name="passwordEnter">Jepni fjalëkalimin</string>
     <string name="passwordEnterCurrent">Ju lutemi vendosni fjalëkalimin tuaj të tanishëm</string>
@@ -703,6 +709,7 @@
     <string name="recoveryPasswordExplanation">Për të ngarkuar llogarinë tuaj, futni fjalëkalimin e rimëkëmbjes.</string>
     <string name="recoveryPasswordHidePermanently">Fshih Përgjithmonë Recovery Password</string>
     <string name="recoveryPasswordHidePermanentlyDescription1">Pa fjalëkalimin tuaj të rimëkëmbjes, nuk mund të ngarkoni llogarinë tuaj në pajisje të reja. \n\nNe ju rekomandojmë fort që ta ruani fjalëkalimin tuaj të rimëkëmbjes në një vend të sigurt përpara se të vazhdoni.</string>
+    <string name="recoveryPasswordHidePermanentlyDescription2">A jeni të sigurt që dëshironi ta fshehni përgjithmonë fjalëkalimin e rikuperimit në këtë pajisje?\n\n Kjo veprim nuk mund të zhbëhet.</string>
     <string name="recoveryPasswordHideRecoveryPassword">Fshi Recovery Password</string>
     <string name="recoveryPasswordHideRecoveryPasswordDescription">Fshi përgjithmonë fjalëkalimin e rikuperimit në këtë pajisje.</string>
     <string name="recoveryPasswordRestoreDescription">Jepni fjalëkalimin e rikthimit tuaj për të ngarkuar llogarinë tuaj. Nëse nuk e keni ruajtur, mund ta gjeni në cilësimet e aplikacionit tuaj.</string>

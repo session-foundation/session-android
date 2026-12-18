@@ -1062,6 +1062,7 @@
     <string name="proAccessRenew">تمدید دسترسی Pro</string>
     <string name="proAccessRenewPlatformStoreWebsite">دسترسی Pro خود را با استفاده از {platform_account} که با آن برای Pro ثبت‌نام کردید در <b><font color="0">وب‌سایت {platform_store}</font></b>تمدید کنید.</string>
     <string name="proAccessRenewPlatformWebsite">دسترسی خود را با استفاده از {platform_account} که با آن برای Pro ثبت‌نام کردید، در <b><font color="0">وب‌سایت {platform}</font></b> تمدید کنید.</string>
+    <string name="proAccessRenewStart">دسترسی Pro خود را تمدید کنید تا از قابلیت‌های قدرتمند Session Pro بهره‌مند شوید و از پروژه مجدداً حمایت کنید.</string>
     <string name="proAccessRestored">دسترسی Pro بازیابی شد</string>
     <string name="proAccessRestoredDescription">Session دسترسی Pro را برای حساب کاربری شما شناسایی و بازیابی کرد. وضعیت Pro شما بازگردانده شد!</string>
     <string name="proAccessSignUp">ازآنجاکه شما از ابتدا برای Session Pro از طریق <b>{platform_store}</b> ثبت‌نام کردید، برای به‌روزرسانی دسترسی Pro خود باید از {platform_account} خود استفاده کنید.</string>

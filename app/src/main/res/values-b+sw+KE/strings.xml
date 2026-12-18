@@ -561,6 +561,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} Ujumbe-Sauti</string>
     <string name="messages">Jumbe</string>
     <string name="minimize">Minimize</string>
+    <string name="modalMessageCharacterTooLongTitle">Ujumbe ni mrefu mno</string>
     <string name="next">Inayofuata</string>
     <string name="nicknameDescription">Chagua jina la utani kwa <b>{name}</b>. Hii itaonekana kwako katika mazungumzo ya moja kwa moja na ya kikundi.</string>
     <string name="nicknameEnter">Weka jina la utani</string>

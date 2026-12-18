@@ -36,6 +36,10 @@
     <string name="adminRemovedUser"><b>{name}</b> is as Admin verwyder</string>
     <string name="adminRemovedUserMultiple"><b>{name}</b> en <b>{count} ander</b> is verwyder as Admin.</string>
     <string name="adminRemovedUserOther"><b>{name}</b> en <b>{other_name}</b> is verwyder as Admin.</string>
+    <plurals name="adminSendingPromotion">
+        <item quantity="one">Stuur admin-bevordering</item>
+        <item quantity="other">Stuur admin-bevorderings</item>
+    </plurals>
     <string name="adminSettings">Admin-instellings</string>
     <string name="adminTwoPromotedToAdmin"><b>{name}</b> en <b>{other_name}</b> is bevorder tot Admin.</string>
     <string name="andMore">+{count}</string>
@@ -272,12 +276,20 @@
         <item quantity="one">Skrap Boodskap</item>
         <item quantity="other">Skrap Boodskappe</item>
     </plurals>
+    <plurals name="deleteMessageConfirm">
+        <item quantity="one">Is jy seker jy wil hierdie boodskap verwyder?</item>
+        <item quantity="other">Is jy seker jy wil hierdie boodskappe verwyder?</item>
+    </plurals>
     <plurals name="deleteMessageDeleted">
         <item quantity="one">Boodskap verwyder</item>
         <item quantity="other">Boodskappe verwyder</item>
     </plurals>
     <string name="deleteMessageDeletedGlobally">Hierdie boodskap is verwyder</string>
     <string name="deleteMessageDeletedLocally">Hierdie boodskap is op hierdie toestel verwyder</string>
+    <plurals name="deleteMessageDescriptionDevice">
+        <item quantity="one">Is jy seker jy wil hierdie boodskap slegs van hierdie toestel verwyder?</item>
+        <item quantity="other">Is jy seker jy wil hierdie boodskappe slegs van hierdie toestel verwyder?</item>
+    </plurals>
     <string name="deleteMessageDescriptionEveryone">Is jy seker jy wil hierdie boodskap vir almal skrap?</string>
     <string name="deleteMessageDeviceOnly">Skrap net op hierdie toestel</string>
     <string name="deleteMessageDevicesAll">Skrap op al my toestelle</string>
@@ -285,6 +297,14 @@
     <plurals name="deleteMessageFailed">
         <item quantity="one">Kon nie boodskap uitvee nie</item>
         <item quantity="other">Kon nie boodskappe uitvee nie</item>
+    </plurals>
+    <plurals name="deleteMessageNoteToSelfWarning">
+        <item quantity="one">Hierdie boodskap kan nie van al jou toestelle verwyder word nie</item>
+        <item quantity="other">Sommige van die boodskappe wat jy gekies het, kan nie van al jou toestelle verwyder word nie</item>
+    </plurals>
+    <plurals name="deleteMessageWarning">
+        <item quantity="one">Hierdie boodskap kan nie vir almal verwyder word nie</item>
+        <item quantity="other">Sommige van die boodskappe wat jy gekies het, kan nie vir almal verwyder word nie</item>
     </plurals>
     <string name="deleteMessagesDescriptionEveryone">Is jy seker jy wil hierdie boodskappe vir almal verwyder?</string>
     <string name="deleting">Skrap...</string>
@@ -390,6 +410,10 @@
     <string name="groupInviteFailedMultiple">Kon nie {name} en {count} ander na {group_name} nooi nie</string>
     <string name="groupInviteFailedTwo">Kon nie {name} en {other_name} na {group_name} nooi nie</string>
     <string name="groupInviteFailedUser">Kon nie {name} na {group_name} nooi nie</string>
+    <plurals name="groupInviteSending">
+        <item quantity="one">Stuur uitnodiging</item>
+        <item quantity="other">Stuur uitnodigings</item>
+    </plurals>
     <string name="groupInviteSent">Nooi gestuur</string>
     <string name="groupInviteSuccessful">Groepuitnodiging suksesvol</string>
     <string name="groupInviteVersion">Gebruikers moet die nuutste weergawe hê om uitnodigings te ontvang</string>
@@ -458,6 +482,14 @@
     <string name="incognitoKeyboardDescription">Vra inkognitomodus aan as dit beskikbaar is. Afhangende van die sleutelbord wat jy gebruik, mag jou sleutelbord hierdie versoek ignoreer.</string>
     <string name="info">Info</string>
     <string name="invalidShortcut">Ongeldige kortpad</string>
+    <plurals name="inviteFailed">
+        <item quantity="one">Uitnodiging het misluk</item>
+        <item quantity="other">Uitnodigings het misluk</item>
+    </plurals>
+    <plurals name="inviteFailedDescription">
+        <item quantity="one">Die uitnodiging kon nie gestuur word nie. Wil jy weer probeer?</item>
+        <item quantity="other">Die uitnodigings kon nie gestuur word nie. Wil jy weer probeer?</item>
+    </plurals>
     <string name="join">Sluit aan</string>
     <string name="later">Later</string>
     <string name="learnMore">Leer Meer</string>
@@ -531,6 +563,10 @@
     <plurals name="messageNewYouveGot">
         <item quantity="one">Jy het \'n nuwe boodskap.</item>
         <item quantity="other">Jy het %1$d nuwe boodskappe.</item>
+    </plurals>
+    <plurals name="messageNewYouveGotGroup">
+        <item quantity="one">Jy het \'n nuwe boodskap in %1$s.</item>
+        <item quantity="other">Jy het %1$d nuwe boodskappe in %2$s.</item>
     </plurals>
     <string name="messageReplyingTo">Antwoord op</string>
     <string name="messageRequestGroupInvite"><b>{name}</b> het jou uitgenooi om by <b>{group_name}</b> aan te sluit.</string>
@@ -678,6 +714,10 @@
     <string name="pinUnpin">Losmaak</string>
     <string name="pinUnpinConversation">Maak Gesprek Los</string>
     <string name="preview">Voorskou</string>
+    <plurals name="proBadgesSent">
+        <item quantity="one">%1$s Pro Kenteken gestuur</item>
+        <item quantity="other">​%1$s Pro Kentekens gestuur</item>
+    </plurals>
     <plurals name="proLongerMessagesSent">
         <item quantity="one">%1$s Vasgemaakte gesprek</item>
         <item quantity="other">%1$s Vasgemaakte gesprekke</item>
@@ -689,6 +729,14 @@
     <string name="profileDisplayPictureSizeError">Kies \'n kleiner lêer.</string>
     <string name="profileErrorUpdate">Kon nie profiel opdateer nie.</string>
     <string name="promote">Bevorder</string>
+    <plurals name="promotionFailed">
+        <item quantity="one">Bevordering het misluk</item>
+        <item quantity="other">Bevorderings het misluk</item>
+    </plurals>
+    <plurals name="promotionFailedDescription">
+        <item quantity="one">Die bevordering kon nie toegepas word nie. Wil jy weer probeer?</item>
+        <item quantity="other">Die bevorderings kon nie toegepas word nie. Wil jy weer probeer?</item>
+    </plurals>
     <string name="qrCode">QR Kode</string>
     <string name="qrNotAccountId">Hierdie QR-kode bevat nie \'n Rekening-ID nie</string>
     <string name="qrNotRecoveryPassword">Hierdie QR-kode bevat nie \'n Herwinningswagwoord nie</string>

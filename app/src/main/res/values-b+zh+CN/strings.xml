@@ -454,6 +454,7 @@
     <string name="downloading">下载中…</string>
     <string name="draft">草稿</string>
     <string name="edit">编辑</string>
+    <string name="editCommunityDetails">编辑团体的详细信息</string>
     <string name="emojiAndSymbols">表情&amp;符号</string>
     <string name="emojiCategoryActivities">活动</string>
     <string name="emojiCategoryAnimals">动物与自然</string>
@@ -696,6 +697,7 @@
     <string name="manageAdmins">管理管理员</string>
     <string name="manageMembers">管理成员</string>
     <string name="managePro">管理 Pro</string>
+    <string name="manageRoles">管理角色</string>
     <string name="max">最大</string>
     <string name="maybeLater">稍后再说</string>
     <string name="media">媒体</string>

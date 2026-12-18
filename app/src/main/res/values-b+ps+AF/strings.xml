@@ -560,6 +560,7 @@
     <string name="messageVoiceSnippetGroup">{author}: {emoji} غږ پېغام</string>
     <string name="messages">پیغامونه</string>
     <string name="minimize">کوچنی کول</string>
+    <string name="modalMessageCharacterTooLongTitle">پیغام ډېر اوږد دی</string>
     <string name="next">بل</string>
     <string name="nicknameDescription">د <b>{name}</b> لپاره یوه نوم وټاکئ. دا به تاسو ته په یو په یو او ډله ایزو خبرو اترو کې څرګند شي.</string>
     <string name="nicknameEnter">خلا کوي ولیکئ</string>
