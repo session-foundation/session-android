@@ -54,16 +54,15 @@ fun CancelPlanScreen(
         state = state,
         onBack = onBack
     ){ planData ->
-        val activePlan = planData.proStatus
-
         // there are different UI depending on the state
         when {
             // there is an active subscription but from a different platform or from the
-            // same platform but a different account
-            activePlan.providerData.isFromAnotherPlatform()
+            // same platform but a different account. The provider is the plan being cancelled, which for
+            // a grant made beside a renewing store plan is that store's, not the grant's.
+            planData.providerData.isFromAnotherPlatform()
                     || !planData.hasValidSubscription ->
                 CancelPlanNonOriginating(
-                    providerData = activePlan.providerData,
+                    providerData = planData.providerData,
                     sendCommand = viewModel::onCommand,
                     onBack = onBack,
                 )

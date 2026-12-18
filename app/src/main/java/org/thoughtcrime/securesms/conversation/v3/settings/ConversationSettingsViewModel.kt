@@ -24,6 +24,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,6 +63,7 @@ import org.thoughtcrime.securesms.dependencies.ConfigFactory.Companion.MAX_GROUP
 import org.thoughtcrime.securesms.dependencies.ConfigFactory.Companion.MAX_NAME_BYTES
 import org.thoughtcrime.securesms.groups.OpenGroupManager
 import org.thoughtcrime.securesms.home.HomeActivity
+import org.thoughtcrime.securesms.pro.ProFeatureRefusal
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.repository.ConversationRepository
@@ -343,11 +346,11 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         viewModelScope.launch {
             combine(
                 recipientRepository.observeRecipient(address),
-                recipientRepository.observeSelf(),
+                proStatusManager.proDataState.map { it.type is ProStatus.Active }.distinctUntilChanged(),
                 ::Pair
-            ).collect { (r, self) ->
+            ).collect { (r, planActive) ->
                 recipient = r
-                getStateFromRecipient(r, self)
+                getStateFromRecipient(r, planActive)
             }
         }
     }
@@ -393,7 +396,7 @@ class ConversationSettingsViewModel @AssistedInject constructor(
         }
     }
 
-    private fun getStateFromRecipient(conversation: Recipient, myself: Recipient) {
+    private fun getStateFromRecipient(conversation: Recipient, planActive: Boolean) {
         // admin
         val isAdmin: Boolean = conversation.takeIf { it.isGroupV2Recipient || it.isCommunityRecipient }
             ?.currentUserRole?.canModerate == true
@@ -680,9 +683,11 @@ class ConversationSettingsViewModel @AssistedInject constructor(
 
         val showProBadge = conversation.shouldShowProBadge && !conversation.isLocalNumber
 
-        // if it's a one on one convo and the user isn't pro themselves
-        val proBadgeClickable = if(conversation.is1on1 && myself.isPro) false
-        else showProBadge // otherwise whenever the badge is shown
+        val proBadgeClickable = proBadgeClickable(
+            showProBadge = showProBadge,
+            is1on1 = conversation.is1on1,
+            planActive = planActive,
+        )
 
         val avatarData = avatarUtils.getUIDataFromRecipient(conversation)
         _uiState.update {
@@ -735,30 +740,21 @@ class ConversationSettingsViewModel @AssistedInject constructor(
     }
 
     private fun pinConversation(){
-        // check the pin limit before continuing
         val totalPins = storage.getTotalPinned()
-        // ENFORCEMENT: the ACCESS function, called at the moment of the decision. The pin limit is
-        // implemented in TWO ViewModels (see HomeViewModel.setPinned) and both must go through the one
-        // ACCESS function — a second route to "am I Pro" is how one of them ends up honouring a
-        // revocation while the other does not.
-        val maxPins =
-            proStatusManager.getPinnedConversationLimit(proStatusManager.currentUserHasProAccess())
-        if (totalPins >= maxPins) {
-            // No upsell when the plan already reads active — see HomeViewModel.setPinned. The pin limit
-            // is implemented in both ViewModels, so the condition has to exist in both.
-            if (proStatusManager.proDataState.value.type is ProStatus.Active) return
-            // the user has reached the pin limit, show the CTA
-            _dialogState.update {
+        when (proStatusManager.pinRefusal(totalPins)) {
+            null -> viewModelScope.launch {
+                storage.setPinned(address, true)
+            }
+
+            ProFeatureRefusal.CHECKING_PRO_STATUS -> Unit
+
+            ProFeatureRefusal.FEATURE_LIMIT, ProFeatureRefusal.OFFER_PRO -> _dialogState.update {
                 it.copy(
                     pinCTA = PinProCTA(
-                        overTheLimit = totalPins > maxPins,
+                        overTheLimit = totalPins > ProStatusManager.MAX_PIN_REGULAR,
                         proSubscription = proStatusManager.proDataState.value.type
                     )
                 )
-            }
-        } else {
-            viewModelScope.launch {
-                storage.setPinned(address, true)
             }
         }
     }
@@ -1634,4 +1630,16 @@ class ConversationSettingsViewModel @AssistedInject constructor(
     data class GroupAdminClearMessageDialog(
         val groupName: String
     )
+
+    companion object {
+        /**
+         * Returns whether the Pro badge in the header opens a CTA when tapped.
+         *
+         * In a one-to-one conversation the badge opens the generic CTA, which sells Pro to us, so it is
+         * inert while our plan reads active ([planActive]). This reads the plan rather than Pro access,
+         * because a subscriber whose proof has not arrived yet must not be offered the plan they hold.
+         */
+        internal fun proBadgeClickable(showProBadge: Boolean, is1on1: Boolean, planActive: Boolean): Boolean =
+            showProBadge && !(is1on1 && planActive)
+    }
 }

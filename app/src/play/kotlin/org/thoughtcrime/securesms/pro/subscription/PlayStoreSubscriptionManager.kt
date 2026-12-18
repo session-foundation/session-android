@@ -27,6 +27,11 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import network.loki.messenger.libsession_util.pro.BackendRequests.PAYMENT_PROVIDER_GOOGLE_PLAY
 import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.auth.LoginStateRepository
@@ -35,8 +40,10 @@ import org.thoughtcrime.securesms.dependencies.ManagerScope
 import org.thoughtcrime.securesms.pro.PlayStoreAccountId
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.util.CurrentActivityObserver
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
 
 /**
  * The Google Play Store implementation of our subscription manager
@@ -58,6 +65,8 @@ class PlayStoreSubscriptionManager @Inject constructor(
     // specifically test the google play billing
     private val _playBillingAvailable = MutableStateFlow(false)
 
+    private val launchClaimStarted = AtomicBoolean(false)
+
     // generic billing support method. Uses the property above and also checks the debug pref
     override val supportsBilling: StateFlow<Boolean> = combine(
         _playBillingAvailable,
@@ -69,50 +78,74 @@ class PlayStoreSubscriptionManager @Inject constructor(
         }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
-    private val billingClient by lazy {
+    private val connectionMutex = Mutex()
+
+    @Volatile
+    private var currentBillingClient: BillingClient? = null
+
+    /**
+     * The current billing client, built on first use. It is replaced after a failed setup, because a
+     * client that has been through `endConnection()` cannot be connected again.
+     */
+    private val billingClient: BillingClient
+        get() = synchronized(this) {
+            currentBillingClient ?: buildBillingClient().also { currentBillingClient = it }
+        }
+
+    private fun buildBillingClient(): BillingClient =
         BillingClient.newBuilder(application)
             .setListener { result, purchases ->
-                Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Billing callback. Result: $result, Purchases: ${purchases?.map { it.orderId }}")
+                // Order IDs are not logged: they identify a payment in the store's records.
+                Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Billing callback. Result: $result, Purchases: ${purchases?.size}")
 
                 if (result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
-                    purchases.firstOrNull()?.let{
-                        // No key means we're logged out (e.g. a pending purchase resolving after a
-                        // logout) — there's nobody to attribute the purchase to, so drop it rather
-                        // than throwing from this Play SDK callback thread.
-                        val expected = obfuscatedProId()
-                        if (expected == null) {
-                            Log.w(TAG, "Ignoring purchase: no logged-in Pro master key to attribute it to")
-                            return@setListener
-                        }
-
-                        val purchaseAccountId = it.accountIdentifiers?.obfuscatedAccountId
-
-                        if (purchaseAccountId != expected) {
-                            Log.w(TAG, "Ignoring purchase: Belongs to different accountID (with this same playstore account)")
-                            return@setListener
-                        }
-
-                        // Only a PURCHASED (not PENDING) purchase means Google accepted payment; a pending
-                        // purchase (e.g. cash / parental approval) isn't redeemable yet, so don't mark it
-                        // in-flight — we'll get another callback when it resolves to PURCHASED.
-                        if (it.purchaseState != Purchase.PurchaseState.PURCHASED) {
-                            Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Ignoring purchase not in PURCHASED state: ${it.purchaseState}")
-                            return@setListener
-                        }
-
-                        Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label,
-                            "Billing callback. We have a purchase [${it.orderId}]. Acknowledged? ${it.isAcknowledged}")
-
-                        onPurchaseSuccessful(
-                            orderId = it.orderId ?: "",
-                            paymentId = it.purchaseToken
-                        )
+                    // Every way out of this branch tells the plan screen something, because the screen
+                    // shows a spinner from launching the purchase until it hears back.
+                    val purchase = purchases.firstOrNull()
+                    if (purchase == null) {
+                        emitPurchaseEvent(PurchaseEvent.Cancelled)
+                        return@setListener
                     }
+
+                    // No key means we're logged out (e.g. a pending purchase resolving after a
+                    // logout) — there's nobody to attribute the purchase to, so drop it rather
+                    // than throwing from this Play SDK callback thread.
+                    val expected = obfuscatedProId()
+                    if (expected == null) {
+                        Log.w(TAG, "Ignoring purchase: no logged-in Pro master key to attribute it to")
+                        emitPurchaseEvent(PurchaseEvent.Failed.GenericError())
+                        return@setListener
+                    }
+
+                    if (purchase.accountIdentifiers?.obfuscatedAccountId != expected) {
+                        Log.w(TAG, "Ignoring purchase: Belongs to different accountID (with this same playstore account)")
+                        emitPurchaseEvent(PurchaseEvent.Failed.OtherAccount(PAYMENT_PROVIDER_GOOGLE_PLAY))
+                        return@setListener
+                    }
+
+                    // Only a PURCHASED (not PENDING) purchase means Google accepted payment; a pending
+                    // purchase (e.g. cash / parental approval) isn't redeemable yet, so don't mark it
+                    // in-flight — we'll get another callback when it resolves to PURCHASED.
+                    if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) {
+                        Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "Ignoring purchase not in PURCHASED state: ${purchase.purchaseState}")
+                        if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
+                            emitPurchaseEvent(PurchaseEvent.Pending)
+                        } else {
+                            emitPurchaseEvent(PurchaseEvent.Cancelled)
+                        }
+                        return@setListener
+                    }
+
+                    Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label,
+                        "Billing callback. We have a purchase. Acknowledged? ${purchase.isAcknowledged}")
+
+                    onPurchaseSuccessful(
+                        orderId = purchase.orderId ?: "",
+                        paymentId = purchase.purchaseToken
+                    )
                 } else {
                     Log.w(DebugLogGroup.PRO_SUBSCRIPTION.label, "Purchase failed or cancelled: $result")
-                    scope.launch {
-                        _purchaseEvents.emit(PurchaseEvent.Cancelled)
-                    }
+                    emitPurchaseEvent(PurchaseEvent.Cancelled)
                 }
             }
             .enableAutoServiceReconnection()
@@ -123,7 +156,6 @@ class PlayStoreSubscriptionManager @Inject constructor(
                     .build()
             )
             .build()
-    }
 
     override val availablePlans: List<ProSubscriptionDuration> =
         ProSubscriptionDuration.entries.toList()
@@ -133,6 +165,8 @@ class PlayStoreSubscriptionManager @Inject constructor(
             val activity = checkNotNull(currentActivityObserver.currentActivity.value) {
                 "No current activity available to launch the billing flow"
             }
+
+            check(connectBilling()) { "Play Billing is not connected" }
 
             val result = getProductDetails()
 
@@ -241,28 +275,89 @@ class PlayStoreSubscriptionManager @Inject constructor(
     override fun onPostAppStarted() {
         super.onPostAppStarted()
 
+        scope.launch {
+            if (connectBilling()) claimPurchaseMissedWhileClosed()
+        }
+    }
+
+    override suspend fun refreshBillingConnection() {
+        connectBilling()
+    }
+
+    /**
+     * Connects the billing client if it is not connected, and returns whether it is.
+     *
+     * Automatic service reconnection is enabled on the client, which restores a dropped connection when
+     * a billing call is made. It does not help when the first setup fails, so this is called again when
+     * the plan screen opens and before a purchase is launched. A failed setup ends that client and the
+     * next call builds a new one.
+     */
+    private suspend fun connectBilling(): Boolean = connectionMutex.withLock {
         if (!hasPlayServices() || !hasPlayStore()) {
             _playBillingAvailable.update { false }
             Log.w(DebugLogGroup.PRO_SUBSCRIPTION.label, "Play Billing unavailable (GMS/Play Store missing).")
-            return
+            return@withLock false
         }
 
-        billingClient.startConnection(object : BillingClientStateListener {
-            override fun onBillingServiceDisconnected() {
+        val client = billingClient
+        if (client.isReady) {
+            _playBillingAvailable.update { true }
+            return@withLock true
+        }
 
-                _playBillingAvailable.update { false }
+        val result = withTimeoutOrNull(BILLING_SETUP_TIMEOUT_MS) {
+            suspendCancellableCoroutine { continuation ->
+                client.startConnection(object : BillingClientStateListener {
+                    override fun onBillingServiceDisconnected() {
+                        _playBillingAvailable.update { false }
+                    }
+
+                    // This can be called again after a later reconnection, after the continuation
+                    // has already resumed, so it updates availability itself rather than only
+                    // resuming.
+                    override fun onBillingSetupFinished(result: BillingResult) {
+                        Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "onBillingSetupFinished with $result")
+                        _playBillingAvailable.update { result.responseCode == BillingClient.BillingResponseCode.OK }
+                        if (continuation.isActive) continuation.resume(result)
+                    }
+                })
             }
+        }
 
-            override fun onBillingSetupFinished(result: BillingResult) {
-                Log.d(DebugLogGroup.PRO_SUBSCRIPTION.label, "onBillingSetupFinished with $result")
-                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                    _playBillingAvailable.update { true }
-                } else {
-                    _playBillingAvailable.update { false }
-                    runCatching { billingClient.endConnection() }
+        val connected = result?.responseCode == BillingClient.BillingResponseCode.OK
+        if (!connected) {
+            _playBillingAvailable.update { false }
+            runCatching { client.endConnection() }
+            synchronized(this) {
+                if (currentBillingClient === client) currentBillingClient = null
+            }
+        }
+        connected
+    }
+
+    /**
+     * Looks for a subscription that Play holds for this account and hands it to redemption, once per
+     * process. The purchases listener only hears about a purchase while this process is alive, so one
+     * that completes after the process has gone, such as a pending payment that resolves hours later,
+     * would otherwise never be claimed.
+     *
+     * The query asks Play's local cache, not our backend. [ProStatusManager.onStorePurchaseFoundAtLaunch]
+     * decides whether the purchase needs claiming and limits how often a claim reaches the backend.
+     */
+    private fun claimPurchaseMissedWhileClosed() {
+        if (!launchClaimStarted.compareAndSet(false, true)) return
+
+        scope.launch {
+            try {
+                if (getExistingSubscription() != null) {
+                    proStatusManager.onStorePurchaseFoundAtLaunch()
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(DebugLogGroup.PRO_SUBSCRIPTION.label, "Error looking for a purchase made while closed", e)
             }
-        })
+        }
     }
 
     private fun hasPlayServices(): Boolean {
@@ -280,28 +375,44 @@ class PlayStoreSubscriptionManager @Inject constructor(
     }
 
     /**
-     * Gets the user's existing active subscription if one exists.
-     * Returns null if no active subscription is found.
+     * Returns the subscriptions that the signed-in Google account holds for this Session account, in
+     * any purchase state.
+     *
+     * The backend binds a Play purchase to the Session account named in its `obfuscatedAccountId`, so a
+     * subscription the same Google account bought for a different Session account is not this
+     * account's. Treating it as this account's would let a purchase here replace that account's
+     * subscription, and would offer to manage a plan this account does not have.
      */
-    private suspend fun getExistingSubscription(): Purchase? {
-        if(!billingClient.isReady || !_playBillingAvailable.value) return null
+    private suspend fun getOwnSubscriptions(): List<Purchase> {
+        if(!billingClient.isReady || !_playBillingAvailable.value) return emptyList()
+
+        val accountId = obfuscatedProId() ?: return emptyList()
 
         return try {
             val params = QueryPurchasesParams.newBuilder()
                 .setProductType(BillingClient.ProductType.SUBS)
                 .build()
 
-            val result = billingClient.queryPurchasesAsync(params)
-
-            // Return the first active subscription
-            result.purchasesList.firstOrNull {
-                it.purchaseState == Purchase.PurchaseState.PURCHASED
+            billingClient.queryPurchasesAsync(params).purchasesList.filter {
+                it.accountIdentifiers?.obfuscatedAccountId == accountId
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(DebugLogGroup.PRO_SUBSCRIPTION.label, "Error querying existing subscription", e)
-            null
+            emptyList()
         }
     }
+
+    /** Returns this Session account's active subscription, or null if there is none. */
+    private suspend fun getExistingSubscription(): Purchase? =
+        getOwnSubscriptions().firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+
+    override suspend fun hasPendingPurchase(): Boolean =
+        getOwnSubscriptions().any { it.purchaseState == Purchase.PurchaseState.PENDING }
+
+    override suspend fun hasAutoRenewingSubscription(): Boolean =
+        getOwnSubscriptions().any { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.isAutoRenewing }
 
     override suspend fun hasValidSubscription(): Boolean {
         // if in debug mode, always return true
@@ -352,5 +463,7 @@ class PlayStoreSubscriptionManager @Inject constructor(
 
     companion object {
         private const val TAG = "PlayStoreSubscriptionManager"
+
+        private const val BILLING_SETUP_TIMEOUT_MS = 30_000L
     }
 }

@@ -131,6 +131,12 @@ class ProDatabase @Inject constructor(
         Log.d(TAG, "Pruned ${pruned.size} expired pro revocations")
     }
 
+    /**
+     * Returns whether [revocationTag] is revoked at [now], which must be the current time.
+     *
+     * A cached hit is trusted without comparing it with the entry's effective time, which is only correct
+     * for an instant at or after the one the hit was cached at. Use [isRevokedAt] for an earlier instant.
+     */
     fun isRevoked(revocationTag: String, now: Instant): Boolean {
         if (cache[revocationTag] != null) {
             return true
@@ -149,6 +155,33 @@ class ProDatabase @Inject constructor(
                 return true
             }
             return false
+        }
+    }
+
+    /**
+     * Returns whether [revocationTag] was revoked at [at], an instant that may be in the past, such as the
+     * time a message was sent.
+     *
+     * This reads the stored list rather than the cache that [isRevoked] uses, because a cached tag is
+     * known to be revoked now but not when its revocation took effect, so a cache hit would also mark an
+     * instant before the effective time as revoked.
+     */
+    fun isRevokedAt(revocationTag: String, at: Instant): Boolean =
+        isRevokedAt(revocationEffectiveAt(revocationTag)?.epochSecond, at)
+
+    /**
+     * Returns when the revocation of [revocationTag] takes effect, or `null` when the tag is not on the
+     * stored list. A tag is listed well before its revocation takes effect, and the result does not say
+     * whether that time has passed.
+     */
+    fun revocationEffectiveAt(revocationTag: String): Instant? {
+        //language=roomsql
+        return readableDatabase.query("""
+            SELECT effective_ts FROM pro_revocations
+            WHERE revocation_tag = ?1
+            LIMIT 1
+        """, arrayOf<Any>(revocationTag)).use { cursor ->
+            if (cursor.moveToFirst()) Instant.ofEpochSecond(cursor.getLong(0)) else null
         }
     }
 
@@ -229,6 +262,33 @@ class ProDatabase @Inject constructor(
         }
     }
 
+    /**
+     * When a store purchase found at launch was last handed to redemption. It is kept apart from the
+     * status fetch timestamps because it limits a different request, the proof request that redemption
+     * starts, and must not be satisfied by a routine status fetch.
+     */
+    fun getLaunchPurchaseClaimAt(): Instant? {
+        return readableDatabase.query(
+            "SELECT value FROM pro_state WHERE name = ?",
+            arrayOf(STATE_LAUNCH_PURCHASE_CLAIM_AT)
+        ).use { cursor ->
+            if (cursor.moveToFirst()) Instant.ofEpochMilli(cursor.getString(0).toLong()) else null
+        }
+    }
+
+    /** See [getLaunchPurchaseClaimAt]. */
+    fun setLaunchPurchaseClaimAt(claimedAt: Instant) {
+        writableDatabase.compileStatement("""
+            INSERT OR REPLACE INTO pro_state (name, value)
+            VALUES (?, ?)
+        """).use { stmt ->
+            stmt.bindString(1, STATE_LAUNCH_PURCHASE_CLAIM_AT)
+            stmt.bindString(2, claimedAt.toEpochMilli().toString())
+            // Must be executed — binding alone writes nothing, and the failure is silent.
+            stmt.executeInsert()
+        }
+    }
+
     /** Records a fetch attempt. Deliberately no change notification — this is not display state. */
     fun setProStatusLastAttemptAt(attemptedAt: Instant) {
         writableDatabase.compileStatement("""
@@ -294,6 +354,14 @@ class ProDatabase @Inject constructor(
     companion object {
         private const val TAG = "ProRevocationDatabase"
 
+        /**
+         * Returns whether an entry with [effectiveTs], in unix seconds, or no entry when it is null, has
+         * revoked its proof at [at]. A revocation applies from its effective second onwards, so an instant
+         * part-way through that second is already revoked.
+         */
+        internal fun isRevokedAt(effectiveTs: Long?, at: Instant): Boolean =
+            effectiveTs != null && at.epochSecond >= effectiveTs
+
         private const val STATE_NAME_LAST_TICKET = "last_ticket"
 
 
@@ -307,6 +375,9 @@ class ProDatabase @Inject constructor(
         // The startup gate's 24h interval — a separate key, see getProStatusLastStartupFetchAttemptAt.
         private const val STATE_PRO_STATUS_LAST_STARTUP_FETCH_ATTEMPT_AT =
             "pro_status_last_startup_fetch_attempt_at"
+
+        // The launch purchase claim's interval, see getLaunchPurchaseClaimAt.
+        private const val STATE_LAUNCH_PURCHASE_CLAIM_AT = "launch_purchase_claim_at"
 
         fun createTable(db: SupportSQLiteDatabase) {
             // A table to hold the list of pro revocations. This is the ORIGINAL (lokiV57) shipped

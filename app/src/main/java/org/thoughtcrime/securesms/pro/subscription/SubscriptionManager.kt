@@ -32,8 +32,22 @@ abstract class SubscriptionManager(
     sealed interface PurchaseEvent {
         data object Success : PurchaseEvent
         data object Cancelled : PurchaseEvent
+
+        /**
+         * The store accepted the purchase but has not taken payment yet (cash, parental approval, a slow
+         * bank). Another callback follows when it resolves.
+         */
+        data object Pending : PurchaseEvent
+
         sealed interface Failed : PurchaseEvent {
             data class GenericError(val errorMessage: String? = null): Failed
+
+            /**
+             * The store reported a purchase made for a different Session account on the same store
+             * account. The backend binds a purchase to the Session account it was made for, so it
+             * gives this account nothing.
+             */
+            data class OtherAccount(val paymentProvider: String): Failed
         }
     }
 
@@ -45,6 +59,10 @@ abstract class SubscriptionManager(
     )
     val purchaseEvents: SharedFlow<PurchaseEvent> = _purchaseEvents.asSharedFlow()
 
+    protected fun emitPurchaseEvent(event: PurchaseEvent) {
+        scope.launch { _purchaseEvents.emit(event) }
+    }
+
     abstract suspend fun purchasePlan(subscriptionDuration: ProSubscriptionDuration): Result<Unit>
 
 
@@ -52,6 +70,26 @@ abstract class SubscriptionManager(
      * Checks whether there is a valid subscription for the current user within this subscriber's billing API
      */
     abstract suspend fun hasValidSubscription(): Boolean
+
+    /**
+     * Returns whether the store holds a purchase for the current user that is still waiting on payment.
+     * A second purchase cannot be made until that one resolves, so the plan screen holds back its buy
+     * action while this is true.
+     */
+    open suspend fun hasPendingPurchase(): Boolean = false
+
+    /**
+     * Returns whether the store holds a subscription for the current user that renews automatically. It
+     * finds the store plan behind an account whose latest payment is not a store's, such as a grant made
+     * while a store subscription renews.
+     */
+    open suspend fun hasAutoRenewingSubscription(): Boolean = false
+
+    /**
+     * Connects to the store's billing service again if the connection was lost or never made, so that
+     * [supportsBilling] reflects the store as it is now.
+     */
+    open suspend fun refreshBillingConnection() {}
 
     /**
      * Gets a list of pricing for the subscriptions

@@ -17,6 +17,13 @@ object ProRefreshWindows {
     /** Minimum spacing between startup-gate fetches, persisted across processes. */
     val STARTUP_MIN_INTERVAL: Duration = Duration.ofHours(24)
 
+    /**
+     * Minimum spacing between redemptions started for a store purchase found at launch, persisted
+     * across processes. A purchase the backend never accepts is found again on every launch, so
+     * without this each launch would start another round of proof requests.
+     */
+    val LAUNCH_PURCHASE_CLAIM_MIN_INTERVAL: Duration = Duration.ofHours(24)
+
     /** How long before coverage lapses the Expiring CTA may fire. Anchored at the payment date. */
     val EXPIRING_CTA: Duration = Duration.ofDays(7)
 

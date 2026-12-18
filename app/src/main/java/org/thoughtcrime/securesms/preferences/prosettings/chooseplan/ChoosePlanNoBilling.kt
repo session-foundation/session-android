@@ -24,6 +24,7 @@ import network.loki.messenger.libsession_util.pro.BackendRequests.PAYMENT_PROVID
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.buildProStoresList
 import org.thoughtcrime.securesms.pro.getPlatformDisplayName
+import org.thoughtcrime.securesms.pro.isStfGrant
 import org.thoughtcrime.securesms.pro.providerStoreName
 import org.thoughtcrime.securesms.pro.previewExpiredApple
 import org.thoughtcrime.securesms.pro.ProUrls
@@ -42,6 +43,11 @@ fun ChoosePlanNoBilling(
     val context = LocalContext.current
 
     val proStores = buildProStoresList(context)
+
+    // The provider whose website renews the plan. A grant from the Session Technology Foundation has
+    // no website to renew it on, so its expired screen offers only the two ways that remain.
+    val renewalProvider = (subscription as? ProStatus.Expired.WithPlan)?.providerData
+        ?.takeUnless { it.isStfGrant() }
 
     val headerTitle = when(subscription) {
         is ProStatus.Expired -> Phrase.from(context.getText(R.string.proAccessRenewStart))
@@ -88,7 +94,10 @@ fun ChoosePlanNoBilling(
     }
     
     val cellsInfo = when(subscription) {
-        is ProStatus.Expired -> stringResource(R.string.proOptionsRenewalSubtitle)
+        is ProStatus.Expired -> stringResource(
+            if (renewalProvider != null) R.string.proOptionsRenewalSubtitle
+            else R.string.proOptionsTwoRenewalSubtitle
+        )
         is ProStatus.NeverSubscribed -> stringResource(R.string.proUpgradeOptionsTwo)
         else -> ""
     }
@@ -140,15 +149,15 @@ fun ChoosePlanNoBilling(
         )
 
         // optional cell 3
-        if(subscription is ProStatus.Expired.WithPlan) {
+        if(renewalProvider != null) {
             add(
                 NonOriginatingLinkCellData(
                     title = Phrase.from(context.getText(R.string.onPlatformStoreWebsite))
-                        .put(PLATFORM_STORE_KEY, subscription.providerData.getPlatformDisplayName())
+                        .put(PLATFORM_STORE_KEY, renewalProvider.getPlatformDisplayName())
                         .format(),
                     info = Phrase.from(context.getText(R.string.proAccessRenewPlatformWebsite))
-                        .put(PLATFORM_KEY, subscription.providerData.getPlatformDisplayName())
-                        .put(PLATFORM_ACCOUNT_KEY, subscription.providerData.platformAccount)
+                        .put(PLATFORM_KEY, renewalProvider.getPlatformDisplayName())
+                        .put(PLATFORM_ACCOUNT_KEY, renewalProvider.platformAccount)
                         .format(),
                     iconRes = R.drawable.ic_globe,
                 qaTag = R.string.qa_pro_link_cell_website,
@@ -165,14 +174,14 @@ fun ChoosePlanNoBilling(
         disabled = false,
         onBack = onBack,
         headerTitle = headerTitle,
-        buttonText = if(subscription is ProStatus.Expired.WithPlan) Phrase.from(context.getText(R.string.openPlatformWebsite))
-            .put(PLATFORM_KEY, subscription.providerData.getPlatformDisplayName())
+        buttonText = if(renewalProvider != null) Phrase.from(context.getText(R.string.openPlatformWebsite))
+            .put(PLATFORM_KEY, renewalProvider.getPlatformDisplayName())
             .format().toString()
         else null,
         dangerButton = false,
         onButtonClick = {
-            if(subscription is ProStatus.Expired.WithPlan) {
-                sendCommand(ShowOpenUrlDialog(subscription.providerData.updateSubscriptionUrl))
+            if(renewalProvider != null) {
+                sendCommand(ShowOpenUrlDialog(renewalProvider.updateSubscriptionUrl))
             }
         },
         contentTitle = contentTitle,

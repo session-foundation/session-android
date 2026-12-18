@@ -35,6 +35,7 @@ import org.session.libsignal.utilities.IdPrefix
 import org.session.protos.SessionProtos
 import org.thoughtcrime.securesms.pro.ProBackendConfig
 import org.thoughtcrime.securesms.pro.db.ProDatabase
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Provider
@@ -194,10 +195,14 @@ class MessageParser @Inject constructor(
         // downstream reads it without knowing about revocation — the character limit, the features shown
         // in message info, and what is persisted alongside the message.
         //
-        // Honours the entry's effective timestamp, like every other read of the list, so a revocation
-        // dated in the future does not withdraw features early.
+        // The list is judged at the message's sent time, which is the `posted` time for community
+        // messages, in the same way that libsession judges the proof's expiry. A message sent before the
+        // entry's effective time keeps its features, so a message composed while the proof was good is
+        // not cut on a device that processes it later, such as one that was offline, is fetching
+        // history or is replaying a retained message. The sender chooses the sent time of 1:1 and group
+        // messages, so a revoked proof is exposed to backdating in the same way an expired one already is.
         val proofRevoked = pro?.proof?.revocationTagHex
-            ?.let { proDatabase.isRevoked(it, snodeClock.currentTime()) } == true
+            ?.let { proDatabase.isRevokedAt(it, Instant.ofEpochMilli(messageTimestampMs)) } == true
 
         if (pro?.status == ProProof.STATUS_VALID && !proofRevoked) {
             (message as? VisibleMessage)?.proFeatures = buildSet {

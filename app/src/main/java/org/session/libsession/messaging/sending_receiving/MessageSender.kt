@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import network.loki.messenger.libsession_util.Namespace
 import network.loki.messenger.libsession_util.PRIORITY_HIDDEN
 import network.loki.messenger.libsession_util.PRIORITY_VISIBLE
+import network.loki.messenger.libsession_util.protocol.ProMessageFeature
 import network.loki.messenger.libsession_util.protocol.SessionProtocol
 import network.loki.messenger.libsession_util.util.ExpiryMode
 import org.session.libsession.database.MessageDataProvider
@@ -142,9 +143,14 @@ class MessageSender @Inject constructor(
         }
     }
 
-    // Pre-launch no proof is ever attached, so a rotating-key signature would vouch for nothing
-    private fun proRotatingEd25519PrivKey(): ByteArray? {
-        if (!proStatusManager.get().isPostPro()) return null
+    /**
+     * Returns the rotating key that signs [content], or `null` when [content] carries no Pro proof.
+     *
+     * The signature only vouches for the proof beside it, so a message without one is sent unsigned.
+     * Pre-launch no proof is ever attached, so nothing is signed then either.
+     */
+    private fun proRotatingEd25519PrivKey(content: SessionProtos.Content): ByteArray? {
+        if (!content.proMessage.hasProof()) return null
 
         return configFactory.withUserConfigs { configs ->
             configs.userProfile.getProConfig()
@@ -157,19 +163,6 @@ class MessageSender @Inject constructor(
 
             msg.toProto(builder, messageDataProvider)
 
-            // Attach pro proof.
-            //
-            // Routed through the one ACCESS function rather than checking expiry here: what we attach
-            // when sending IS an access decision, and it previously honoured expiry but NOT revocation,
-            // so a revoked proof we already knew about still went out on the wire.
-            val proProof = proStatusManager.get().currentUserProProofForAccess()
-            if (proProof != null) {
-                builder.proMessageBuilder.proofBuilder.copyFromLibSession(proProof)
-            } else {
-                // If we don't have any valid pro proof, clear the pro message
-                builder.clearProMessage()
-            }
-
             // Attach the user's profile if needed
             when {
                 builder.hasDataMessage() && !builder.dataMessageBuilder.hasProfile() -> {
@@ -179,6 +172,39 @@ class MessageSender @Inject constructor(
                 builder.hasMessageRequestResponse() && !builder.messageRequestResponseBuilder.hasProfile() -> {
                     builder.messageRequestResponseBuilder.copyProfileFromConfig()
                 }
+            }
+
+            // Pro data goes only on a message that uses a Pro message feature, or that carries our
+            // profile while the profile has a Pro feature set. A receiver takes the sender's Pro state
+            // from any message whose profile is newer than the one it holds, so a profile with a feature
+            // sent without the proof would clear the sender's badge there; a profile with no feature
+            // shows no badge with or without one. Any other message has nothing for the proof to vouch
+            // for, and the proof carries identifiers that are the same on every message it goes out on,
+            // so attaching it everywhere would let a reader match one sender's messages across
+            // conversations for no benefit.
+            //
+            // The proof comes from the ACCESS function rather than an expiry check here, because what
+            // is attached is an access decision and must honour revocation as well as expiry.
+            //
+            // The profile bits describe the profile, so they are taken from the profile being sent and
+            // are only sent beside it.
+            val profileBits = if (carriesProfileForPro(builder)) {
+                configFactory.withUserConfigs { it.userProfile.getProFeatures() }.rawValue
+            } else {
+                0L
+            }
+            val proProof = if (needsProProof(profileBits, msg.proFeatures.any { it is ProMessageFeature })) {
+                proStatusManager.get().currentUserProProofForAccess()
+            } else {
+                null
+            }
+            if (proProof != null) {
+                val proMessage = builder.proMessageBuilder
+                proMessage.proofBuilder.copyFromLibSession(proProof)
+                if (profileBits != 0L) proMessage.profileBitset = profileBits else proMessage.clearProfileBitset()
+            } else {
+                // Feature bits without a proof would be discarded by the recipient, so none are sent.
+                builder.clearProMessage()
             }
 
             return builder.build()
@@ -225,9 +251,9 @@ class MessageSender @Inject constructor(
             throw Error.InvalidMessage()
         }
 
-        val proRotatingEd25519PrivKey = proRotatingEd25519PrivKey()
-
-        val messagePlaintext = buildProto(message).toByteArray()
+        val content = buildProto(message)
+        val proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(content)
+        val messagePlaintext = content.toByteArray()
 
 
         val messageContent = when (destination) {
@@ -412,7 +438,7 @@ class MessageSender @Inject constructor(
                     }
                     val plaintext = SessionProtocol.encodeForCommunity(
                         plaintext = content.toByteArray(),
-                        proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(),
+                        proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(content),
                     )
 
                     val openGroupMessage = OpenGroupMessage(
@@ -448,7 +474,7 @@ class MessageSender @Inject constructor(
                         timestampMs = message.sentTimestamp!!,
                         recipientPubKey = Hex.fromStringCondensed(destination.blindedPublicKey),
                         communityServerPubKey = Hex.fromStringCondensed(destination.serverPublicKey),
-                        proRotatingEd25519PrivKey = null,
+                        proRotatingEd25519PrivKey = proRotatingEd25519PrivKey(content),
                     )
 
                     val response = communityApiExecutor.execute(CommunityApiRequest(
@@ -639,5 +665,32 @@ class MessageSender @Inject constructor(
         message.threadID = threadID
         val destination = Destination.from(address, configFactory)
         sendNonDurably(message, destination, isSyncMessage)
+    }
+
+    companion object {
+        /**
+         * Returns whether [content] carries the sender's profile: a data message, group updates included,
+         * or a message request response with a profile.
+         *
+         * A receiver applies the profile on a group update as it does on any other message, so a group
+         * update that carried a changed profile without the proof would clear the sender's Pro state on
+         * the receiver until a message with a newer profile arrived.
+         */
+        @VisibleForTesting
+        internal fun carriesProfileForPro(content: SessionProtos.ContentOrBuilder): Boolean = when {
+            content.hasDataMessage() -> content.dataMessageOrBuilder.hasProfile()
+
+            content.hasMessageRequestResponse() -> content.messageRequestResponseOrBuilder.hasProfile()
+            else -> false
+        }
+
+        /**
+         * Returns whether a message gets the Pro proof: when it uses a Pro message feature, or when
+         * [profileBits], the Pro features of the profile it carries (zero when it carries none), are not
+         * empty.
+         */
+        @VisibleForTesting
+        internal fun needsProProof(profileBits: Long, usesProMessageFeature: Boolean): Boolean =
+            usesProMessageFeature || profileBits != 0L
     }
 }

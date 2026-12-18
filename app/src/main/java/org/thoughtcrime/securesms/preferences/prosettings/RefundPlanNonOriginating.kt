@@ -50,8 +50,8 @@ fun RefundPlanNonOriginating(
         onButtonClick = {
             // The store route's url is libsession's, read through `providerUrls` — it owns the
             // per-provider table and says so. Note the slot: for Google Play its `refund_support_url`
-            // IS the Session short link that redirects into the Play store, so the value we want for
-            // the window-OPEN route sits under libsession's "support" name. The window-closed route
+            // IS the Session short link that redirects to Google's web refund form, so the value we want
+            // for the window-OPEN route sits under libsession's "support" name. The window-closed route
             // uses `ProUrls.SUPPORT`, which reads libsession's `url_pro_support`.
             //
             // No provider check on top of the window: `providerData` is already the ORIGINATING
@@ -77,8 +77,11 @@ fun RefundPlanNonOriginating(
         else Phrase.from(context.getText(R.string.proPlanPlatformRefundLong))
             .put(PLATFORM_STORE_KEY, subscription.providerData.store)
             .format(),
-        linkCellsInfo = stringResource(R.string.refundRequestOptions),
-        linkCells = listOf(
+        // The ways to ask the store apply only while its window is open. Past it the store no longer
+        // takes the request (Google sends it to the developer after 48 hours), so the screen offers
+        // Session Support alone, as the originating screen does.
+        linkCellsInfo = if (isQuickRefund) stringResource(R.string.refundRequestOptions) else null,
+        linkCells = if (isQuickRefund) listOf(
             NonOriginatingLinkCellData(
                 title =  Phrase.from(context.getText(R.string.onDevice))
                     .put(DEVICE_TYPE_KEY, subscription.providerData.device)
@@ -105,7 +108,7 @@ fun RefundPlanNonOriginating(
                 titleQaTag = R.string.qa_pro_link_cell_website_title,
                 descriptionQaTag = R.string.qa_pro_link_cell_website_description,
             )
-        )
+        ) else emptyList()
     )
 }
 

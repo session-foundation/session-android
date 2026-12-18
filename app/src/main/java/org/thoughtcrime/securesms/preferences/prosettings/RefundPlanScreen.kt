@@ -23,6 +23,7 @@ import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProUrls
 import org.thoughtcrime.securesms.pro.getPlatformDisplayName
 import org.thoughtcrime.securesms.pro.isFromAnotherPlatform
+import org.thoughtcrime.securesms.pro.isStfGrant
 import org.thoughtcrime.securesms.pro.previewAutoRenewingApple
 import org.thoughtcrime.securesms.ui.qaTag
 import org.thoughtcrime.securesms.ui.components.annotatedStringResource
@@ -57,6 +58,18 @@ fun RefundPlanScreen(
 
         // there are different UI depending on the state
         when {
+            // A grant from the Session Technology Foundation has no store to take a refund request and
+            // its window is always closed, so Session Support handles it. The screen that says so is
+            // the one this store's plans get once their window has closed.
+            activePlan.providerData.isStfGrant() ->
+                RefundPlan(
+                    data = activePlan,
+                    isQuickRefund = false,
+                    quickRefundUrl = null,
+                    sendCommand = viewModel::onCommand,
+                    onBack = onBack,
+                )
+
             // there is an active subscription but from a different platform or from the same platform
             // but a different account
             //
@@ -121,11 +134,12 @@ fun RefundPlan(
             // and once it closes only Session can, which is what this screen's copy promises.
             // The store route's url is libsession's, read through `providerUrls` — it owns the
             // per-provider table and says so. Note the slot: for Google Play its `refund_support_url`
-            // IS the Session short link that redirects into the Play store, so the value we want for
-            // the window-OPEN route sits under libsession's "support" name. The window-closed route
+            // IS the Session short link that redirects to Google's web refund form, so the value we want
+            // for the window-OPEN route sits under libsession's "support" name. The window-closed route
             // uses `ProUrls.SUPPORT`, which reads libsession's `url_pro_support`.
             //
-            // No provider gate here: this screen only ever shows a plan bought on this store.
+            // No provider gate here: while the window is open this screen only shows a plan bought on
+            // this store, and a grant from the Session Technology Foundation is shown with it closed.
             sendCommand(
                 ShowOpenUrlDialog(
                     if (isQuickRefund) data.providerData.refundSupportUrl else ProUrls.SUPPORT

@@ -23,15 +23,17 @@ import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsession.utilities.withMutableUserConfigs
 import org.session.libsession.utilities.withUserConfigs
-import org.session.libsignal.exceptions.NonRetryableException
 import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.api.server.ServerApiExecutor
 import org.thoughtcrime.securesms.api.server.execute
 import org.thoughtcrime.securesms.auth.LoginStateRepository
 import org.thoughtcrime.securesms.pro.api.GetProStatusApi
+import org.thoughtcrime.securesms.pro.api.ProApiFailureException
+import org.thoughtcrime.securesms.pro.api.ProResponseParseException
 import org.thoughtcrime.securesms.pro.api.ServerApiRequest
 import org.thoughtcrime.securesms.pro.api.successOrThrow
 import org.thoughtcrime.securesms.pro.db.ProDatabase
+import org.thoughtcrime.securesms.util.findCause
 import java.time.Duration
 import javax.inject.Provider
 
@@ -137,18 +139,45 @@ class FetchProStatusWorker @AssistedInject constructor(
         } catch (e: CancellationException) {
             Log.d(TAG, "Work cancelled")
             throw e
-        } catch (e: NonRetryableException) {
-            Log.e(TAG, "Non-retryable error fetching pro status", e)
-            Result.failure()
         } catch (e: Exception) {
-            Log.e(TAG, "Error fetching pro status", e)
-            Result.retry()
+            resultForFailure(e, runAttemptCount)
         }
     }
 
 
     companion object {
         private const val TAG = "FetchProStatusWorker"
+
+        /**
+         * How a failed fetch ends: retried once if it got no answer, otherwise failed.
+         *
+         * A request that got no answer (a network or path failure, a timeout, or an HTTP error status
+         * in place of a Pro response) is often transient, so the first run that fails that way is
+         * retried after the backoff set in [schedule]. While it waits the work stays enqueued and Pro
+         * settings shows loading. A second such failure fails the work, which the settings screen
+         * shows as its error with a Retry; retrying on backoff beyond that would keep the screen on
+         * loading for as long as the backend stays unreachable, with no way out. An answer from the
+         * backend (a `fail` or `error` envelope, or a body that would not parse) fails the work at
+         * once, because asking again soon tends to get the same answer. The other fetch triggers
+         * still ask later.
+         *
+         * The retry is a new run of [doWork], so it stamps the attempt time again.
+         */
+        private fun resultForFailure(e: Throwable, runAttemptCount: Int): Result =
+            if (!isBackendAnswer(e) && runAttemptCount == 0) {
+                Log.w(TAG, "Pro status fetch got no answer, retrying once", e)
+                Result.retry()
+            } else {
+                Log.e(TAG, "Error fetching pro status", e)
+                Result.failure()
+            }
+
+        /**
+         * Returns whether [e] means the backend answered the fetch, with a `fail` or `error` envelope or a
+         * body that could not be parsed, rather than the request failing to get an answer.
+         */
+        private fun isBackendAnswer(e: Throwable): Boolean =
+            e.findCause<ProApiFailureException>() != null || e.findCause<ProResponseParseException>() != null
 
         fun watch(context: Context): Flow<WorkInfo> {
             val workQuery = WorkQuery.Builder
@@ -177,6 +206,8 @@ class FetchProStatusWorker @AssistedInject constructor(
                         }
                         .addTag(TAG)
                         .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+                        // The one retry `resultForFailure` allows comes after WorkManager's minimum
+                        // backoff of 10 s.
                         .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(10))
                         .build()
                 )

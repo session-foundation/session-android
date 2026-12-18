@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import network.loki.messenger.R
 import org.session.libsession.utilities.StringSubstitutionConstants.LIMIT_KEY
 import org.thoughtcrime.securesms.database.RecipientRepository
+import org.thoughtcrime.securesms.pro.ProFeatureRefusal
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.ui.dialog.SimpleDialogData
@@ -106,34 +107,26 @@ abstract class InputbarViewModel(
         val hasProAccess = proStatusManager.currentUserHasProAccess()
         val charsLeft = proStatusManager.getCharacterLimit(hasProAccess) - composedCodePointCount
 
-        return if(charsLeft < 0){
-            // The LIMIT is an access question; which dialog explains it is a DISPLAY one, and the two
-            // deliberately read different values.
-            //
-            // A user whose plan reads Active but who holds no usable proof is over the standard limit —
-            // that is ACCESS, correctly refusing. But offering them "upgrade to Pro" is inviting them to
-            // buy something they are already paying for. They get "message too long" instead, and the
-            // upsell is reserved for users whose plan says they are not subscribed.
-            if(!proStatusManager.isPostPro() || proStatusManager.proDataState.value.type is ProStatus.Active){
-                showMessageTooLongSendDialog()
-            } else {
-                showSessionProCTA()
-            }
+        if (charsLeft >= 0) return true
 
-            false
-        } else {
-            true
+        // The message stays in the composer whatever the explanation, so it can be sent once the
+        // proof arrives or after it is shortened.
+        when (proStatusManager.explainProFeatureRefusal(hasProAccess)) {
+            ProFeatureRefusal.FEATURE_LIMIT -> showMessageTooLongSendDialog()
+            ProFeatureRefusal.CHECKING_PRO_STATUS -> Unit
+            ProFeatureRefusal.OFFER_PRO -> showSessionProCTA()
         }
+
+        return false
     }
 
     fun onCharLimitTapped(){
-        // Same split as [validateMessageLength]: this chooses which explanation to show, so it is DISPLAY.
-        // `handleCharLimitTappedForRegularUser` is the upsell, and a subscriber with no usable proof must
-        // not be upsold their own plan.
-        if(!proStatusManager.isPostPro() || proStatusManager.proDataState.value.type is ProStatus.Active){
-            handleCharLimitTappedForProUser()
-        } else {
-            handleCharLimitTappedForRegularUser()
+        // The counter counts against the limit that ACCESS allows, so a subscriber with no usable proof
+        // is told that their Pro status is being checked rather than shown the standard limit.
+        when (proStatusManager.explainProFeatureRefusal(isSelfPro.value)) {
+            ProFeatureRefusal.FEATURE_LIMIT -> handleCharLimitTappedForProUser()
+            ProFeatureRefusal.CHECKING_PRO_STATUS -> Unit
+            ProFeatureRefusal.OFFER_PRO -> handleCharLimitTappedForRegularUser()
         }
     }
 

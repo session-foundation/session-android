@@ -52,10 +52,15 @@ import org.thoughtcrime.securesms.debugmenu.DebugMenuViewModel
 import org.thoughtcrime.securesms.preferences.prosettings.ProSettingsViewModel.Commands.ShowOpenUrlDialog
 import org.thoughtcrime.securesms.pro.ProDataState
 import org.thoughtcrime.securesms.pro.ProStatusRepository
+import org.thoughtcrime.securesms.pro.PaymentProviderMetadata
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.pro.getDefaultSubscriptionStateData
 import org.thoughtcrime.securesms.pro.isFromAnotherPlatform
+import org.thoughtcrime.securesms.pro.isStfGrant
+import org.thoughtcrime.securesms.pro.isStorePayment
+import org.thoughtcrime.securesms.pro.renewingPlanProviderSlug
+import org.thoughtcrime.securesms.pro.providerMetadata
 import org.thoughtcrime.securesms.pro.subscription.ProPlanPeriod
 import org.thoughtcrime.securesms.pro.subscription.ProSubscriptionDuration
 import org.thoughtcrime.securesms.pro.subscription.SubscriptionCoordinator
@@ -104,6 +109,9 @@ class ProSettingsViewModel @AssistedInject constructor(
 
     private val _refundPlanState: MutableStateFlow<State<RefundPlanState>> = MutableStateFlow(State.Loading)
     val refundPlanState: StateFlow<State<RefundPlanState>> = _refundPlanState
+
+    // The provider found for the last Cancel tap, for the cancel screen it opens.
+    private var cancelProvider: PaymentProviderMetadata? = null
 
     private val _cancelPlanState: MutableStateFlow<State<CancelPlanState>> = MutableStateFlow(State.Loading)
     val cancelPlanState: StateFlow<State<CancelPlanState>> = _cancelPlanState
@@ -159,6 +167,33 @@ class ProSettingsViewModel @AssistedInject constructor(
 
                     is SubscriptionManager.PurchaseEvent.Cancelled -> {
                         // nothing to do in this case
+                    }
+
+                    // There is no copy for a pending payment yet, so the screen stops its spinner and
+                    // holds back the buy action without a message.
+                    is SubscriptionManager.PurchaseEvent.Pending -> {
+                        _choosePlanState.update { state ->
+                            if (state is State.Success) State.Success(state.value.copy(purchasePending = true))
+                            else state
+                        }
+                    }
+
+                    is SubscriptionManager.PurchaseEvent.Failed.OtherAccount -> {
+                        val provider = providerMetadata(purchaseEvent.paymentProvider, context)
+                        _dialogState.update {
+                            it.copy(
+                                showSimpleDialog = SimpleDialogData(
+                                    title = Phrase.from(context.getText(R.string.updateAccess))
+                                        .format().toString(),
+                                    message = Phrase.from(context.getText(R.string.proAccessSignUp))
+                                        .put(PLATFORM_STORE_KEY, provider.store)
+                                        .put(PLATFORM_ACCOUNT_KEY, provider.platformAccount)
+                                        .format(),
+                                    positiveText = context.getString(R.string.okay),
+                                    positiveStyleDanger = false,
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -290,9 +325,10 @@ class ProSettingsViewModel @AssistedInject constructor(
 
         // while the user is on the page we need to calculate the "choose plan" data
         viewModelScope.launch {
-            val subType = _proSettingsUIState.value.proDataState.type
+            val subType = _proSettingsUIState.value.proDataState.type.forPurchaseFlow()
 
             // first check if the user has a valid subscription and billing
+            subscriptionCoordinator.getCurrentManager().refreshBillingConnection()
             val hasBillingCapacity = subscriptionCoordinator.getCurrentManager().supportsBilling.value
             // The override is what makes "same platform, different store account" expressible; without it
             // this always reports the signed-in account as the buyer on a mocked fixture.
@@ -319,6 +355,9 @@ class ProSettingsViewModel @AssistedInject constructor(
                 }
             }
 
+            val purchasePending = hasBillingCapacity &&
+                subscriptionCoordinator.getCurrentManager().hasPendingPurchase()
+
             _choosePlanState.update {
                 State.Success(
                     ChoosePlanState(
@@ -326,6 +365,7 @@ class ProSettingsViewModel @AssistedInject constructor(
                         hasValidSubscription = hasValidSub,
                         hasBillingCapacity = hasBillingCapacity,
                         enableButton = subType !is ProStatus.Active.AutoRenewing, // only the auto-renew can have a disabled state
+                        purchasePending = purchasePending,
                         plans = plans
                     )
                 )
@@ -347,11 +387,29 @@ class ProSettingsViewModel @AssistedInject constructor(
                 State.Success(
                     CancelPlanState(
                         proStatus = sub,
+                        providerData = cancelProvider ?: sub.providerData,
                         hasValidSubscription = hasValidSubscription
                     )
                 )
             }
         }
+    }
+
+    /**
+     * Returns the provider of the plan that renews, or null when it cannot be told.
+     *
+     * The status response names only the latest payment. When that is not a store's, as for a grant made
+     * while a store subscription renews, the renewing plan is looked for in Play Billing on this device.
+     * The backend's payment history would also name it, but the libsession wrapper this app uses does not
+     * offer that request.
+     */
+    private suspend fun findRenewingPlanProvider(plan: ProStatus.Active.WithPlan): PaymentProviderMetadata? {
+        if (plan.providerData.isStorePayment()) return plan.providerData
+
+        val manager = subscriptionCoordinator.getCurrentManager()
+        manager.refreshBillingConnection()
+        return renewingPlanProviderSlug(plan.providerData.slug, playRenews = manager.hasAutoRenewingSubscription())
+            ?.let { providerMetadata(it, context) }
     }
 
     fun ensureRefundState(){
@@ -469,25 +527,35 @@ class ProSettingsViewModel @AssistedInject constructor(
                         }
 
                         // otherwise handle the "Choose Plan"
-                        val provider = (_proSettingsUIState.value.proDataState.type as? ProStatus.Active.WithPlan)?.providerData
-                        if(_proSettingsUIState.value.inGracePeriod){
-                            _dialogState.update {
-                                it.copy(
-                                    showSimpleDialog = SimpleDialogData(
-                                        title = Phrase.from(context, R.string.proRenewalUnsuccessfulTitle)
-                                            .format().toString(),
-                                        message = Phrase.from(context, R.string.proUnsuccessfulRenewalDescription)
-                                            .put(PLATFORM_ACCOUNT_KEY, provider?.platformAccount ?: "")
-                                            .put(PLATFORM_STORE_KEY, provider?.store ?: "")
-                                            .format(),
-                                        positiveText = context.getString(R.string.theContinue),
-                                        positiveStyleDanger = false,
-                                        onPositive = {
-                                            goToChoosePlan()
-                                        },
-                                        showXIcon = true
+                        val plan = _proSettingsUIState.value.proDataState.type as? ProStatus.Active.WithPlan
+                        if(_proSettingsUIState.value.inGracePeriod && plan != null) {
+                            viewModelScope.launch {
+                                // The modal names the store retrying the payment. A grant made while a store
+                                // plan renews is the latest payment, so that store is looked for, and where it
+                                // cannot be found the message names none rather than the grant's provider.
+                                val provider = findRenewingPlanProvider(plan)
+                                _dialogState.update {
+                                    it.copy(
+                                        showSimpleDialog = SimpleDialogData(
+                                            title = Phrase.from(context, R.string.proRenewalUnsuccessfulTitle)
+                                                .format().toString(),
+                                            message = if (provider != null) {
+                                                Phrase.from(context, R.string.proUnsuccessfulRenewalDescription)
+                                                    .put(PLATFORM_ACCOUNT_KEY, provider.platformAccount)
+                                                    .put(PLATFORM_STORE_KEY, provider.store)
+                                                    .format()
+                                            } else {
+                                                Phrase.from(context, R.string.proRenewalUnsuccessful).format()
+                                            },
+                                            positiveText = context.getString(R.string.theContinue),
+                                            positiveStyleDanger = false,
+                                            onPositive = {
+                                                goToChoosePlan()
+                                            },
+                                            showXIcon = true
+                                        )
                                     )
-                                )
+                                }
                             }
                         } else {
                             goToChoosePlan()
@@ -498,16 +566,30 @@ class ProSettingsViewModel @AssistedInject constructor(
 
             Commands.GoToRefund -> {
                 val sub = _proSettingsUIState.value.proDataState.type
-                if(sub !is ProStatus.Active.WithPlan) return
+                if(sub !is ProStatus.Active.WithPlan) {
+                    showPlanDetailNotLoadedDialog()
+                    return
+                }
 
                 navigateTo(ProSettingsDestination.RefundSubscription)
             }
 
             Commands.GoToCancel -> {
                 val sub = _proSettingsUIState.value.proDataState.type
-                if(sub !is ProStatus.Active.WithPlan) return
+                if(sub !is ProStatus.Active.WithPlan) {
+                    showPlanDetailNotLoadedDialog()
+                    return
+                }
 
-                navigateTo(ProSettingsDestination.CancelSubscription)
+                viewModelScope.launch {
+                    val provider = findRenewingPlanProvider(sub)
+                    if (provider == null) {
+                        showPlanDetailNotLoadedDialog()
+                    } else {
+                        cancelProvider = provider
+                        navigateTo(ProSettingsDestination.CancelSubscription)
+                    }
+                }
             }
 
             Commands.OnPostPlanConfirmation -> {
@@ -518,8 +600,9 @@ class ProSettingsViewModel @AssistedInject constructor(
             }
 
             Commands.OpenCancelSubscriptionPage -> {
-                val subUrl = (_proSettingsUIState.value.proDataState.type as? ProStatus.Active.WithPlan)
-                    ?.providerData?.cancelSubscriptionUrl
+                val subUrl = ((_cancelPlanState.value as? State.Success)?.value?.providerData
+                    ?: (_proSettingsUIState.value.proDataState.type as? ProStatus.Active.WithPlan)?.providerData)
+                    ?.cancelSubscriptionUrl
                 if(!subUrl.isNullOrEmpty()){
                     viewModelScope.launch {
                         navigator.navigateToIntent(
@@ -579,7 +662,7 @@ class ProSettingsViewModel @AssistedInject constructor(
             }
 
             Commands.GetProPlan -> {
-                val currentSubscription = _proSettingsUIState.value.proDataState.type
+                val currentSubscription = _proSettingsUIState.value.proDataState.type.forPurchaseFlow()
                 val selectedPlan = getSelectedPlan() ?: return
 
                 if(currentSubscription is ProStatus.Active.WithPlan){
@@ -786,6 +869,45 @@ class ProSettingsViewModel @AssistedInject constructor(
 
         // refreshes the pro status data
         proStatusRepository.requestRefresh(immediate = immediate)
+    }
+
+    /**
+     * The status the plan picker and the purchase work from. A grant from the Session Technology
+     * Foundation has no store subscription to update, so an account whose plan is a grant is offered a
+     * purchase as if it had no plan. Buying loses nothing: the backend keeps the rest of the grant as a
+     * credit that resumes when the purchased plan ends.
+     */
+    private fun ProStatus.forPurchaseFlow(): ProStatus =
+        if (this is ProStatus.Active.WithPlan && providerData.isStfGrant()) ProStatus.NeverSubscribed else this
+
+    /**
+     * Answers a tap on Cancel or Request Refund when the provider that decides the screen is not known:
+     * before a status response has named it, or when the plan to cancel could not be found. It shows the
+     * modal Update Pro Access shows for an active plan: still loading while a fetch runs, otherwise the
+     * load failed with Retry and Support.
+     */
+    private fun showPlanDetailNotLoadedDialog() {
+        val dialog = if (_proSettingsUIState.value.proDataState.refreshState !is State.Loading) {
+            SimpleDialogData(
+                title = Phrase.from(context.getText(R.string.proAccessError)).format().toString(),
+                message = Phrase.from(context.getText(R.string.proAccessNetworkLoadError)).format(),
+                positiveText = context.getString(R.string.retry),
+                negativeText = context.getString(R.string.helpSupport),
+                positiveStyleDanger = false,
+                showXIcon = true,
+                onPositive = { refreshProStatus(true) },
+                onNegative = { onCommand(ShowOpenUrlDialog(ProUrls.SUPPORT)) }
+            )
+        } else {
+            SimpleDialogData(
+                title = Phrase.from(context.getText(R.string.proAccessLoading)).format().toString(),
+                message = Phrase.from(context.getText(R.string.proAccessLoadingDescription)).format(),
+                positiveText = context.getString(R.string.okay),
+                positiveStyleDanger = false,
+            )
+        }
+
+        _dialogState.update { it.copy(showSimpleDialog = dialog) }
     }
 
     private fun getSelectedPlan(): ProPlan? {
@@ -1031,12 +1153,16 @@ class ProSettingsViewModel @AssistedInject constructor(
         val hasBillingCapacity: Boolean = false,
         val hasValidSubscription: Boolean = false,  // true is there is a current subscription AND the available subscription manager on this device has an account which matches the product id we got from libsession
         val purchaseInProgress: Boolean = false,
+        // A purchase for this account is waiting on payment, so another one cannot be started yet.
+        val purchasePending: Boolean = false,
         val plans: List<ProPlan> = emptyList(),
         val enableButton: Boolean = false,
     )
 
     data class CancelPlanState(
         val proStatus: ProStatus.Active.WithPlan,
+        // The provider of the plan being cancelled, which is not the latest payment's when that is a grant.
+        val providerData: PaymentProviderMetadata,
         val hasValidSubscription: Boolean,  // true is there is a current subscription AND the available subscription manager on this device has an account which matches the product id we got from libsession
     )
 

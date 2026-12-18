@@ -61,6 +61,7 @@ import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.pro.previewAutoRenewingApple
 import org.thoughtcrime.securesms.pro.previewExpiredApple
 import org.thoughtcrime.securesms.pro.ProUrls
+import org.thoughtcrime.securesms.pro.showsCancel
 import org.thoughtcrime.securesms.ui.ActionRowItem
 import org.thoughtcrime.securesms.ui.CategoryCell
 import org.thoughtcrime.securesms.ui.Divider
@@ -316,6 +317,8 @@ fun ProSettingsHome(
         if(!inSheet){
            ProSettingsFooter(
                proStatus = subscriptionType,
+               autoRenewing = data.proDataState.autoRenewing,
+               refundRequested = data.proDataState.refundRequested,
                subscriptionRefreshState = data.proDataState.refreshState,
                inSheet = inSheet,
                sendCommand = sendCommand
@@ -812,6 +815,8 @@ private fun ProFeatureItem(
 fun ProManage(
     modifier: Modifier = Modifier,
     data: ProStatus,
+    autoRenewing: Boolean = false,
+    refundRequested: Boolean = false,
     inSheet: Boolean,
     subscriptionRefreshState: State<Unit>,
     sendCommand: (ProSettingsViewModel.Commands) -> Unit,
@@ -839,6 +844,22 @@ fun ProManage(
                 )
             }
 
+            val cancelButton: @Composable ()->Unit = {
+                IconActionRowItem(
+                    title = annotatedStringResource(
+                        Phrase.from(LocalContext.current, R.string.cancelAccess)
+                            .format().toString()
+                    ),
+                    titleColor = LocalColors.current.danger,
+                    icon = R.drawable.ic_circle_x_custom,
+                    iconColor = LocalColors.current.danger,
+                    qaTag = R.string.qa_pro_settings_action_cancel_plan,
+                    onClick = {
+                        sendCommand(GoToCancel)
+                    }
+                )
+            }
+
             val recoverButton: @Composable ()->Unit = {
                 IconActionRowItem(
                     title = annotatedStringResource(
@@ -854,33 +875,21 @@ fun ProManage(
             }
 
             when(data){
-                is ProStatus.Active.AutoRenewing -> {
-                    IconActionRowItem(
-                        title = annotatedStringResource(
-                            Phrase.from(LocalContext.current, R.string.cancelAccess)
-                                .format().toString()
-                        ),
-                        titleColor = LocalColors.current.danger,
-                        icon = R.drawable.ic_circle_x_custom,
-                        iconColor = LocalColors.current.danger,
-                        qaTag = R.string.qa_pro_settings_action_cancel_plan,
-                        onClick = {
-                            sendCommand(GoToCancel)
-                        }
-                    )
-                    Divider()
+                // Cancel follows config's auto-renewing flag rather than the response's: they agree once
+                // a response lands, and config also carries a cancel made on another device since. A grant
+                // beside a renewing store plan shows it too, and the tap looks for that store plan.
+                //
+                // Before a status response has said which provider the plan is from (FromLocalState),
+                // the rows show as they will once one has, so the layout does not move when it lands,
+                // and a tap answers with the loading or error modal until then.
+                is ProStatus.Active -> {
+                    if (showsCancel(data, autoRenewing, refundRequested)) {
+                        cancelButton()
+                        Divider()
+                    }
                     refundButton()
                 }
 
-                is ProStatus.Active.Expiring -> {
-                    refundButton()
-                }
-
-                // Entitled from a local proof, with no plan detail yet. Every action here needs plan
-                // detail a response has not supplied — there is no plan to cancel and no payment to
-                // refund — so nothing is offered. This screen fetches on arrival, so it is a transient
-                // state, and the refresh indicator elsewhere is what explains it.
-                ProStatus.Active.FromLocalState -> Unit
 
                 is ProStatus.NeverSubscribed -> {
                     recoverButton()
@@ -950,17 +959,22 @@ fun ProManage(
 @Composable
 fun ProSettingsFooter(
     proStatus: ProStatus,
+    autoRenewing: Boolean,
+    refundRequested: Boolean,
     subscriptionRefreshState: State<Unit>,
     inSheet: Boolean,
     sendCommand: (ProSettingsViewModel.Commands) -> Unit,
 ) {
     // Manage Pro - Expired has this in the header so exclude it here
-    // We also don't want to show this while refund in process
-    val refunding = (proStatus as? ProStatus.Active.WithPlan)?.refundInProgress ?: false
+    // We also don't want to show this while a refund of an active plan is in process. The flag is read
+    // from config, so it applies before the plan detail has loaded too.
+    val refunding = refundRequested && proStatus is ProStatus.Active
     if(proStatus !is ProStatus.Expired && !refunding) {
         Spacer(Modifier.height(LocalDimensions.current.smallSpacing))
         ProManage(
             data = proStatus,
+            autoRenewing = autoRenewing,
+            refundRequested = refundRequested,
             inSheet = inSheet,
             subscriptionRefreshState = subscriptionRefreshState,
             sendCommand = sendCommand,

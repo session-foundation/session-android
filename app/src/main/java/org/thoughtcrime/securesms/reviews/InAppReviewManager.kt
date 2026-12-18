@@ -12,6 +12,7 @@ import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.APP_REVIEW_SENT_MESSAGE_THRESHOLD
 import org.thoughtcrime.securesms.onboarding.SentMessageThreshold
+import org.thoughtcrime.securesms.pro.ProExpiryCTAManager
 import org.thoughtcrime.securesms.util.DonationManager
 import org.thoughtcrime.securesms.util.InterfoldAnnouncementManager
 import org.thoughtcrime.securesms.util.appFirstInstallTime
@@ -28,6 +29,7 @@ class InAppReviewManager @Inject constructor(
     private val sentMessageThreshold: SentMessageThreshold,
     private val donationManager: DonationManager,
     private val interfoldAnnouncementManager: InterfoldAnnouncementManager,
+    private val proExpiryCTAManager: ProExpiryCTAManager,
 ) {
     private val claimLock = Mutex()
 
@@ -42,26 +44,21 @@ class InAppReviewManager @Inject constructor(
      * request is recorded as made as soon as it is sent and is never made again.
      */
     suspend fun requestReviewIfDue() {
-        if (!claimRequest()) return
-
-        try {
-            storeReviewManager.requestReviewFlow()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to request the review flow", e)
-        }
+        if (claimRequest()) requestReviewFlow()
     }
 
     /**
      * Returns whether the review prompt is due, and if it is, records it as requested. The lock
-     * makes the check and the record one step, so two callers cannot both request the prompt.
+     * makes the check and the record one step, so two callers cannot both request the prompt. A
+     * caller that gets true must then call [requestReviewFlow], because the request is never made
+     * again.
      */
-    private suspend fun claimRequest(): Boolean = claimLock.withLock {
+    suspend fun claimRequest(): Boolean = claimLock.withLock {
         if (!storeReviewManager.supportsReviewFlow || hasBeenRequested()) return@withLock false
         if (!isInstalledLongEnough()) return@withLock false
         if (isDonationPromptDueOrRecent()) return@withLock false
         if (isAnnouncementDueOrRecent()) return@withLock false
+        if (withContext(Dispatchers.IO) { isProCTADueOrRecent() }) return@withLock false
         val hasSentEnough = withContext(Dispatchers.IO) {
             sentMessageThreshold.hasSentAtLeast(APP_REVIEW_SENT_MESSAGE_THRESHOLD)
         }
@@ -70,6 +67,19 @@ class InAppReviewManager @Inject constructor(
         prefs.reviewState = InAppReviewState.DismissedForever
         Log.d(TAG, "Requesting the review flow")
         true
+    }
+
+    /**
+     * Asks the store to show its review prompt. A failure is logged and not retried.
+     */
+    suspend fun requestReviewFlow() {
+        try {
+            storeReviewManager.requestReviewFlow()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to request the review flow", e)
+        }
     }
 
     private fun isInstalledLongEnough(): Boolean =
@@ -95,6 +105,15 @@ class InAppReviewManager @Inject constructor(
         interfoldAnnouncementManager.shouldShowAnnouncement() ||
                 interfoldAnnouncementManager.wasAnnouncementShownWithin(ANNOUNCEMENT_GAP)
 
+    /**
+     * Returns whether one of Home's Pro CTAs (the Expiring or the Expired CTA) is due, could still
+     * open on this launch, or was closed within the last day. Home opens those CTAs on its own, over
+     * the home screen, so this prompt waits while one is due or pending and for a day after it was
+     * closed. When Pro is off no Pro CTA can open, so this does not hold the prompt back.
+     */
+    private fun isProCTADueOrRecent(): Boolean =
+        proExpiryCTAManager.isCTADueOrRecent(PRO_CTA_GAP)
+
     private fun hasBeenRequested(): Boolean = when (prefs.reviewState) {
         InAppReviewState.DismissedForever, is InAppReviewState.DismissedUntil -> true
         InAppReviewState.WaitingForTrigger, InAppReviewState.ReviewRequestPending, null -> false
@@ -118,5 +137,7 @@ class InAppReviewManager @Inject constructor(
         private val DONATION_PROMPT_GAP = 1.days
 
         private val ANNOUNCEMENT_GAP = 1.days
+
+        private val PRO_CTA_GAP = 1.days
     }
 }

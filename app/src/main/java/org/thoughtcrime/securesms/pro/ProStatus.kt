@@ -125,6 +125,17 @@ data class ProDataState(
     val type: ProStatus,
     val showProBadge: Boolean,
     val refreshState: State<Unit>,
+    /**
+     * Whether the plan renews automatically, from synced config (`A`) rather than from [type]. Every
+     * status and proof response writes it, on any device, so it is known before this device has a
+     * response of its own and follows a cancel made elsewhere since its stored one.
+     */
+    val autoRenewing: Boolean = false,
+    /**
+     * Whether a refund has been requested for the plan, from synced config (`R`), so it is known with or
+     * without plan detail.
+     */
+    val refundRequested: Boolean = false,
 )
 
 fun getDefaultSubscriptionStateData() = ProDataState(

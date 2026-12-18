@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -55,13 +56,15 @@ import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_VIEWED_SE
 import org.thoughtcrime.securesms.preferences.AppPreferences
 import org.thoughtcrime.securesms.preferences.PreferenceStorage
 import org.thoughtcrime.securesms.preferences.prosettings.ProSettingsDestination
-import org.thoughtcrime.securesms.pro.ProRefreshWindows
+import org.thoughtcrime.securesms.pro.ProExpiryCTAManager
+import org.thoughtcrime.securesms.pro.ProFeatureRefusal
 import org.thoughtcrime.securesms.pro.ProStatus
 import org.thoughtcrime.securesms.pro.ProStatusManager
 import org.thoughtcrime.securesms.repository.ConversationRepository
 import org.thoughtcrime.securesms.sskenvironment.TypingStatusRepository
 import org.thoughtcrime.securesms.ui.dialog.SimpleDialogData
 import org.thoughtcrime.securesms.ui.isWhitelistedFromDoze
+import org.thoughtcrime.securesms.util.AppVisibilityManager
 import org.thoughtcrime.securesms.util.DateUtils
 import org.thoughtcrime.securesms.util.DonationManager
 import org.thoughtcrime.securesms.util.DonationManager.Companion.URL_DONATE
@@ -86,12 +89,15 @@ class HomeViewModel @Inject constructor(
     private val groupManager: GroupManagerV2,
     private val conversationRepository: ConversationRepository,
     private val proStatusManager: ProStatusManager,
+    private val proExpiryCTAManager: ProExpiryCTAManager,
+    private val homePromptArbiter: HomePromptArbiter,
     private val upmFactory: UserProfileUtils.UserProfileUtilsFactory,
     private val recipientRepository: RecipientRepository,
     private val dateUtils: DateUtils,
     private val snodeClock: SnodeClock,
     private val donationManager: DonationManager,
     private val interfoldAnnouncementManager: InterfoldAnnouncementManager,
+    appVisibilityManager: AppVisibilityManager,
     private val audioPlaybackManager: AudioPlaybackManager,
     private val openGroupManager: OpenGroupManager,
     private val sentMessageThreshold: SentMessageThreshold,
@@ -181,11 +187,6 @@ class HomeViewModel @Inject constructor(
     private var userProfileModalJob: Job? = null
     private var userProfileModalUtils: UserProfileUtils? = null
 
-    // Home shows at most one of the Interfold announcement and the donation CTA for the life of
-    // this view model. Without this, a later Pro status emission could open the other one as soon
-    // as the first is dismissed, or reopen one that the debug menu forces.
-    private var hasShownHomePrompt = false
-
     init {
         // The banner is checked again each time the conversation list changes, because sending a
         // message is one of the things that changes it.
@@ -230,94 +231,30 @@ class HomeViewModel @Inject constructor(
         // observe subscription status
         viewModelScope.launch {
             proStatusManager.proDataState.collect { subscription ->
-                // show a CTA when
-                // - subscription is expiring in less than 7 days
-                // - subscription expired less than 30 days ago
-                //
-                // Armed ONCE PER PRO CYCLE, not once per install and not once per launch: Pro can only
-                // expire once per cycle, so one warning per cycle is the whole intent. The latch is
-                // persisted (`has_seen_pro_expir{ing,ed}`), written on DISMISSAL rather than on display
-                // -- so a CTA shown to a process that dies before the user dismisses it is shown again --
-                // and cleared below whenever the account reads Active again.
-                //
-                // Do not "correct" this to fire on every launch or every status change. Both were
-                // considered and rejected: the arm-once-per-cycle model is the ruled behaviour, and it is
-                // the one the other clients are being aligned TO.
-                // Network time: both comparisons below are against instants the backend supplied,
-                // so device-clock skew moves the boundary rather than the subscription. The two CTAs
-                // also skew in opposite directions — a fast clock warns of expiry early and stops
-                // warning of expiration early — so a wrong reading here is not uniformly wrong.
-                val now = snodeClock.currentTime()
-
-                var showExpiring: Boolean = false
-                var showExpired: Boolean = false
-
-                if(subscription.type is ProStatus.Active &&
-                    (prefs.hasSeenProExpiring() || prefs.hasSeenProExpired())){
-                    prefs.clearProExpiryView() // reset expiry view if the user is active again
-                } else if(subscription.type is ProStatus.Active.Expiring
-                    // Same confirmed-fetch gate as the Expired branch below; both read the one
-                    // `refreshState` predicate, so tightening or loosening it moves both CTAs.
-                    // Success means THIS process has had a fetch confirmed, so a cold launch cannot
-                    // warn off a stale local proof: `status` is inferred from that proof at launch, and
-                    // nothing writes to config at renewal, so a single-device account that renewed
-                    // while the app was closed reads as expiring until get_pro_status says otherwise.
-                    // Consistent with the iOS fix, which gates both variants above the switch.
-                    && subscription.refreshState is org.thoughtcrime.securesms.util.State.Success
-                    && !prefs.hasSeenProExpiring()
-                ){
-                    val validUntil = subscription.type.renewingAt
-                    showExpiring = validUntil.isBefore(now.plus(ProRefreshWindows.EXPIRING_CTA))
-                    Log.d(DebugLogGroup.PRO_DATA.label, "Home: Pro active but not auto renewing (expiring). Valid until: $validUntil - Should show Expiring CTA? $showExpiring")
-                    if (showExpiring) {
-                        _dialogsState.update { state ->
-                            state.copy(
-                                proExpiringCTA = ProExpiringCTA(
-                                    dateUtils.getExpiryString(validUntil, now)
-                                )
-                            )
-                        }
-                    }
-                }
-                // WithPlan, because the window below is measured from a date only a response carries.
-                // An expired status derived from local state has no coverage-end instant, and there is
-                // no safe stand-in: a sentinel puts the window in the past, which suppresses the CTA
-                // without any sign that a date was missing.
-                else if(subscription.type is ProStatus.Expired.WithPlan
-                    // Only after a SUCCESSFUL get_pro_status request (the round-trip completed and the
-                    // backend answered — even if with "expired"/"not pro"), never off stale data from a
-                    // failed or in-flight fetch: on foreground the cached status can be pre-renewal, and a
-                    // network failure must not surface a false "expired". Consistent with the iOS fix.
-                    && subscription.refreshState is org.thoughtcrime.securesms.util.State.Success
-                    && !prefs.hasSeenProExpired()) {
-                    // Anchored at coverage end, not at the payment date: the backend only reports
-                    // EXPIRED once coverage has ended, so measuring from the payment date shortens
-                    // this window by exactly the grace period and empties it entirely when grace is
-                    // 30 days or more.
-                    val coverageEnded = subscription.type.coverageEndedAt
-                    showExpired = now.isBefore(coverageEnded.plus(ProRefreshWindows.EXPIRED_CTA))
-
-                    Log.d(DebugLogGroup.PRO_DATA.label, "Home: Pro expired. Coverage ended: $coverageEnded - Should show Expired CTA? $showExpired")
-
-                    if (showExpired) {
-                        _dialogsState.update { state ->
-                            state.copy(proExpiredCTA = true)
-                        }
-                    }
-                }
-
-                // The announcement and the donation CTA wait while a Pro CTA is due, and the
-                // announcement takes priority over the donation CTA.
-                if(!showExpiring && !showExpired && !hasShownHomePrompt){
-                    if(interfoldAnnouncementManager.shouldShowAnnouncement()){
-                        hasShownHomePrompt = true
-                        _dialogsState.update { it.copy(interfoldAnnouncement = true) }
-                    } else if(donationManager.shouldShowDonationCTA()){
-                        hasShownHomePrompt = true
-                        showDonationCTA()
-                    }
-                }
+                proExpiryCTAManager.rearmForStatus(subscription.type)
+                showHomePrompt(homePromptArbiter.decide(subscription))
             }
+        }
+
+        // The announcement and the donation CTA share one showing each time the app is in the
+        // foreground. The limit is lifted when the app goes to the background rather than when it
+        // returns, so that lifting it cannot race the first decision of the next visit.
+        viewModelScope.launch {
+            appVisibilityManager.isAppVisible
+                .filter { visible -> !visible }
+                .collect { homePromptArbiter.onForegroundEnded() }
+        }
+
+        viewModelScope.launch {
+            _dialogsState
+                .map { it.isAnyDialogOpen() }
+                .distinctUntilChanged()
+                .collect { isOpen ->
+                    homePromptArbiter.onPromptOpenChanged(isOpen)
+                    // Posted rather than run here, because the announcement's Read more closes it and
+                    // opens the link dialog in one click, and nothing may open between the two.
+                    if (!isOpen) viewModelScope.launch(Dispatchers.Main) { decideHomePrompt() }
+                }
         }
 
         // observe current user's recipient data change
@@ -389,31 +326,22 @@ class HomeViewModel @Inject constructor(
     }
 
     fun setPinned(address: Address, pinned: Boolean) {
-        // check the pin limit before continuing
         val totalPins = storage.getTotalPinned()
-        // ENFORCEMENT: the ACCESS function, called at the moment of the decision. Was a full
-        // `getSelf().isPro` resolve, which reaches the same answer but by a second route — one function
-        // means a revocation or expiry cannot be honoured here and missed on the send path.
-        val maxPins =
-            proStatusManager.getPinnedConversationLimit(proStatusManager.currentUserHasProAccess())
-        if (pinned && totalPins >= maxPins) {
-            // No upsell when the plan already reads active. The pin was refused above on access, and
-            // a subscriber whose proof has not arrived would otherwise be offered the plan they hold.
-            // The refusal is therefore silent: the copy that would explain it without offering a
-            // purchase does not exist, and a silent refusal is the lesser of the two.
-            if (proStatusManager.proDataState.value.type is ProStatus.Active) return
-            // the user has reached the pin limit, show the CTA
-            _dialogsState.update {
+        val refusal = if (pinned) proStatusManager.pinRefusal(totalPins) else null
+        when (refusal) {
+            null -> viewModelScope.launch(Dispatchers.Default) {
+                storage.setPinned(address, pinned)
+            }
+
+            ProFeatureRefusal.CHECKING_PRO_STATUS -> Unit
+
+            ProFeatureRefusal.FEATURE_LIMIT, ProFeatureRefusal.OFFER_PRO -> _dialogsState.update {
                 it.copy(
                     pinCTA = PinProCTA(
-                        overTheLimit = totalPins > maxPins,
+                        overTheLimit = totalPins > ProStatusManager.MAX_PIN_REGULAR,
                         proSubscription = proStatusManager.proDataState.value.type
                     )
                 )
-            }
-        } else {
-            viewModelScope.launch(Dispatchers.Default) {
-                storage.setPinned(address, pinned)
             }
         }
     }
@@ -449,12 +377,12 @@ class HomeViewModel @Inject constructor(
             }
 
             is Commands.HideExpiringCTADialog -> {
-                prefs.setHasSeenProExpiring()
+                proExpiryCTAManager.onExpiringCTADismissed()
                 _dialogsState.update { it.copy(proExpiringCTA = null) }
             }
 
             is Commands.HideExpiredCTADialog -> {
-                prefs.setHasSeenProExpired()
+                proExpiryCTAManager.onExpiredCTADismissed()
                 _dialogsState.update { it.copy(proExpiredCTA = false) }
             }
 
@@ -562,6 +490,63 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Starts a visit to Home, for the prompts Home opens on its own. Call it each time Home is
+     * resumed.
+     */
+    fun onHomeVisitStarted() {
+        homePromptArbiter.onVisitStarted(_dialogsState.value.openHomePrompt())
+        viewModelScope.launch { decideHomePrompt() }
+    }
+
+    /**
+     * Ends the visit to Home started by [onHomeVisitStarted]. Call it each time Home is paused.
+     */
+    fun onHomeVisitEnded() {
+        homePromptArbiter.onVisitEnded()
+    }
+
+    /**
+     * Requests the store's review prompt if it is due and no other prompt has taken this visit to
+     * Home. Once the store's review flow has finished, shows a Pro CTA that fell due meanwhile.
+     */
+    suspend fun requestAppReviewIfDue() {
+        if (homePromptArbiter.requestReviewIfDue()) decideHomePrompt()
+    }
+
+    private suspend fun decideHomePrompt() {
+        showHomePrompt(homePromptArbiter.decide(proStatusManager.proDataState.value))
+    }
+
+    private fun showHomePrompt(decision: HomePromptArbiter.Decision?) {
+        when (decision) {
+            is HomePromptArbiter.Decision.ShowProCTA -> when (val cta = decision.cta) {
+                is ProExpiryCTAManager.CTA.Expiring -> _dialogsState.update { state ->
+                    state.copy(
+                        proExpiringCTA = ProExpiringCTA(
+                            // Network time, because the CTA windows are measured against instants
+                            // the backend supplied.
+                            dateUtils.getExpiryString(cta.validUntil, snodeClock.currentTime())
+                        )
+                    )
+                }
+
+                ProExpiryCTAManager.CTA.Expired -> _dialogsState.update { state ->
+                    state.copy(proExpiredCTA = true)
+                }
+            }
+
+            // The announcement is recorded as seen when it is closed, not here.
+            HomePromptArbiter.Decision.ShowAnnouncement -> _dialogsState.update {
+                it.copy(interfoldAnnouncement = true)
+            }
+
+            HomePromptArbiter.Decision.ShowDonationCTA -> showDonationCTA()
+
+            null -> {}
+        }
+    }
+
     fun showDonationCTA(){
         _dialogsState.update { it.copy(donationCTA = true) }
         donationManager.onDonationCTAViewed()
@@ -637,7 +622,26 @@ class HomeViewModel @Inject constructor(
         val donationCTA: Boolean = false,
         val interfoldAnnouncement: Boolean = false,
         val urlDialog: LinkType? = null,
-    )
+    ) {
+        /** Returns which of the prompts Home opens on its own is open, if any. */
+        fun openHomePrompt(): HomePromptArbiter.Prompt? = when {
+            proExpiringCTA != null || proExpiredCTA -> HomePromptArbiter.Prompt.PRO_EXPIRY_CTA
+            interfoldAnnouncement -> HomePromptArbiter.Prompt.ANNOUNCEMENT
+            donationCTA -> HomePromptArbiter.Prompt.DONATION_CTA
+            else -> null
+        }
+
+        /**
+         * Returns whether any of these dialogs is open, whether Home opened it on its own or the user
+         * did. No automatic prompt opens over one.
+         */
+        fun isAnyDialogOpen(): Boolean = openHomePrompt() != null ||
+                pinCTA != null ||
+                userProfileModal != null ||
+                showStartConversationSheet != null ||
+                showSimpleDialog != null ||
+                urlDialog != null
+    }
 
     data class PinProCTA(
         val overTheLimit: Boolean,
