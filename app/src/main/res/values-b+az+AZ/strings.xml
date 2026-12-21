@@ -155,6 +155,7 @@
     <string name="authenticateNotAccessed">Kimlik doğrulamaya erişilə bilmədi.</string>
     <string name="authenticateToOpen">Session tətbiqini açmaq üçün kimliyinizi doğrulayın.</string>
     <string name="back">Geri</string>
+    <string name="backupIncomplete">Bu nüsxələmə tamamlanmayıb: saxlama prosesi bitməmiş ola bilər.</string>
     <string name="banAndUnbanUsers">İstifadəçiləri yasaqla və yasağı götür</string>
     <string name="banDeleteAll">Hamısını yasaqla və sil</string>
     <string name="banErrorFailed">Yasaqlama uğursuz oldu</string>
