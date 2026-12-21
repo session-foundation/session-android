@@ -67,6 +67,8 @@
     <string name="admins">Správci</string>
     <string name="allow">Povolit</string>
     <string name="andMore">+{count}</string>
+    <string name="announcementInterfoldDescription">Pro uživatele Session se nic nemění. Session bude vždy soukromá, open source a zdarma. Zprávy jsou stále koncově šifrovány a odesílány prostřednictvím sítě Session využívající onion routing, bez nutnosti poskytnutí telefonního čísla nebo e-mailové adresy.\n\nThe Session Technology Foundation zůstává nezávislá a nadále zveřejňuje Session, přičemž Interfold Foundation podporuje vývoj a zajišťuje aplikaci jistější budoucnost. Interfold nemá přístup k uživatelským datům Session.\n\nKaždému, kdo daroval, pokračoval v provozování Session serverů nebo pokračoval během obtížného roku v používání Session a odesílal zprávy vyjadřující podporu: děkujeme. Session by tu dnes nebyla bez vás.</string>
+    <string name="announcementInterfoldTitle">Session se připojuje k ekosystému Interfold</string>
     <string name="anonymous">Anonymní</string>
     <string name="appIcon">Ikona aplikace</string>
     <string name="appIconAndNameChange">Změnit ikonu a název aplikace</string>
